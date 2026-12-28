@@ -1,0 +1,59 @@
+const SAME_CUE_COOLDOWN_MS = 5000;
+const GLOBAL_CUE_GAP_MS = 2500;
+const PRIORITY = { coaching: 0, positioning: 1, critical: 2 };
+
+let lastCueAt = Number.NEGATIVE_INFINITY;
+let lastCueTimes = new Map();
+let activeUtterance = null;
+let activePriority = PRIORITY.coaching;
+let positioningAlertActive = false;
+
+export function setPositioningAlertActive(active) {
+  positioningAlertActive = Boolean(active);
+}
+
+export function cancelVoiceCues() {
+  if (typeof window !== "undefined" && "speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+  activeUtterance = null;
+  activePriority = PRIORITY.coaching;
+  positioningAlertActive = false;
+  lastCueAt = Number.NEGATIVE_INFINITY;
+  lastCueTimes = new Map();
+}
+
+export function speakCue(message, { priority = "coaching" } = {}) {
+  if (
+    !message
+    || typeof window === "undefined"
+    || !("speechSynthesis" in window)
+    || typeof SpeechSynthesisUtterance === "undefined"
+  ) return;
+  if (positioningAlertActive && PRIORITY[priority] <= PRIORITY.coaching) return;
+
+  const now = Date.now();
+  const previousCueAt = lastCueTimes.get(message) ?? Number.NEGATIVE_INFINITY;
+  if (now - previousCueAt < SAME_CUE_COOLDOWN_MS || now - lastCueAt < GLOBAL_CUE_GAP_MS) return;
+
+  const synthesis = window.speechSynthesis;
+  const cuePriority = PRIORITY[priority] ?? PRIORITY.coaching;
+  if (synthesis.speaking || synthesis.pending) {
+    if (priority !== "critical" || cuePriority <= activePriority) return;
+    synthesis.cancel();
+  }
+
+  const utterance = new SpeechSynthesisUtterance(message);
+  activeUtterance = utterance;
+  activePriority = cuePriority;
+  utterance.onend = () => {
+    if (activeUtterance === utterance) {
+      activeUtterance = null;
+      activePriority = PRIORITY.coaching;
+    }
+  };
+  utterance.onerror = utterance.onend;
+  synthesis.speak(utterance);
+  lastCueAt = now;
+  lastCueTimes.set(message, now);
+}
