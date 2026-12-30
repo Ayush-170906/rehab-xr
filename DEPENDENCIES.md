@@ -23,6 +23,16 @@ Ranges are copied from each `package.json`; lockfiles pin exact versions. Instal
 | cors | ^2.8.5 | CORS |
 | dotenv | ^16.4.7 | env file |
 
+## Tracking model files (committed, `client/public/models/`)
+Downloaded 2026-12-30 from `storage.googleapis.com/mediapipe-models`, approved by the owner. Apache-2.0, as stated on the model cards linked from Google's MediaPipe pages (`huggingface.co/litert-community`). Those cards rule out "life-critical decisions" and identity recognition.
+
+| File | Bytes | SHA-256 |
+|---|---|---|
+| pose_landmarker_lite.task | 5,777,746 | `59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a` |
+| hand_landmarker.task | 7,819,105 | `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1` |
+
+The tracking engine (WASM) is copied from the installed `@mediapipe/tasks-vision` into `client/public/wasm/` before each build.
+
 ## Built in, no install
 Web Speech API, `node:assert`, `node:test`, `fetch`.
 
