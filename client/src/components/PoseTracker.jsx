@@ -6,7 +6,7 @@ import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
 import { createOneEuro } from "../utils/oneEuro.js";
 import { armMetrics } from "../utils/poseMetrics.js";
-import { createPositionTracker, guidanceFor, stabilizePosition } from "../utils/positionGuide.js";
+import { blockingKey, createPositionTracker, guidanceFor, stabilizePosition } from "../utils/positionGuide.js";
 import DebugPanel from "./DebugPanel.jsx";
 import usePoseTracking from "../hooks/usePoseTracking.js";
 
@@ -137,21 +137,22 @@ export default function PoseTracker({
       };
     }
     const pose = armMetrics(frame, sideRef.current, METHOD);
-    const activeKey = positionTrackerRef.current.activeKey;
     // Standing wrong gives wrong angles, so nothing is shown, counted or saved.
-    if (activeKey === "turn_side" || activeKey === "not_visible") {
+    const blocked = blockingKey(positionTrackerRef.current);
+    if (blocked === "settling") return;
+    if (blocked) {
       setPartlyVisible(false);
       if (angleRef) angleRef.current = 0;
       publisherRef.current({
         angle: 0,
         reps: counterRef.current.reps,
         maxAngle: sessionRef.current.maxAngle,
-        formMessage: guidanceFor(activeKey, sideRef.current).text,
+        formMessage: guidanceFor(blocked, sideRef.current).text,
       }, performance.now());
       return;
     }
     if (!pose) {
-      if (activeKey) setPartlyVisible(true);
+      setPartlyVisible(true);
       return;
     }
     setPartlyVisible(false);

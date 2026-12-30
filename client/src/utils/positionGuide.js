@@ -54,3 +54,10 @@ export function stabilizePosition(frame, side, now, tracker) {
   tracker.candidateKey = null;
   return { changed: true, key };
 }
+
+// Why nothing may be measured right now, or null. Reacts at once, before the message settles.
+export function blockingKey({ activeKey, candidateKey }) {
+  const wrong = [candidateKey, activeKey].find((key) => key === "turn_side" || key === "not_visible");
+  if (wrong) return wrong;
+  return activeKey ? null : "settling";
+}

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createPositionTracker, guidanceFor, stabilizePosition } from "./positionGuide.js";
+import { blockingKey, createPositionTracker, guidanceFor, stabilizePosition } from "./positionGuide.js";
 
 // Right arm chosen, side-on and well placed unless changed.
 function frame({ shoulderX = 0.5, hipY = 0.6, otherX = shoulderX + 0.02, hipSeen = 1 } = {}) {
@@ -43,4 +43,19 @@ test("a short flicker does not change the message", () => {
 
 test("the text names the chosen arm", () => {
   assert.match(guidanceFor("turn_side", "left").text, /left arm/);
+});
+
+test("measuring stops as soon as the person turns, before the message changes", () => {
+  const tracker = createPositionTracker();
+  stabilizePosition(frame(), "right", 0, tracker);
+  stabilizePosition(frame(), "right", 1000, tracker);
+  assert.equal(blockingKey(tracker), null);
+  stabilizePosition(frame({ otherX: 0.66 }), "right", 1033, tracker);
+  assert.equal(blockingKey(tracker), "turn_side");
+});
+
+test("nothing is measured until the first position has settled", () => {
+  const tracker = createPositionTracker();
+  stabilizePosition(frame(), "right", 0, tracker);
+  assert.equal(blockingKey(tracker), "settling");
 });
