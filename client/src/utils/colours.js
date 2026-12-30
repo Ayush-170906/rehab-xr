@@ -15,4 +15,6 @@ export const COLOURS = {
   goodText: "#047857",
   nearText: "#b45309",
   fixText: "#b91c1c",
+  hand: "#24e8cb", // the live hand drawing
+  handTip: "#bafff1",
 };

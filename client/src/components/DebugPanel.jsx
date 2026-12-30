@@ -55,7 +55,7 @@ export default function DebugPanel({ statsRef }) {
     return () => window.clearInterval(timer);
   }, []);
 
-  const { stats, width, height, delegate, raw, smoothed, ratio } = statsRef.current;
+  const { stats, width, height, delegate, raw, smoothed, ratio, fingers } = statsRef.current;
   const view = summarizeStats(stats, performance.now());
   const seconds = stats.samples.length ? (performance.now() - stats.samples[0].now) / 1000 : 0;
   const row = `| ${new Date().toISOString().slice(0, 10)} | CHANGE | ${width}×${height} | ${show(view.posesPerSec, 1)} | ${show(view.processMs)} (p95 ${show(view.processP95)}) | ${show(view.latencyMs)} |`;
@@ -79,6 +79,7 @@ export default function DebugPanel({ statsRef }) {
         <div><dt>Angle raw / smoothed</dt><dd>{show(raw)}° / {show(smoothed)}°</dd></div>
         {/* Finger length in palm lengths: what a flat hand and a fist read sets the 0 to 100 scale. */}
         {ratio != null && <div><dt>Hand ratio</dt><dd>{show(ratio, 2)}</dd></div>}
+        {fingers && <div><dt>Finger ratios, thumb to little</dt><dd>{fingers.map((value) => show(value, 2)).join(" · ")}</dd></div>}
         <div><dt>Model runs on</dt><dd>{delegate ?? "–"}</dd></div>
         <div><dt>Graphics chip</dt><dd>{chip}</dd></div>
         <div><dt>Measured over</dt><dd>{show(Math.min(30, seconds))} s of 30</dd></div>

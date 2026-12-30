@@ -79,14 +79,3 @@ export function targetCurve(hand, size, opening) {
     return { x: wrist.x + ((end.x - wrist.x) / length) * reach, y: wrist.y + ((end.y - wrist.y) / length) * reach };
   });
 }
-
-export function gripArc(hand, size, percentOpen) {
-  const wrist = pixel(hand[WRIST], size);
-  const knuckle = pixel(hand[MIDDLE_KNUCKLE], size);
-  return {
-    x: wrist.x,
-    y: wrist.y,
-    radius: palmLength(hand, size) * (CLOSED + (percentOpen / 100) * (OPEN - CLOSED)),
-    direction: Math.atan2(knuckle.y - wrist.y, knuckle.x - wrist.x),
-  };
-}

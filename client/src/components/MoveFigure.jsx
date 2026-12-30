@@ -1,7 +1,8 @@
 import { EXERCISES } from "../utils/exercises.js";
 import { mockFrame } from "../utils/mockFrame.js";
 import { mockHand } from "../utils/mockHand.js";
-import { gripArc } from "../utils/handGrip.js";
+import { targetCurve } from "../utils/handGrip.js";
+import { FINGERTIPS } from "../utils/drawHand.js";
 import { armArc, pointOnArc, videoToOverlay } from "../utils/overlayMath.js";
 
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [23, 24], [24, 12]];
@@ -22,14 +23,10 @@ function HandFigure({ plan, value, best = null }) {
   const size = { width: frame.width, height: frame.height };
   const mirror = (point) => videoToOverlay(point, size, size);
   const at = (index) => mirror({ x: frame.hand[index].x * size.width, y: frame.hand[index].y * size.height });
-  const arc = (percent) => {
-    const { x, y, radius, direction } = gripArc(frame.hand, size, percent);
-    const point = (turn) => mirror({ x: x + radius * Math.cos(direction + turn), y: y + radius * Math.sin(direction + turn) });
-    return Array.from({ length: 21 }, (_, i) => point((i - 10) * 0.085))
-      .map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
-  };
+  const arc = (percent) => targetCurve(frame.hand, size, percent).map(mirror)
+    .map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
   const wrist = at(0);
-  const top = wrist.y - gripArc(frame.hand, size, 100).radius - PAD;
+  const top = Math.min(...targetCurve(frame.hand, size, 100).map((p) => p.y)) - PAD;
   const viewBox = `${wrist.x - 190} ${top} 380 ${wrist.y + PAD - top}`;
 
   return (
@@ -40,6 +37,7 @@ function HandFigure({ plan, value, best = null }) {
       aria-label={`${EXERCISES[plan.exercise].name}: ${plan.side} hand ${Math.round(value)} percent open. Target ${plan.targetAngle} percent.`}
     >
       {LINES.map((line) => <path key={line[1]} d={line.map((i, n) => `${n ? "L" : "M"}${at(i).x} ${at(i).y}`).join(" ")} className="figure-bone" />)}
+      {FINGERTIPS.map((i) => <circle key={i} cx={at(i).x} cy={at(i).y} r={8} className="figure-tip" />)}
       <path d={arc(plan.targetAngle)} className="figure-track" />
       <path d={arc(value)} className="figure-reach" />
       {best !== null && <path d={arc(best)} className="figure-best" strokeDasharray="4 8" />}

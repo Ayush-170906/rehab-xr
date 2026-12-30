@@ -17,6 +17,8 @@
   --good-text: #047857;
   --near-text: #b45309;
   --fix-text: #b91c1c;
+  --hand: #24e8cb;
+  --hand-tip: #bafff1;
 
   --s1: 4px;
   --s2: 8px;
@@ -249,6 +251,7 @@ h1[tabindex="-1"]:focus { outline: none; }
 .move-figure { width: 100%; max-height: calc(100vh - 232px); padding: var(--s4); border-radius: var(--r2); background: var(--surface); }
 .figure-bone, .figure-track, .figure-reach, .figure-target, .figure-limit, .figure-best { fill: none; stroke-linecap: round; }
 .figure-bone { stroke: var(--line); stroke-width: 5; }
+.figure-tip { fill: var(--hand-tip); stroke: var(--brand); stroke-width: 3; }
 .figure-track { stroke: var(--rule); stroke-width: 4; }
 .figure-reach { stroke: var(--brand); stroke-width: 9; }
 .figure-target { fill: var(--surface); stroke: var(--brand); stroke-width: 7; }

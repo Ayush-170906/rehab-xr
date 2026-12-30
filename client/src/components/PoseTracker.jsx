@@ -7,7 +7,8 @@ import { createRangeCheck, REACHES, stepRangeCheck } from "../utils/rangeCheck.j
 import { amount, EXERCISES, exerciseReading } from "../utils/exercises.js";
 import { mockFrame } from "../utils/mockFrame.js";
 import { mockHand } from "../utils/mockHand.js";
-import { fingerRatio, gripArc, handOpening } from "../utils/handGrip.js";
+import { fingerOpenings, fingerRatio, fingerRatios, handOpening, reachedFingers } from "../utils/handGrip.js";
+import { drawHand } from "../utils/drawHand.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
 import { COLOURS } from "../utils/colours.js";
@@ -74,51 +75,6 @@ function drawPose(canvas, { landmarks, mock }, over) {
   }
 }
 
-const HAND_CONNECTIONS = [
-  [0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
-  [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20],
-];
-const FAN = (50 * Math.PI) / 180; // half the width of the arc over the fingers
-
-// The hand, with an arc where the fingertips should reach. No text: the canvas is mirrored.
-function drawHand(canvas, frame, { targetAngle }, value, best, checking) {
-  const context = canvas.getContext("2d");
-  if (!context) return;
-  const unit = Math.max(2, canvas.width / 320);
-  const points = frame.hand.map((point) => ({ x: point.x * canvas.width, y: point.y * canvas.height }));
-  context.lineCap = "round";
-  context.lineWidth = unit;
-  context.globalAlpha = 0.65;
-  context.strokeStyle = COLOURS.surface;
-  context.fillStyle = COLOURS.surface;
-  for (const [from, to] of HAND_CONNECTIONS) {
-    context.beginPath();
-    context.moveTo(points[from].x, points[from].y);
-    context.lineTo(points[to].x, points[to].y);
-    context.stroke();
-  }
-  for (const point of points) {
-    context.beginPath();
-    context.arc(point.x, point.y, unit * 1.3, 0, Math.PI * 2);
-    context.fill();
-  }
-  context.globalAlpha = 1;
-  const arc = (percent, colour, width, dash = []) => {
-    const { x, y, radius, direction } = gripArc(frame.hand, canvas, percent);
-    context.setLineDash(dash);
-    context.strokeStyle = colour;
-    context.lineWidth = width;
-    context.beginPath();
-    context.arc(x, y, radius, direction - FAN, direction + FAN);
-    context.stroke();
-    context.setLineDash([]);
-  };
-  const reached = !checking && value != null && value >= targetAngle;
-  if (!checking) arc(targetAngle, reached ? COLOURS.good : COLOURS.surface, unit * (reached ? 3 : 2));
-  if (!checking && best != null) arc(best, COLOURS.surface, unit, [unit * 2, unit * 3]);
-  if (value != null) arc(value, reached ? COLOURS.good : COLOURS.near, unit * 1.5);
-}
-
 function clearCanvas(canvas) {
   const context = canvas?.getContext("2d");
   if (context) context.clearRect(0, 0, canvas.width, canvas.height);
@@ -146,6 +102,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
   const rangeRef = useRef(undefined); // the range check while it runs, then null
   if (rangeRef.current === undefined) rangeRef.current = rangeFirst ? createRangeCheck(plan) : null;
   const rangeResultRef = useRef(undefined);
+  const reachedRef = useRef(null); // which fingers are at the target, for their ticks
   const doneAtRef = useRef(null);
   const [checking, setChecking] = useState(rangeFirst);
   const planRef = useRef(plan);
@@ -241,7 +198,10 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
   function measure(frame) {
     const { exercise, side } = planRef.current;
     const hand = EXERCISES[exercise].part === "hand";
-    if (DEBUG && hand) statsRef.current.ratio = fingerRatio(frame.hand, frame);
+    if (DEBUG && hand) {
+      statsRef.current.ratio = fingerRatio(frame.hand, frame);
+      statsRef.current.fingers = fingerRatios(frame.hand, frame);
+    }
     if (DEBUG && !hand) {
       statsRef.current.angles = {
         flat: armMetrics(frame, side, "2d"),
@@ -302,6 +262,18 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     setChecking(false);
   }
 
+  // Ticks only while the hand is being measured. They are shown, never saved or sent.
+  function drawFingers(canvas, frame, step) {
+    const openings = step && fingerOpenings(frame.hand, frame);
+    if (openings) reachedRef.current = reachedFingers(openings, planRef.current.targetAngle, reachedRef.current);
+    drawHand(canvas, frame, planRef.current, {
+      value: step?.value ?? null,
+      best: bestRef.current,
+      reached: openings ? reachedRef.current : null,
+      checking: Boolean(rangeRef.current),
+    });
+  }
+
   function handleFrame(frame) {
     const { landmarks, width, height, now, startedAt, captureTime } = frame;
     if (rangeRef.current && doneAtRef.current !== null && performance.now() - doneAtRef.current >= RANGE_PAUSE_MS) startExerciseAfterCheck();
@@ -319,7 +291,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     else if (overRef.current) showOverWarning("");
     if (prepareCanvas(canvas, frame)) {
       if (landmarks) drawPose(canvas, frame, overRef.current);
-      else if (frame.hand) drawHand(canvas, frame, planRef.current, step?.value, bestRef.current, Boolean(rangeRef.current));
+      else if (frame.hand) drawFingers(canvas, frame, step);
     }
     if (frame.mock) return;
     statsRef.current.width = width;
@@ -340,6 +312,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     recorderRef.current = createRecorder();
     rangeRef.current = rangeFirst ? createRangeCheck(plan) : null;
     rangeResultRef.current = undefined;
+    reachedRef.current = null;
     doneAtRef.current = null;
     setChecking(rangeFirst);
     arcRef.current = null;
