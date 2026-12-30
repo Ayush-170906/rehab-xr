@@ -8,7 +8,11 @@ import Replay from "./models/Replay.js";
 import Session from "./models/Session.js";
 import { isLocalDatabase, sampleData } from "../client/src/utils/sampleData.js";
 
-const uri = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/rehabxr";
+const uri = process.env.MONGO_URI;
+if (!uri) {
+  console.error("Set MONGO_URI to a local MongoDB address before resetting sample data.");
+  process.exit(1);
+}
 if (!isLocalDatabase(uri)) {
   console.error("Refusing to reset: the database is not on this computer.");
   process.exit(1);
