@@ -21,7 +21,7 @@ const toDraft = (plan) => ({
 });
 
 // Mounted again for each patient (App gives it a key), so nothing carries over.
-export default function TherapistDash({ patient, connected, onBack, onPlanSaved, onPatientChanged }) {
+export default function TherapistDash({ patient, connected, onBack, onPlanSaved, onPatientChanged, onRemoved }) {
   const { patientId } = patient;
   const [exercise, setExercise] = useState(null);
   const [saved, setSaved] = useState(null); // the stored plan, which the suggestion is based on
@@ -31,6 +31,17 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved,
   const [saving, setSaving] = useState(false);
   const [notes, setNotes] = useState(patient.notes ?? ""); // kept while the report or a replay is open
   const [notesState, setNotesState] = useState(""); // "" | "saving" | an error message
+  const practice = patientId.startsWith("practice-");
+  const [removing, setRemoving] = useState(""); // "" | "ask" | "busy" | an error message
+  async function removePatient() {
+    setRemoving("busy");
+    try {
+      await sendJson("DELETE", `/api/patients/${patientId}`);
+      onRemoved(patientId);
+    } catch (error) {
+      setRemoving(`Not removed. ${error.message}`);
+    }
+  }
   async function saveNotes() {
     setNotesState("saving");
     try {
@@ -133,7 +144,7 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved,
       <div className="page-heading">
         <div>
           <h1 id="dashboard-title" ref={heading} tabIndex={-1}>{patient.name}, {patient.age}</h1>
-          <p className="muted">{CONDITIONS[patient.condition]}{patient.sample && ". Sample patient for demonstration"}</p>
+          <p className="muted">{CONDITIONS[patient.condition]}{patient.sample && (practice ? ". Practice patient" : ". Sample patient for demonstration")}</p>
         </div>
         {!connected && <span className="source-pill sample">Sample data, not connected</span>}
         <button type="button" id="open-report" className="secondary-button" disabled={!sessions || !draft} onClick={() => open("report", "open-report")}>Open report</button>
@@ -231,6 +242,23 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved,
       </div>
 
       {all.length > 0 && <HistoryTable sessions={all} onPlay={open} />}
+
+      {practice && connected && (
+        <div className="remove-patient">
+          {removing === "" ? (
+            <button type="button" className="secondary-button" onClick={() => setRemoving("ask")}>Remove patient</button>
+          ) : (
+            <>
+              <p role="alert">Remove {patient.name}, with their plan and every session? This can't be undone.</p>
+              <div className="notes-actions">
+                <button type="button" className="secondary-button danger" disabled={removing === "busy"} onClick={removePatient}>{removing === "busy" ? "Removing…" : `Remove ${patient.name}`}</button>
+                <button type="button" className="secondary-button" disabled={removing === "busy"} onClick={() => setRemoving("")}>Cancel</button>
+                {removing !== "ask" && removing !== "busy" && <p>{removing}</p>}
+              </div>
+            </>
+          )}
+        </div>
+      )}
     </section>
   );
 }

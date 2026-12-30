@@ -56,6 +56,48 @@ router.get("/patients", databaseRequired, async (_req, res, next) => {
   }
 });
 
+// Practice patients for demonstrations: marked as sample, and removable with everything of theirs.
+// Never real people: there is no login yet.
+const PRACTICE = /^practice-[a-f0-9]{24}$/;
+const MOST_PRACTICE = 20;
+
+router.post("/patients", databaseRequired, async (req, res, next) => {
+  try {
+    const { name, age, condition } = req.body;
+    const problems = [
+      requiredText(name, "name"),
+      typeof name === "string" && name.trim().length > 40 ? "name must be at most 40 characters" : null,
+      validNumber(age, "age", 18, 100, true),
+      Patient.schema.path("condition").enumValues.includes(condition) ? null : "condition is not known",
+    ].filter(Boolean);
+    if (problems.length) return res.status(400).json({ error: problems.join("; ") });
+    if (await Patient.countDocuments({ patientId: PRACTICE }) >= MOST_PRACTICE) {
+      return res.status(400).json({ error: `There can be at most ${MOST_PRACTICE} practice patients. Remove one first.` });
+    }
+    const patientId = `practice-${new mongoose.Types.ObjectId()}`;
+    const patient = await Patient.create({ patientId, name: name.trim(), age, condition, sample: true });
+    res.status(201).json({ patient });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete("/patients/:id", databaseRequired, async (req, res, next) => {
+  try {
+    const patientId = req.params.id;
+    if (!PRACTICE.test(patientId)) return res.status(403).json({ error: "Only practice patients can be removed" });
+    if (!(await Patient.exists({ patientId }))) return res.status(404).json({ error: "Patient not found" });
+    // Replays only know their session, so they go first; the patient last, so a failure can be retried.
+    await Replay.deleteMany({ sessionId: { $in: await Session.distinct("_id", { patientId }) } });
+    await Session.deleteMany({ patientId });
+    await Protocol.deleteMany({ patientId });
+    await Patient.deleteOne({ patientId });
+    res.json({ removed: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // The therapist's notes for one patient. Empty text clears them.
 router.put("/patients/:id/notes", databaseRequired, async (req, res, next) => {
   try {

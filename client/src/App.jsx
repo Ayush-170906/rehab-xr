@@ -192,9 +192,10 @@ export default function App() {
             onPatientChanged={(changed) => setPeople((now) => ({ ...now, patients: now.patients.map((person) => (person.patientId === changed.patientId ? changed : person)) }))}
             // The patient screen holds the chosen patient's plan; another patient's must not land there.
             onPlanSaved={openId === patientId ? setPlan : undefined}
+            onRemoved={(gone) => { setOpenId(null); setPeople((now) => ({ ...now, patients: now.patients.filter((person) => person.patientId !== gone) })); }}
           />
         ) : (
-          <PatientList people={people} onOpen={setOpenId} />
+          <PatientList people={people} onOpen={setOpenId} onAdded={(added) => setPeople((now) => ({ ...now, patients: [...now.patients, added] }))} />
         )}
       </main>
       <footer className="app-footer">RehabXR prototype. Movement data stays on this device during pose tracking.</footer>

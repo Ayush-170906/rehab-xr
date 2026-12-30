@@ -193,6 +193,14 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .notes-panel textarea { width: 100%; padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r1); background: var(--surface); resize: vertical; }
 .notes-actions { display: flex; align-items: center; gap: var(--s4); margin-top: var(--s3); }
 .notes-actions p { margin: 0; color: var(--muted); }
+.add-patient { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--s3); margin-bottom: var(--s5); padding: var(--s4) var(--s5); }
+.add-patient p { flex-basis: 100%; margin: 0; }
+.add-patient label { display: flex; flex-direction: column; gap: var(--s1); font-weight: 500; }
+.add-patient input, .add-patient select { min-height: 48px; padding: 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r1); background: var(--surface); }
+.add-patient input[type="number"] { width: 7em; }
+.add-open { margin-bottom: var(--s4); }
+.remove-patient { margin-top: var(--s6); }
+.secondary-button.danger { border-color: var(--fix-text); color: var(--fix-text); }
 .report-note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .history-panel { margin-top: var(--s5); padding: var(--s5); overflow-x: auto; }
 .history { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }

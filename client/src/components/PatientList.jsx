@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { loadAllSessions } from "../utils/api.js";
 import { patientRows } from "../utils/patientRows.js";
 import { CONDITIONS } from "../utils/sampleData.js";
+import AddPatient from "./AddPatient.jsx";
 
 // "Who needs me today?" Loaded again every time it is opened.
-export default function PatientList({ people, onOpen }) {
+export default function PatientList({ people, onOpen, onAdded }) {
   const [sessionsById, setSessionsById] = useState(null);
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus(); }, []);
@@ -24,6 +25,7 @@ export default function PatientList({ people, onOpen }) {
   return (
     <section aria-labelledby="patients-title">
       <h1 id="patients-title" ref={heading} tabIndex={-1}>Patients</h1>
+      {people.connected && <AddPatient onAdded={onAdded} />}
       {!people.connected && <p className="source-pill sample">Sample data, not connected</p>}
       {!sessionsById ? <p className="muted">Loading…</p> : groups.map(([title, kind, group]) => (
         <section key={title} className="patient-group">
