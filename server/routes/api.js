@@ -32,6 +32,7 @@ const optionalChecks = {
   endedEarly: (value) => (typeof value === "boolean" ? null : "endedEarly must be true or false"),
   painBefore: (value) => validNumber(value, "painBefore", 0, 10, true),
   painAfter: (value) => validNumber(value, "painAfter", 0, 10, true),
+  startingRange: (value) => validNumber(value, "startingRange", 0, 180),
 };
 
 function validNumber(value, field, min, max, integer = false) {
@@ -146,6 +147,7 @@ router.post("/sessions", databaseRequired, async (req, res, next) => {
     const errors = [
       requiredText(patientId, "patientId"),
       validNumber(maxAngle, "maxAngle", 0, unit === "%" ? 100 : 180), // a percentage for a hand
+      unit === "%" && req.body.startingRange > 100 ? "startingRange must be a number from 0 to 100" : null,
       validNumber(repsCompleted, "repsCompleted", 0, 1000, true),
       scored ? validNumber(accuracy, "accuracy", 0, 100) : null,
       validNumber(durationSec, "durationSec", 0, 86400),

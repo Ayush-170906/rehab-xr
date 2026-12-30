@@ -56,6 +56,7 @@ export default function TodayScreen({ patient, plan, best, onStart, onSkip }) {
           <>
             <div className="today-actions">
               <button type="button" className="primary-button large" onClick={() => onStart(false, pain)} disabled={pain === null}>Start exercise</button>
+              <button type="button" className="secondary-button" onClick={() => onStart(false, pain, true)} disabled={pain === null}>Check my range first</button>
               <button type="button" className="secondary-button" onClick={() => onStart(true)}>Use mock mode</button>
             </div>
             {pain === null && <p className="muted">Choose a pain score to start.</p>}

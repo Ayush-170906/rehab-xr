@@ -54,6 +54,7 @@ export default function Report({ patient, connected, sessions, plan, exercise, s
         <p>
           Current reach <strong>{show(numbers.current, EXERCISES[exercise].unit)}</strong>. Average form <strong>{show(numbers.averageForm, "%")}</strong>.
           {" "}Sessions in the last 7 days, all exercises: <strong>{show(numbers.thisWeek, "")}</strong>.
+          {numbers.range && <>{" "}Last range check: <strong>{amount(exercise, numbers.range.value)}</strong>, {longDate(numbers.range.date)}.</>}
         </p>
         {/* A fixed size: a chart that resizes itself is cut off when printing. */}
         {chart.length ? <><ReachChart data={chart} exercise={exercise} width={700} height={190} /><ChartKey exercise={exercise} /></> : <p>No sessions for this exercise and arm in this period.</p>}

@@ -90,7 +90,11 @@ function Arc({ arcRef, labels }) {
       return;
     }
 
-    const { arc, video, value, tone, plan, fix, best } = data;
+    const { arc, video, value, tone, plan, fix, best, check } = data;
+    // A range check asks for what is comfortable, so no target is shown.
+    ring.current.visible = !check;
+    disc.current.visible = !check;
+    if (check && targetLabel) targetLabel.style.opacity = 0;
     const { x, y, length, rotation, flip } = placeArc(arc, video, size);
     const { targetAngle, maxSafeAngle } = plan;
     group.current.position.set(x - size.width / 2, size.height / 2 - y, 0);
@@ -115,7 +119,7 @@ function Arc({ arcRef, labels }) {
     const { rest } = EXERCISES[plan.exercise];
     if (value > rest + 15) state.restingSince = null;
     else state.restingSince ??= now;
-    const wanted = ghostShown({
+    const wanted = !check && ghostShown({
       reps: data.reps,
       value,
       rest,

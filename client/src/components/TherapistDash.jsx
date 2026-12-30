@@ -4,7 +4,7 @@ import { loadAllSessions, loadPlan, postJson } from "../utils/api.js";
 import { amount, completePlan, EXERCISES, planErrors } from "../utils/exercises.js";
 import { DEFAULT_EXERCISE } from "../utils/patient.js";
 import { progress } from "../utils/progress.js";
-import { redFlags } from "../utils/redFlags.js";
+import { redFlags, shortDate } from "../utils/redFlags.js";
 import { chartRows } from "../utils/report.js";
 import { CONDITIONS } from "../utils/sampleData.js";
 import { suggestedTarget } from "../utils/suggestion.js";
@@ -137,6 +137,8 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
         <div><dt>Average form</dt><dd>{show(numbers.averageForm, "%")}</dd></div>
         <div><dt>Sessions in the last 7 days</dt><dd>{show(numbers.thisWeek, "")}</dd></div>
       </dl>
+
+      {numbers.range && <p>Last range check <strong>{amount(shown, numbers.range.value)}</strong>, {shortDate(numbers.range.date)}</p>}
 
       <div className="dashboard-grid">
         <div className="panel chart-panel">

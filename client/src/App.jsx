@@ -17,6 +17,7 @@ export default function App() {
   const [mode, setMode] = useState("patient");
   const [screen, setScreen] = useState("today"); // "today" | "exercise" | "finish"
   const [startInMock, setStartInMock] = useState(false);
+  const [rangeFirst, setRangeFirst] = useState(false);
   const [painBefore, setPainBefore] = useState(undefined); // asked on Today, saved with the session
   const [people, setPeople] = useState({ patients: [], connected: true });
   const [openId, setOpenId] = useState(null); // the therapist's open patient; null shows the list
@@ -97,6 +98,7 @@ export default function App() {
         maxSafeAngle: summary.maxSafeAngle,
         overLimitCount: summary.overLimitCount,
         endedEarly: summary.endedEarly,
+        startingRange: summary.startingRange,
         painBefore,
         painAfter,
       });
@@ -119,7 +121,8 @@ export default function App() {
 
   const skipToday = (pain) => postJson("/api/sessions", { patientId, exercise: plan.exercise, painBefore: pain, skipped: true });
 
-  function startExercise(mock, pain) {
+  function startExercise(mock, pain, range = false) {
+    setRangeFirst(range);
     setStartInMock(mock);
     setPainBefore(pain);
     startNewSession();
@@ -171,6 +174,7 @@ export default function App() {
             <PoseTracker
               key={patientId}
               startInMock={startInMock}
+              rangeFirst={rangeFirst}
               onBack={leaveExercise}
               onComplete={handleComplete}
               sessionKey={sessionKey}

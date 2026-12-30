@@ -17,7 +17,7 @@ test("current reach and average form use the chosen exercise and arm", () => {
     session(3, { exercise: "elbow-flexion", maxAngle: 140, accuracy: 10 }),
     session(4, { accuracy: 86 }),
   ];
-  assert.deepEqual(progress(sessions, plan, now), { current: 119, averageForm: 91, thisWeek: 4 });
+  assert.deepEqual(progress(sessions, plan, now), { range: null, current: 119, averageForm: 91, thisWeek: 4 });
 });
 
 test("the average looks at the latest 12", () => {
@@ -32,9 +32,9 @@ test("the week is the last 7 calendar days, every exercise", () => {
 });
 
 test("skipped days never count", () => {
-  assert.deepEqual(progress([skip, session(1)], plan, now), { current: 100, averageForm: 90, thisWeek: 1 });
+  assert.deepEqual(progress([skip, session(1)], plan, now), { range: null, current: 100, averageForm: 90, thisWeek: 1 });
 });
 
 test("no sessions gives nothing, not zero", () => {
-  assert.deepEqual(progress([skip], plan, now), { current: null, averageForm: null, thisWeek: null });
+  assert.deepEqual(progress([skip], plan, now), { range: null, current: null, averageForm: null, thisWeek: null });
 });

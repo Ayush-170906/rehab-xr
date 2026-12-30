@@ -3,6 +3,7 @@ import { cancelVoiceCues, isVoiceMuted, setPositioningAlertActive, setVoiceMuted
 import { cameraProblem } from "../utils/cameraProblem.js";
 import { createExerciseSession, finishExerciseSession, stepExerciseSession } from "../utils/exerciseSession.js";
 import { createRecorder, record } from "../utils/replay.js";
+import { createRangeCheck, REACHES, stepRangeCheck } from "../utils/rangeCheck.js";
 import { amount, EXERCISES, exerciseReading } from "../utils/exercises.js";
 import { mockFrame } from "../utils/mockFrame.js";
 import { mockHand } from "../utils/mockHand.js";
@@ -23,6 +24,7 @@ const DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
 const METHOD = new URLSearchParams(window.location.search).get("method") === "3d" ? "3d" : "2d";
 const MOCK_LEAD_IN_MS = 3000; // stands still first, as a patient would
 const MOCK_REP_MS = 6000;
+const RANGE_PAUSE_MS = 4000; // between the range check and the exercise, with nothing to press
 const UPPER_BODY_CONNECTIONS = [
   [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
   [11, 23], [23, 24], [24, 12],
@@ -79,7 +81,7 @@ const HAND_CONNECTIONS = [
 const FAN = (50 * Math.PI) / 180; // half the width of the arc over the fingers
 
 // The hand, with an arc where the fingertips should reach. No text: the canvas is mirrored.
-function drawHand(canvas, frame, { targetAngle }, value, best) {
+function drawHand(canvas, frame, { targetAngle }, value, best, checking) {
   const context = canvas.getContext("2d");
   if (!context) return;
   const unit = Math.max(2, canvas.width / 320);
@@ -111,9 +113,9 @@ function drawHand(canvas, frame, { targetAngle }, value, best) {
     context.stroke();
     context.setLineDash([]);
   };
-  const reached = value != null && value >= targetAngle;
-  arc(targetAngle, reached ? COLOURS.good : COLOURS.surface, unit * (reached ? 3 : 2));
-  if (best != null) arc(best, COLOURS.surface, unit, [unit * 2, unit * 3]);
+  const reached = !checking && value != null && value >= targetAngle;
+  if (!checking) arc(targetAngle, reached ? COLOURS.good : COLOURS.surface, unit * (reached ? 3 : 2));
+  if (!checking && best != null) arc(best, COLOURS.surface, unit, [unit * 2, unit * 3]);
   if (value != null) arc(value, reached ? COLOURS.good : COLOURS.near, unit * 1.5);
 }
 
@@ -134,13 +136,18 @@ function prepareCanvas(canvas, { width, height }) {
 
 const EMPTY_VIEW = { angle: 0, reps: 0, maxAngle: 0, formMessage: "Start the camera or try mock mode to begin.", tone: "normal" };
 
-export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, best = null, startInMock = false }) {
+export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, best = null, startInMock = false, rangeFirst = false }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
   engineRef.current ??= createExerciseSession(plan);
   const recorderRef = useRef(null); // joint positions, in memory until the patient decides
   recorderRef.current ??= createRecorder();
+  const rangeRef = useRef(undefined); // the range check while it runs, then null
+  if (rangeRef.current === undefined) rangeRef.current = rangeFirst ? createRangeCheck(plan) : null;
+  const rangeResultRef = useRef(undefined);
+  const doneAtRef = useRef(null);
+  const [checking, setChecking] = useState(rangeFirst);
   const planRef = useRef(plan);
   const bestRef = useRef(best);
   bestRef.current = best;
@@ -185,6 +192,12 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
   function stopSession() {
     const engine = engineRef.current;
     if (engine.summary) return;
+    const range = rangeRef.current;
+    // Stopped during the range check: what was reached then is all there is.
+    if (range) {
+      engine.stats = range.engine.stats;
+      rangeResultRef.current = range.engine.counter.reps >= REACHES ? range.best : undefined;
+    }
     const summary = finishExerciseSession(engine, performance.now(), { early: true });
     showOverWarning("");
     cancelVoiceCues();
@@ -192,7 +205,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
   }
 
   function complete(summary) {
-    onCompleteRef.current?.({ ...summary, mock: mockRef.current, frames: recorderRef.current.frames });
+    onCompleteRef.current?.({ ...summary, mock: mockRef.current, frames: recorderRef.current.frames, startingRange: rangeResultRef.current });
   }
 
   function showOverWarning(message) {
@@ -204,12 +217,14 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     publisherRef.current({
       angle: step.value,
       reps: step.reps,
+      reaches: step.reaches,
       maxAngle: step.maxAngle,
       formMessage: step.message,
       tone: step.tone,
     }, now);
     if (step.finishedNow) complete(engineRef.current.summary);
-    if (step.cue) speakCue(step.cue, { priority: step.tone === "over" ? "safety" : "coaching" });
+    // "Your best today" must be heard, so it may interrupt coaching.
+    if (step.cue) speakCue(step.cue, { priority: step.tone === "over" ? "safety" : step.done ? "critical" : "coaching" });
   }
 
   // Keeps the rep count on screen while nothing is being measured.
@@ -217,7 +232,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     showOverWarning("");
     const { counter, stats } = engineRef.current;
     publisherRef.current(
-      { angle: 0, reps: counter.reps, maxAngle: stats.maxAngle, formMessage, tone: "normal" },
+      { angle: 0, reps: counter.reps, maxAngle: stats.maxAngle, formMessage, tone: "normal", reaches: rangeRef.current?.engine.counter.reps },
       performance.now(),
     );
   }
@@ -246,12 +261,15 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     // For a hand, the engine's "angle" is how far it is open.
     const pose = hand ? { angle: handOpening(frame.hand, frame), elbowAngle: null } : armMetrics(frame, side, METHOD);
     const now = performance.now();
-    const step = pose && stepExerciseSession(engineRef.current, { ...pose, tilt: hand ? null : torsoTilt(frame, side) }, now);
+    const range = rangeRef.current;
+    const reading = pose && { ...pose, tilt: hand ? null : torsoTilt(frame, side) };
+    const step = reading && (range ? stepRangeCheck(range, reading, now) : stepExerciseSession(engineRef.current, reading, now));
     setPartlyVisible(!step);
     if (!step) return;
     statsRef.current.raw = exerciseReading(exercise, pose)?.value;
     statsRef.current.smoothed = step.value;
-    record(recorderRef.current, frame.world, step, now); // mock mode has no 3D points
+    if (step.done) doneAtRef.current ??= now;
+    if (!range) record(recorderRef.current, frame.world, step, now); // mock mode has no 3D points
     publishStep(step, now);
     if (hand) return step;
     const arc = armArc(frame, planRef.current);
@@ -264,7 +282,8 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
         reps: step.reps,
         tone: step.tone,
         plan: planRef.current,
-        best: bestRef.current,
+        best: range ? null : bestRef.current,
+        check: Boolean(range), // no target ring or ghost arm
         fix: joint ? { x: joint.x * frame.width, y: joint.y * frame.height } : null,
         seenAt: now,
       };
@@ -272,8 +291,20 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     return step;
   }
 
+  // The check is over: the exercise starts at rep 0 in the engine that hasn't been stepped yet.
+  function startExerciseAfterCheck() {
+    const range = rangeRef.current;
+    rangeRef.current = null;
+    rangeResultRef.current = range.best;
+    engineRef.current.stats.overLimitCount += range.engine.stats.overLimitCount;
+    publisherRef.current = createPublisher(setView);
+    setView({ ...EMPTY_VIEW, formMessage: EXERCISES[planRef.current.exercise].startCue });
+    setChecking(false);
+  }
+
   function handleFrame(frame) {
     const { landmarks, width, height, now, startedAt, captureTime } = frame;
+    if (rangeRef.current && doneAtRef.current !== null && performance.now() - doneAtRef.current >= RANGE_PAUSE_MS) startExerciseAfterCheck();
     const canvas = canvasRef.current;
     const positionTracker = positionTrackerRef.current;
     // The box takes the camera's own shape, so no part of the picture is cut off.
@@ -288,7 +319,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     else if (overRef.current) showOverWarning("");
     if (prepareCanvas(canvas, frame)) {
       if (landmarks) drawPose(canvas, frame, overRef.current);
-      else if (frame.hand) drawHand(canvas, frame, planRef.current, step?.value, bestRef.current);
+      else if (frame.hand) drawHand(canvas, frame, planRef.current, step?.value, bestRef.current, Boolean(rangeRef.current));
     }
     if (frame.mock) return;
     statsRef.current.width = width;
@@ -307,6 +338,10 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     planRef.current = plan;
     engineRef.current = createExerciseSession(plan);
     recorderRef.current = createRecorder();
+    rangeRef.current = rangeFirst ? createRangeCheck(plan) : null;
+    rangeResultRef.current = undefined;
+    doneAtRef.current = null;
+    setChecking(rangeFirst);
     arcRef.current = null;
     smootherRef.current = createArcSmoother();
     publisherRef.current = createPublisher(setView);
@@ -395,6 +430,12 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
         <h1>{EXERCISES[plan.exercise].name}</h1>
         <p>{plan.side === "left" ? "Left" : "Right"} {EXERCISES[plan.exercise].part}</p>
         <div className="stage-angle">{amount(plan.exercise, running ? view.angle : 0)}</div>
+        {checking ? (
+          <div className="stage-reps">
+            Range check
+            <p>{view.reaches ?? 0} of {REACHES} reaches</p>
+          </div>
+        ) : (
         <div className="stage-reps">
           {view.reps} of {plan.targetReps} reps
           {plan.targetReps <= 20 && (
@@ -403,6 +444,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
             </div>
           )}
         </div>
+        )}
       </div>
 
       <div className="camera-frame">
