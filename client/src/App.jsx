@@ -6,6 +6,7 @@ import TherapistDash from "./components/TherapistDash.jsx";
 import { completePlan, EXERCISES } from "./utils/exercises.js";
 import { DEFAULT_EXERCISE, PATIENT_ID } from "./utils/patient.js";
 import { suggestedTarget } from "./utils/suggestion.js";
+import { personalBest } from "./utils/personalBest.js";
 
 const idleSave = { status: "idle", message: "" };
 
@@ -27,6 +28,8 @@ export default function App() {
   const [summary, setSummary] = useState(null);
   const [saveState, setSaveState] = useState(idleSave);
   const [suggestion, setSuggestion] = useState(null);
+  const [best, setBest] = useState(null);
+  const [savedCount, setSavedCount] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -36,6 +39,16 @@ export default function App() {
       .catch(() => {});
     return () => { active = false; };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    setBest(null);
+    fetch(`/api/sessions?patientId=${PATIENT_ID}&exercise=${plan.exercise}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => { if (active && body) setBest(personalBest(body.sessions ?? [], plan)); })
+      .catch(() => {});
+    return () => { active = false; };
+  }, [plan.exercise, plan.side, plan.maxSafeAngle, savedCount]);
 
   const handleComplete = useCallback((result) => {
     setSummary(result);
@@ -69,6 +82,7 @@ export default function App() {
         endedEarly: summary.endedEarly,
       });
       setSaveState({ status: "saved", message: "Session saved. The therapist chart is updated." });
+      setSavedCount((count) => count + 1);
       setSuggestion(await loadSuggestion().catch(() => null));
     } catch (error) {
       setSaveState({ status: "error", message: `${error.message}. Check that the API and MongoDB are running.` });
@@ -113,6 +127,7 @@ export default function App() {
                   onComplete={handleComplete}
                   sessionKey={sessionKey}
                   plan={plan}
+                  best={best}
                 />
               </div>
             </div>

@@ -157,3 +157,7 @@ h2 { margin: 0; font-size: 17px; letter-spacing: -.35px; }
 .instruction.good, .instruction.done { background: #047857; }
 .instruction.fix, .instruction.over { background: #b91c1c; font-weight: 700; }
 .pose-tracker .tracker-controls { justify-content: flex-end; }
+.arc-label.best { font-size: 14px; font-weight: 600; }
+.rep-blocks { display: flex; flex-wrap: wrap; gap: 4px; max-width: 220px; margin-top: 4px; }
+.rep-blocks span { width: 14px; height: 14px; border: 2px solid #fff; border-radius: 3px; }
+.rep-blocks span.done { background: #10b981; border-color: #10b981; }

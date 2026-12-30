@@ -83,12 +83,14 @@ function prepareCanvas(canvas, { width, height }) {
 
 const EMPTY_VIEW = { angle: 0, reps: 0, maxAngle: 0, formMessage: "Start the camera or try mock mode to begin.", tone: "normal" };
 
-export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
+export default function PoseTracker({ onComplete, sessionKey = 0, plan, best = null }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
   engineRef.current ??= createExerciseSession(plan);
   const planRef = useRef(plan);
+  const bestRef = useRef(best);
+  bestRef.current = best;
   const mockRef = useRef(false);
   const overRef = useRef(false);
   const statsRef = useRef({ stats: createStats(), width: 0, height: 0, delegate: null, raw: null, smoothed: null });
@@ -197,6 +199,7 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
         reps: step.reps,
         tone: step.tone,
         plan: planRef.current,
+        best: bestRef.current,
         fix: joint ? { x: joint.x * frame.width, y: joint.y * frame.height } : null,
         seenAt: now,
       };
@@ -314,7 +317,14 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
         <ArcOverlay arcRef={arcRef} />
         <div className="hud">
           {running && <div className="hud-angle">{Math.round(view.angle)}°</div>}
-          <div className="hud-reps">{view.reps} of {plan.targetReps} reps</div>
+          <div className="hud-reps">
+            {view.reps} of {plan.targetReps} reps
+            {plan.targetReps <= 20 && (
+              <div className="rep-blocks" aria-hidden="true">
+                {Array.from({ length: plan.targetReps }, (_, i) => <span key={i} className={i < view.reps ? "done" : ""} />)}
+              </div>
+            )}
+          </div>
         </div>
         {cameraStatus !== "ready" && !mockMode && <div className="camera-placeholder"><span className="camera-icon">◎</span><span>Camera preview appears here</span></div>}
         {(cameraStatus === "ready" || cameraStatus === "mock") && (

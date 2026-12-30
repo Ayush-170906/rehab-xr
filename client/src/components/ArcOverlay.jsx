@@ -42,6 +42,7 @@ function Arc({ arcRef, labels }) {
   const bar = useRef(null);
   const disc = useRef(null);
   const cross = useRef(null);
+  const notch = useRef(null);
   const closedRef = useRef(0);
   const ghost = useRef(null);
   const ghostMaterial = useRef(null);
@@ -59,6 +60,7 @@ function Arc({ arcRef, labels }) {
       over: new THREE.TubeGeometry(curve, SEGMENTS, 0.026, SIDES),
       ring: new THREE.TorusGeometry(0.09, 0.016, 12, 48),
       bar: new THREE.PlaneGeometry(0.2, 0.04),
+      notch: new THREE.PlaneGeometry(0.12, 0.02),
       disc: new THREE.CircleGeometry(0.09, 48),
       limb: new THREE.PlaneGeometry(1, 0.09).translate(0.5, 0, 0),
       hand: new THREE.CircleGeometry(0.075, 32).translate(1, 0, 0),
@@ -73,16 +75,17 @@ function Arc({ arcRef, labels }) {
     const data = arcRef.current;
     const age = data ? performance.now() - data.seenAt : Infinity;
     const opacity = Math.max(0, Math.min(1, 1 - (age - LOST_MS) / FADE_MS));
-    const [targetLabel, limitLabel] = labels.map((label) => label.current);
+    const [targetLabel, limitLabel, bestLabel] = labels.map((label) => label.current);
     group.current.visible = opacity > 0;
     if (targetLabel) targetLabel.style.opacity = opacity;
     if (limitLabel) limitLabel.style.opacity = opacity;
+    if (bestLabel) bestLabel.style.opacity = data?.best == null ? 0 : opacity;
     if (!data || opacity === 0) {
       cross.current.visible = false;
       return;
     }
 
-    const { arc, video, value, tone, plan, fix } = data;
+    const { arc, video, value, tone, plan, fix, best } = data;
     const { x, y, length, rotation, flip } = placeArc(arc, video, size);
     const { targetAngle, maxSafeAngle } = plan;
     group.current.position.set(x - size.width / 2, size.height / 2 - y, 0);
@@ -95,6 +98,11 @@ function Arc({ arcRef, labels }) {
     ring.current.position.set(...local(targetAngle));
     bar.current.position.set(...local(maxSafeAngle));
     bar.current.rotation.z = -radians(maxSafeAngle);
+    notch.current.visible = best != null;
+    if (best != null) {
+      notch.current.position.set(...local(best));
+      notch.current.rotation.z = -radians(best);
+    }
 
     // The ghost arm shows the movement while the patient rests.
     const now = performance.now();
@@ -149,6 +157,8 @@ function Arc({ arcRef, labels }) {
     };
     put(targetLabel, target, `${targetAngle}°`);
     put(limitLabel, limit, `${maxSafeAngle}° limit`);
+    // Inside the arc, so it never sits on the other two labels.
+    if (best != null) put(bestLabel, at(best, length * 0.76), `Best ${best}°`);
   });
 
   return (
@@ -177,6 +187,9 @@ function Arc({ arcRef, labels }) {
       <mesh ref={bar} geometry={geometry.bar} renderOrder={5}>
         <meshBasicMaterial ref={keep(4)} color="#ef4444" {...flat} />
       </mesh>
+      <mesh ref={notch} geometry={geometry.notch} renderOrder={5}>
+        <meshBasicMaterial ref={keep(6)} color="#ffffff" {...flat} />
+      </mesh>
       <mesh ref={disc} geometry={geometry.disc} renderOrder={4}>
         <meshBasicMaterial ref={keep(5)} color="#10b981" {...flat} />
       </mesh>
@@ -192,17 +205,19 @@ function Arc({ arcRef, labels }) {
   );
 }
 
-// `arcRef.current` is { arc, video, value, tone, plan, fix, seenAt } or null, written on every pose.
+// `arcRef.current` is { arc, video, value, reps, tone, plan, best, fix, seenAt } or null, written on every pose.
 export default function ArcOverlay({ arcRef }) {
   const targetLabel = useRef(null);
   const limitLabel = useRef(null);
+  const bestLabel = useRef(null);
   return (
     <div className="arc-overlay" aria-hidden="true">
       <Canvas orthographic dpr={[1, 1.5]} camera={{ position: [0, 0, 100], zoom: 1 }}>
-        <Arc arcRef={arcRef} labels={[targetLabel, limitLabel]} />
+        <Arc arcRef={arcRef} labels={[targetLabel, limitLabel, bestLabel]} />
       </Canvas>
       <span ref={targetLabel} className="arc-label" style={{ opacity: 0 }} />
       <span ref={limitLabel} className="arc-label limit" style={{ opacity: 0 }} />
+      <span ref={bestLabel} className="arc-label best" style={{ opacity: 0 }} />
     </div>
   );
 }
