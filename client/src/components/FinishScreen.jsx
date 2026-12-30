@@ -40,12 +40,12 @@ export default function FinishScreen({ summary, painBefore, saveState, suggestio
         {(!nothingDone || painWorse(painBefore, painAfter)) && <p role="status">{advice({ ...summary, painBefore, painAfter })}</p>}
         {mock && <p className="muted">Mock session. Results are not saved.</p>}
         {saved && (
-          <p role="status">
+          <p className="success-banner" role="status">
             <strong>Session saved.</strong> {saveState.replay && saveState.replay !== "saved" ? "The movement replay was not saved." : "Your therapist can see it now."}
           </p>
         )}
         {failed && (
-          <p className="camera-error" role="alert">Session not saved. Your results are still here. {saveState.message}</p>
+          <p className="error-banner" role="alert">Session not saved. Your results are still here. {saveState.message}</p>
         )}
         {suggestion && (
           <p className="suggestion-banner">Two sessions at 90% or better. Your therapist may raise the target to {amount(summary.exercise, suggestion)}.</p>

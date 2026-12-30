@@ -111,3 +111,10 @@ Add an entry when picking a library or pattern: what, why, what was rejected.
 | D-246 | No form score, safe limit, suggestion or replay for a hand | Plan | Nothing is judged, and finger positions must not be stored |
 | D-247 | The range check is optional and saved with the session | Owner | The therapist sees it without slowing every demo turn |
 | D-248 | Stopping during the range check saves what was reached | Proposed while building | Zeros would raise a false "reach dropped" alert |
+
+## Product polish, 2026-12-30
+| ID | Decision | By | Why |
+|---|---|---|---|
+| D-249 | With MongoDB unavailable, GET routes serve read-only sample records and identify sample mode; writes remain unavailable | Owner-approved scope | The prototype can be explored without a database and must not present sample data as live |
+| D-250 | Use `http://localhost:5173/` as the temporary canonical URL and omit a support email until deployment | Owner | No public domain or support contact exists yet |
+| D-251 | Apply local security-header and rate-limit middleware instead of adding packages | Plan | Keeps the prototype self-contained and avoids unapproved dependencies |

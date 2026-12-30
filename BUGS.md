@@ -6,7 +6,7 @@
 | ID | Sev | Bug | Where | Evidence | Fix |
 |---|---|---|---|---|---|
 | B-011 | High | Camera mode is laggy or gives wrong readings | `PoseTracker.jsx` | Reported by the owner: lag, wrong angle, missed reps, while facing the camera | Phase 1 fixes built, awaiting a camera check |
-| B-010 | High before real data | No authentication; CORS allows any origin, so any website open in the browser can read sessions and, since Phase 6, saved movement | `server/` | Code reading | CORS and address in R-56 (Phase 8); login before real patients |
+| B-010 | High before real data | No authentication. Loopback binding and strict CORS limit browser access, but real patient data still requires authentication and consent | `server/` | Code reading | Keep sample data only; add authentication before real patients |
 
 ## Fixed
 | ID | Fix | Commit |

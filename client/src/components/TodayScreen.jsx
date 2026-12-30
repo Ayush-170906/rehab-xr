@@ -40,11 +40,11 @@ export default function TodayScreen({ patient, plan, best, onStart, onSkip }) {
         <p>{standText(plan)}</p>
         <PainScale legend="How much pain do you feel right now?" value={pain} onChange={setPain} disabled={skip === "saving" || skip === "saved"} />
         {skip === "saved" ? (
-          <p role="status"><strong>Saved.</strong> Your therapist can see this. Rest today.</p>
+          <p className="success-banner" role="status"><strong>Saved.</strong> Your therapist can see this. Rest today.</p>
         ) : high ? (
           <>
             <p className="pain-warning" role="alert">Your pain is high today. Consider resting and contacting your physiotherapist.</p>
-            {skip === "error" && <p className="camera-error" role="alert">Not saved. Please contact your physiotherapist yourself.</p>}
+            {skip === "error" && <p className="error-banner" role="alert">Not saved. Please contact your physiotherapist yourself.</p>}
             <div className="today-actions">
               <button type="button" className="primary-button large" onClick={notToday} disabled={skip === "saving"}>
                 {skip === "saving" ? "Saving…" : skip === "error" ? "Try again" : "Not today"}

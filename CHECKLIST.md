@@ -26,6 +26,7 @@ In a second terminal:
 curl.exe -i http://localhost:5000/api/health
 ```
 - [ ] 200 with `MONGO_URI` set, 503 `database-unavailable` without
+- [ ] With no MongoDB, GET routes return labeled sample data; writes return 503
 
 ## 3. Patient view (`cd client; npm run dev`, open http://localhost:5173)
 - [ ] No console errors

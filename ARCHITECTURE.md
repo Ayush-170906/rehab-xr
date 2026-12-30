@@ -118,16 +118,16 @@ Records saved before Phase 2 lack the optional fields and still load.
 | Method | Path | Body / query | Returns |
 |---|---|---|---|
 | GET | `/api/health` | | 200 ok, or 503 without DB |
-| GET | `/api/patients` | | `{ patients }` |
-| GET | `/api/protocol/active` | `?patientId` | the most recently saved plan, with defaults filled in |
-| GET | `/api/protocol` | `?patientId&exercise` | `{ protocol }` (null if none) |
+| GET | `/api/patients` | | `{ patients }`; sample fallback adds `sample: true` |
+| GET | `/api/protocol/active` | `?patientId` | the most recently saved plan, with defaults filled in; sample fallback adds `sample: true` |
+| GET | `/api/protocol` | `?patientId&exercise` | `{ protocol }` (null if none); sample fallback adds `sample: true` |
 | POST | `/api/protocol` | `patientId, exercise, targetAngle, targetReps[, side, maxSafeAngle]` | `{ protocol }` (upsert); 400 if the target is above the limit |
-| GET | `/api/sessions` | `?patientId[&exercise]` | `{ sessions }`, newest first, max 100, each with `hasReplay` |
+| GET | `/api/sessions` | `?patientId[&exercise]` | `{ sessions }`, newest first, max 100, each with `hasReplay`; sample fallback adds `sample: true` |
 | POST | `/api/sessions` | `patientId, exercise, maxAngle, repsCompleted, accuracy, durationSec[, formErrors]` | 201 `{ session }` |
 | GET | `/api/sessions/:id/replay` | | `{ replay }`, or 404 |
 | POST | `/api/sessions/:id/replay` | `frames` (max 1 MB) | 201 `{ saved: true }`; 404 without the session; a second one is ignored |
 
-Data routes return 503 without a database, 400 on bad input, 413 when the body is too large. There is no authentication.
+Read routes return clearly marked sample patients, plans and sessions when the database is unavailable. Health checks still return 503, and write routes return 503 until MongoDB is connected. Invalid input returns 400 and oversized requests return 413. The API binds to `127.0.0.1`, allows only `CLIENT_URL` (default `http://localhost:5173`), adds security headers and limits API traffic. There is no authentication; only sample people may be used.
 
 ## Runtime downloads
 MediaPipe WASM from `cdn.jsdelivr.net`, models from `storage.googleapis.com`. Camera mode needs internet (or a browser cache); mock mode doesn't use them.

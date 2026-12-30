@@ -1,7 +1,7 @@
 export default function Navbar({ mode, onModeChange, patients, patient, onPatientChange }) {
   return (
     <header className="topbar">
-      <a className="brand" href="#" onClick={(event) => event.preventDefault()} aria-label="RehabXR home">
+      <a className="brand" href="/" aria-label="RehabXR home">
         RehabXR
       </a>
       <nav className="mode-switch" aria-label="Application mode">

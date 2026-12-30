@@ -20,6 +20,7 @@ export default function App() {
   const [rangeFirst, setRangeFirst] = useState(false);
   const [painBefore, setPainBefore] = useState(undefined); // asked on Today, saved with the session
   const [people, setPeople] = useState({ patients: [], connected: true });
+  const [peopleLoading, setPeopleLoading] = useState(true);
   const [openId, setOpenId] = useState(null); // the therapist's open patient; null shows the list
   const [chosenId, setChosenId] = useState(() => localStorage.getItem(PATIENT_KEY));
   const patient = people.patients.find((person) => person.patientId === chosenId) ?? people.patients[0] ?? null;
@@ -35,7 +36,12 @@ export default function App() {
 
   useEffect(() => {
     let active = true;
-    loadPatients().then((loaded) => { if (active) setPeople(loaded); });
+    loadPatients().then((loaded) => {
+      if (active) {
+        setPeople(loaded);
+        setPeopleLoading(false);
+      }
+    });
     return () => { active = false; };
   }, []);
 
@@ -149,13 +155,24 @@ export default function App() {
     leaveExercise();
   }
 
+  const notFound = window.location.pathname !== "/";
+
   return (
     <div className="app-shell">
       {/* No header while exercising or deciding whether to save: nothing to leave by accident. */}
-      {!(mode === "patient" && screen !== "today") && <Navbar mode={mode} onModeChange={changeMode} patients={people.patients} patient={patient} onPatientChange={choosePatient} />}
-      <main className="page-container">
-        {!patient ? (
-          <p className="muted">Loading…</p>
+      {!notFound && !(mode === "patient" && screen !== "today") && <Navbar mode={mode} onModeChange={changeMode} patients={people.patients} patient={patient} onPatientChange={choosePatient} />}
+      <main className={`page-container${notFound ? " not-found-page" : ""}`}>
+        {notFound ? (
+          <section aria-labelledby="not-found-title">
+            <h1 id="not-found-title">Page not found</h1>
+            <p className="muted">That page isn't part of RehabXR.</p>
+            <a className="primary-button link-button" href="/">Return to patient start</a>
+          </section>
+        ) : !patient ? (
+          <section aria-labelledby="loading-title" aria-busy={peopleLoading}>
+            <h1 id="loading-title">Loading patient workspace</h1>
+            <div className="skeleton skeleton-block" aria-hidden="true" />
+          </section>
         ) : mode === "patient" && screen === "today" ? (
           <TodayScreen key={patientId} patient={patient} plan={plan} best={best} onStart={startExercise} onSkip={skipToday} />
         ) : mode === "patient" && screen === "finish" && summary ? (
@@ -195,7 +212,24 @@ export default function App() {
           <PatientList people={people} onOpen={setOpenId} />
         )}
       </main>
-      <footer className="app-footer">RehabXR prototype. Movement data stays on this device during pose tracking.</footer>
+      <footer className="app-footer">
+        <p>© 2026 RehabXR. Webcam pose estimates are for demonstration only—not medical advice.</p>
+        <nav className="footer-links" aria-label="Legal information">
+          <button type="button" onClick={() => document.getElementById("privacy-policy").showModal()}>Privacy policy</button>
+          <button type="button" onClick={() => document.getElementById("terms-of-service").showModal()}>Terms of service</button>
+        </nav>
+        <dialog id="privacy-policy" className="policy-dialog" aria-labelledby="privacy-title">
+          <h2 id="privacy-title">Privacy policy</h2>
+          <p>Camera frames are processed on this device and are not uploaded or saved. Session records, including joint-angle measurements, pain scores, exercise plans and repetition counts, are stored in the local database.</p>
+          <p>Movement replay is optional and off by default. When selected, the app stores joint positions with the angle and form mark shown during the session; it does not store video.</p>
+          <form method="dialog"><button className="secondary-button">Close</button></form>
+        </dialog>
+        <dialog id="terms-of-service" className="policy-dialog" aria-labelledby="terms-title">
+          <h2 id="terms-title">Terms of service</h2>
+          <p>RehabXR is a demonstration prototype for sample data. Webcam estimates can be inaccurate and are not medical advice, diagnosis or treatment. Use the app only with a physiotherapist's guidance.</p>
+          <form method="dialog"><button className="secondary-button">Close</button></form>
+        </dialog>
+      </footer>
     </div>
   );
 }

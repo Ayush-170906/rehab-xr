@@ -1,18 +1,18 @@
 // The same values as the :root variables in styles.css, for the canvas, 3D layer and chart.
 // A test keeps the two lists equal.
 export const COLOURS = {
-  ink: "#12262b",
-  muted: "#4a5f66",
-  line: "#7c9096",
-  rule: "#dce5e7",
-  page: "#f4f7f7",
+  ink: "#0f172a",
+  muted: "#475569",
+  line: "#cbd5e1",
+  rule: "#e2e8f0",
+  page: "#f8fafc",
   surface: "#ffffff",
-  tint: "#e6f4f2",
+  tint: "#ccfbf1",
   brand: "#0f766e",
-  good: "#10b981",
-  near: "#f59e0b",
-  fix: "#ef4444",
+  good: "#059669",
+  near: "#b45309",
+  fix: "#be123c",
   goodText: "#047857",
   nearText: "#b45309",
-  fixText: "#b91c1c",
+  fixText: "#be123c",
 };

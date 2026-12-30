@@ -4,8 +4,9 @@ Only the server reads environment variables. The client has none, and no API key
 
 | Name | Required | Secret | What it is |
 |---|---|---|---|
-| `MONGO_URI` | No. Without it, data routes return 503 | **Yes** if it contains a password | Address of the MongoDB database. Local: `mongodb://127.0.0.1:27017/rehabxr`. Atlas: copy the "Connect" string from the Atlas dashboard |
+| `MONGO_URI` | No for the server; required by `npm run seed` | **Yes** if it contains a password | Address of the MongoDB database. Local: `mongodb://127.0.0.1:27017/rehabxr`. Atlas: copy the "Connect" string from the Atlas dashboard |
 | `PORT` | No, defaults to 5000 | No | API port. If you change it, change the proxy in `client/vite.config.js` too |
+| `CLIENT_URL` | No, defaults to `http://localhost:5173` | No | The single browser origin allowed to call the API |
 
 ## Setup
 ```powershell

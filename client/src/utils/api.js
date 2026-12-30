@@ -24,8 +24,8 @@ export async function postJson(path, payload) {
 
 export async function loadPatients() {
   try {
-    const { patients } = await getJson("/api/patients");
-    return { patients: patients.length ? patients : sample.patients, connected: true };
+    const { patients, sample: isSample } = await getJson("/api/patients");
+    return { patients: patients.length ? patients : sample.patients, connected: Boolean(patients.length && !isSample) };
   } catch {
     return { patients: sample.patients, connected: false };
   }

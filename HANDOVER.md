@@ -5,10 +5,12 @@ Rewrite "Now" after every approved change. Keep it short.
 ## Now (2026-12-30)
 - **Code:** branch `gaurav`. Phase 6 is pushed. Phase 7 commits are local, not pushed. `main` is still `ee40e2c`.
 - **Built in Phase 7:** "Open and close hand" (fourth exercise, in percent), optional range check before any exercise. WebXR dropped.
+- **Added by owner-approved scope override:** responsive UI polish, accessible loading/empty/error states, local SEO assets, privacy/terms dialogs, and loopback/CORS/rate-limit/input hardening. MongoDB-free GET routes now return labeled sample data.
+- **Verified this change:** 203 client tests, production build, no-DB API/CORS/header checks, mock-mode and 404 browser checks, one H1 per view, and no horizontal overflow at 375, 768, 1366 and 1920 px. No browser runtime/page errors.
 - **Verified:** 202 tests, build, API checks and both stories on a throwaway database with a fake camera and fake hand points; the real hand model loads and runs; report PDFs one page; 1366, 1920 and 768 wide. The real database was not changed.
 - **Real camera (owner, 2026-12-30, before Phase 4):** raise arm forward twice and elbow bend once, 8 of 8 reps each.
 - **Not verified:** Phase 4 to 7 screens with a real camera, including any real hand; measured speed and accuracy; the 5-second test with another person.
-- **Next:** TEST-PLAN.md section 0 rows 12 to 19, then Phase 8 (offline files, one start command, rehearsal). No new features.
+- **Next:** TEST-PLAN.md section 0 rows 12 to 19, then Phase 8 (offline files, one start command, full test plan and rehearsal). No further features.
 - **Deadline:** Round 1 is 30 Dec 2026; the final is 17–18 Jan 2027.
 
 ## Open questions

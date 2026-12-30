@@ -11,7 +11,7 @@ RehabXR is a no-headset upper-limb physiotherapy prototype for the Realms 2.0 XR
 
 ## Local setup
 
-Requirements: Node.js 20.19+ and npm. MongoDB is optional for the client demo, but required to persist protocols and sessions.
+Requirements: Node.js 20.19+ and npm. MongoDB is optional for the read-only sample-data demo, but required to persist protocols and sessions.
 
 1. Install dependencies:
 
@@ -30,7 +30,7 @@ Requirements: Node.js 20.19+ and npm. MongoDB is optional for the client demo, b
    # Edit .env and set MONGO_URI to your MongoDB connection string.
    ```
 
-To load the three sample patients (and to reset them later):
+To load the three sample patients into a local MongoDB (and to reset them later), first configure `MONGO_URI` in `server/.env`:
 
    ```powershell
    cd server
@@ -51,7 +51,7 @@ To load the three sample patients (and to reset them later):
    npm run dev
    ```
 
-   Open the Vite URL printed in the terminal (normally `http://localhost:5173`). Camera access requires localhost or HTTPS and browser permission. MediaPipe downloads its model and WASM assets on first use.
+   Open the Vite URL printed in the terminal (normally `http://localhost:5173`). With MongoDB unset, API reads use clearly labeled sample data and writes are unavailable. Camera access requires localhost or HTTPS and browser permission. MediaPipe downloads its model and WASM assets on first use.
 
 ### Exact commands from the repository root
 
@@ -86,9 +86,9 @@ Keep work isolated by feature so four contributors can work in parallel:
 ## API
 
 - `GET /api/health` — API and MongoDB status
-- `GET /api/protocol?patientId=demo-patient&exercise=shoulder-flexion`
+- `GET /api/protocol?patientId=sample-ramesh&exercise=shoulder-flexion`
 - `POST /api/protocol` — upsert a patient's exercise protocol
-- `GET /api/sessions?patientId=demo-patient&exercise=shoulder-flexion`
+- `GET /api/sessions?patientId=sample-ramesh&exercise=shoulder-flexion`
 - `POST /api/sessions` — save a completed session
 
-The therapist dashboard uses realistic sample ROM values (75° to 120° across six weeks) when the API is unavailable or has no sessions yet.
+Without MongoDB, GET routes serve the three sample patients, their sample plans and histories; responses identify sample mode and the UI labels it. Writes return 503 until MongoDB is connected. The API binds only to `127.0.0.1`; browser requests are allowed only from `CLIENT_URL` (default `http://localhost:5173`).

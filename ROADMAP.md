@@ -110,12 +110,13 @@ Status: `[ ]` todo, `[~]` partly done, `[x]` done. FR numbers refer to [PRD.md](
 
 **Gate:** none. If any earlier gate is open, spend this day there.
 
-## Phase 8 — Harden and rehearse (15 – 16 Jan). No new features.
+## Phase 8 — Harden and rehearse (15 – 16 Jan). No new features beyond the owner-approved polish scope.
 | | ID | Task | FR | Done when |
 |---|---|---|---|---|
 | [ ] | R-20 | Serve tracking files and font locally | 30 | Full session with Wi-Fi off |
-| [ ] | R-56 | One start command; API on `127.0.0.1` only and closed to other websites (B-010) | 30 | Works after a restart |
+| [~] | R-56 | One start command; API on `127.0.0.1` only and closed to other websites (B-010) | 30 | Loopback/CORS hardening done under R-58; one start command remains |
 | [ ] | R-57 | Run all of TEST-PLAN.md | — | Results filled in |
+| [x] | R-58 | Owner-approved app polish: UI/UX, SEO, accessible states and local API hardening | — | Responsive views, accurate privacy copy, sample fallback and input protections |
 | [ ] | R-22 | Record the backup video | — | On the laptop and a USB stick |
 | [ ] | R-23 | Slides; every figure has a checked source | — | 5 timed rehearsals |
 

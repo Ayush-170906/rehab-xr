@@ -48,6 +48,16 @@ test("no purple, violet or indigo", () => {
   }
 });
 
+test("clinical palette and restrained surfaces stay in place", () => {
+  assert.equal(COLOURS.ink, "#0f172a");
+  assert.equal(COLOURS.page, "#f8fafc");
+  assert.equal(COLOURS.rule, "#e2e8f0");
+  assert.equal(COLOURS.brand, "#0f766e");
+  assert.equal(COLOURS.fix, "#be123c");
+  assert.match(css, /:focus-visible\s*\{\s*outline:\s*3px solid var\(--brand\)/);
+  assert.doesNotMatch(css, /box-shadow:|gradient\(|border-left:/i);
+});
+
 test("text colours are readable on white and on the page", () => {
   for (const name of ["ink", "muted", "brand", "goodText", "nearText", "fixText"]) {
     for (const back of [COLOURS.surface, COLOURS.page]) {

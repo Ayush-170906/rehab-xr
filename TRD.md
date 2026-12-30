@@ -152,8 +152,8 @@ Every field is checked for type and range on the server. The server also rejects
 
 Start-up for the final: one command that builds the client, seeds the sample patients and starts Express.
 
-## 10. New packages
-Only one is proposed: `@fontsource/ibm-plex-sans` (OFL licence, version 6.0.1 on npm). It isn't approved or installed yet; see [DEPENDENCIES.md](DEPENDENCIES.md).
+## 10. Packages
+`@fontsource/ibm-plex-sans` is approved and bundled (OFL-1.1). No additional packages were added for the product polish; security headers and rate limiting use Express middleware. See [DEPENDENCIES.md](DEPENDENCIES.md).
 
 ## 11. Failure behaviour
 | Failure | What the user sees |
@@ -162,7 +162,7 @@ Only one is proposed: `@fontsource/ibm-plex-sans` (OFL licence, version 6.0.1 on
 | Model fails to load | Same, with mock mode offered |
 | Tracking lost mid-session | Session pauses, position guide returns, reps are kept |
 | Save fails | Results stay on screen with "Try again"; nothing is discarded silently |
-| Database off | The dashboard shows sample data, labelled as sample |
+| Database off | Read routes return sample data, labelled as sample; saving is unavailable |
 
 ## 12. Security limits
-No login, by decision. That is acceptable only on the laptop with sample people. Before the final, bind the API to `127.0.0.1` and remove open CORS, so nobody on the venue Wi-Fi can reach it.
+No login, by decision. That is acceptable only on the laptop with sample people. The API binds to `127.0.0.1`, allows the configured client origin only, applies basic API rate limiting and validates payload fields before writes. Do not use real patient data.

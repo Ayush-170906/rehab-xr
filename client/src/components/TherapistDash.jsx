@@ -126,17 +126,21 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
         <button type="button" id="open-report" className="secondary-button" disabled={!sessions || !draft} onClick={() => open("report", "open-report")}>Open report</button>
       </div>
 
-      {sessions === null && <p className="camera-error" role="alert">Couldn't load sessions. Check the API, then open this patient again.</p>}
+      {sessions === null && <p className="error-banner" role="alert">Couldn't load sessions. Check the API, then open this patient again.</p>}
       {flags.length > 0 && (
         <ul className="flag-list" aria-label="Needs attention">
           {flags.map((flag) => <li key={flag.rule}>{flag.text}</li>)}
         </ul>
       )}
-      <dl className="finish-numbers key-numbers">
-        <div><dt>Current reach</dt><dd>{show(numbers.current, unit)}</dd></div>
-        <div><dt>Average form</dt><dd>{show(numbers.averageForm, "%")}</dd></div>
-        <div><dt>Sessions in the last 7 days</dt><dd>{show(numbers.thisWeek, "")}</dd></div>
-      </dl>
+      {sessions === undefined ? (
+        <div className="skeleton skeleton-metrics" role="status" aria-label="Loading session metrics" />
+      ) : (
+        <dl className="finish-numbers key-numbers">
+          <div><dt>Current reach</dt><dd>{show(numbers.current, unit)}</dd></div>
+          <div><dt>Average form</dt><dd>{show(numbers.averageForm, "%")}</dd></div>
+          <div><dt>Sessions in the last 7 days</dt><dd>{show(numbers.thisWeek, "")}</dd></div>
+        </dl>
+      )}
 
       {numbers.range && <p className="range-line">Last range check <strong>{amount(shown, numbers.range.value)}</strong>, {shortDate(numbers.range.date)}</p>}
 
@@ -144,8 +148,10 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
         <div className="panel chart-panel">
           <h2>{name}{draft && `, ${draft.side} ${part}`}: best reach</h2>
           <div className="chart-area">
-            {!chartData.length ? (
-              <p className="chart-empty">{sessions === undefined ? "Loading…" : "No sessions for this exercise and arm yet."}</p>
+            {sessions === undefined ? (
+              <div className="skeleton skeleton-chart" role="status" aria-label="Loading chart data" />
+            ) : !chartData.length ? (
+              <p className="chart-empty">No sessions for this exercise and arm yet.</p>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <ReachChart data={chartData} exercise={shown} />
@@ -197,16 +203,22 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
                 )}
               </>
             ) : (
-              <p className="form-notice">Loading the plan…</p>
+              <div className="skeleton skeleton-form" role="status" aria-label="Loading exercise plan" />
             )}
             <button type="submit" className="primary-button" disabled={saving || !valid}>{saving ? "Saving…" : "Save plan"}</button>
           </form>
-          {notice && <p className="form-notice" role="status">{notice}</p>}
+          {notice && <p className={notice.startsWith("Plan saved") ? "success-banner" : "error-banner"} role={notice.startsWith("Plan saved") ? "status" : "alert"}>{notice}</p>}
           {limited && <p className="protocol-footnote">The safe limit gives a warning. It cannot stop a movement.</p>}
         </aside>
       </div>
 
-      {all.length > 0 && <HistoryTable sessions={all} onPlay={open} />}
+      {sessions === undefined ? (
+        <div className="panel history-panel" aria-hidden="true"><div className="skeleton skeleton-table" /></div>
+      ) : all.length > 0 ? (
+        <HistoryTable sessions={all} onPlay={open} />
+      ) : sessions === null ? null : (
+        <p className="empty-state">No sessions yet. They appear here after the patient saves one.</p>
+      )}
     </section>
   );
 }
