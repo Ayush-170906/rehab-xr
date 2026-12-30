@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { EXERCISES, standText } from "../utils/exercises.js";
+import { amount, EXERCISES, standText } from "../utils/exercises.js";
 import { HIGH_PAIN } from "../utils/redFlags.js";
 import MoveFigure from "./MoveFigure.jsx";
 import PainScale from "./PainScale.jsx";
@@ -35,7 +35,7 @@ export default function TodayScreen({ patient, plan, best, onStart, onSkip }) {
       <div className="today-text">
         <h1 id="today-title" ref={heading} tabIndex={-1}>{greeting(new Date().getHours())}, {patient.name}</h1>
         <h2>{EXERCISES[plan.exercise].name}, {arm}</h2>
-        <p className="today-plan">{plan.targetReps} reps to {plan.targetAngle}°. Don't pass {plan.maxSafeAngle}°.</p>
+        <p className="today-plan">{plan.targetReps} reps to {amount(plan.exercise, plan.targetAngle)}. Don't pass {amount(plan.exercise, plan.maxSafeAngle)}.</p>
         <p>{standText(plan)}</p>
         <PainScale legend="How much pain do you feel right now?" value={pain} onChange={setPain} disabled={skip === "saving" || skip === "saved"} />
         {skip === "saved" ? (

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { advice } from "../utils/advice.js";
+import { amount } from "../utils/exercises.js";
 import { painWorse } from "../utils/redFlags.js";
 import MoveFigure from "./MoveFigure.jsx";
 import PainScale from "./PainScale.jsx";
@@ -27,7 +28,7 @@ export default function FinishScreen({ summary, painBefore, saveState, suggestio
           <PainScale legend="How much pain do you feel now?" value={painAfter} onChange={setPainAfter} disabled={saving || saved} />
         )}
         <h1 id="finish-title">
-          {nothingDone ? "No reps completed." : `You completed ${reps} of ${targetReps} reps and reached ${maxAngle}°.`}
+          {nothingDone ? "No reps completed." : `You completed ${reps} of ${targetReps} reps and reached ${amount(summary.exercise, maxAngle)}.`}
         </h1>
         {!nothingDone && (
           <dl className="finish-numbers">
@@ -46,7 +47,7 @@ export default function FinishScreen({ summary, painBefore, saveState, suggestio
           <p className="camera-error" role="alert">Session not saved. Your results are still here. {saveState.message}</p>
         )}
         {suggestion && (
-          <p className="suggestion-banner">Two sessions at 90% or better. Your therapist may raise the target to {suggestion}°.</p>
+          <p className="suggestion-banner">Two sessions at 90% or better. Your therapist may raise the target to {amount(summary.exercise, suggestion)}.</p>
         )}
         {!mock && !saved && summary.frames.length > 0 && (
           <label className="replay-choice">

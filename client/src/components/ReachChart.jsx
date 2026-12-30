@@ -9,13 +9,13 @@ function Dot({ cx, cy, payload }) {
 const tick = { fill: COLOURS.muted, fontSize: 14 };
 
 // `data` comes from chartRows. ResponsiveContainer fills in the size on the dashboard.
-export default function ReachChart({ data, width, height }) {
+export default function ReachChart({ data, unit = "°", width, height }) {
   return (
     <LineChart data={data} width={width} height={height} margin={{ top: 16, right: 24, bottom: 4, left: -16 }}>
       <CartesianGrid stroke={COLOURS.rule} vertical={false} />
       <XAxis dataKey="key" tickFormatter={(key) => data[key]?.date} axisLine={false} tickLine={false} tick={tick} />
       <YAxis domain={[0, 180]} ticks={[0, 45, 90, 135, 180]} axisLine={false} tickLine={false} tick={tick} />
-      <Tooltip labelFormatter={(key) => data[key]?.date} formatter={(value, label) => [`${value}°`, label]} contentStyle={{ borderRadius: 6, border: `1px solid ${COLOURS.rule}` }} />
+      <Tooltip labelFormatter={(key) => data[key]?.date} formatter={(value, label) => [`${value}${unit}`, label]} contentStyle={{ borderRadius: 6, border: `1px solid ${COLOURS.rule}` }} />
       <Line name="Safe limit" type="stepAfter" dataKey="limit" stroke={COLOURS.fix} strokeWidth={4} dot={false} isAnimationActive={false} />
       <Line name="Target" type="stepAfter" dataKey="target" stroke={COLOURS.ink} strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={false} />
       <Line name="Best reach" type="monotone" dataKey="reach" stroke={COLOURS.brand} strokeWidth={3} dot={<Dot />} isAnimationActive={false} />

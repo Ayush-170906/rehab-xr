@@ -1,4 +1,4 @@
-import { EXERCISES } from "../utils/exercises.js";
+import { amount, EXERCISES } from "../utils/exercises.js";
 import { shortDate } from "../utils/redFlags.js";
 
 function pain({ painBefore, painAfter }) {
@@ -26,7 +26,7 @@ export default function HistoryTable({ sessions, caption = "History", onPlay }) 
               {session.skipped ? <td colSpan={3}>Skipped</td> : (
                 <>
                   <td>
-                    {Math.round(session.maxAngle)}°
+                    {amount(session.exercise, session.maxAngle)}
                     {session.overLimitCount > 0 && <span className="over-note">, passed limit {times(session.overLimitCount)}</span>}
                   </td>
                   <td>{session.targetReps ? `${session.repsCompleted}/${session.targetReps}` : session.repsCompleted}</td>

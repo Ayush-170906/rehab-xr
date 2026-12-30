@@ -10,7 +10,11 @@ const straightElbowRaise = ({ angle, elbowAngle }) => (
 
 const SIDE_ON = "Stand side-on, about 2 m away, with your {side} arm nearest the camera.";
 
+// unit: what the number means. limited: has a safe limit. scored: form can be judged.
+const ARM = { unit: "°", part: "arm", limited: true, scored: true };
+
 const shoulder = {
+  ...ARM,
   min: 30,
   safeMargin: 15, // default safe limit above the target
   max: 180,
@@ -33,6 +37,7 @@ export const EXERCISES = {
     ...shoulder, name: "Raise arm sideways", stand: "front", standText: "Face the camera, about 2 m away.", defaultTarget: 90, startCue: "Raise your arm out to the side",
   },
   "elbow-flexion": {
+    ...ARM,
     name: "Bend elbow",
     stand: "side",
     standText: "Sit or stand side-on, with your {side} arm nearest the camera and your hand in view.",
@@ -61,6 +66,9 @@ export const isExercise = (id) => typeof id === "string" && Object.hasOwn(EXERCI
 export function exerciseReading(id, { angle, elbowAngle }) {
   return EXERCISES[id].read({ angle, elbowAngle });
 }
+
+// An old record may name an exercise that no longer exists; those were all angles.
+export const amount = (id, value) => `${Math.round(value)}${isExercise(id) ? EXERCISES[id].unit : "°"}`;
 
 export const standText = ({ exercise, side }) => EXERCISES[exercise].standText.replace("{side}", side);
 

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ResponsiveContainer } from "recharts";
 import { loadAllSessions, loadPlan, postJson } from "../utils/api.js";
-import { completePlan, EXERCISES, planErrors } from "../utils/exercises.js";
+import { amount, completePlan, EXERCISES, planErrors } from "../utils/exercises.js";
 import { DEFAULT_EXERCISE } from "../utils/patient.js";
 import { progress } from "../utils/progress.js";
 import { redFlags } from "../utils/redFlags.js";
@@ -131,7 +131,7 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
         </ul>
       )}
       <dl className="finish-numbers key-numbers">
-        <div><dt>Current reach</dt><dd>{show(numbers.current, "°")}</dd></div>
+        <div><dt>Current reach</dt><dd>{show(numbers.current, EXERCISES[exercise ?? DEFAULT_EXERCISE].unit)}</dd></div>
         <div><dt>Average form</dt><dd>{show(numbers.averageForm, "%")}</dd></div>
         <div><dt>Sessions in the last 7 days</dt><dd>{show(numbers.thisWeek, "")}</dd></div>
       </dl>
@@ -144,7 +144,7 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
               <p className="chart-empty">{sessions === undefined ? "Loading…" : "No sessions for this exercise and arm yet."}</p>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <ReachChart data={chartData} />
+                <ReachChart data={chartData} unit={EXERCISES[exercise ?? DEFAULT_EXERCISE].unit} />
               </ResponsiveContainer>
             )}
           </div>
@@ -187,8 +187,8 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
                 {tightLimit && <p className="plan-hint">Leave at least 10° to avoid false warnings.</p>}
                 {suggestion && (
                   <div className="suggestion-banner">
-                    <p>Two sessions at 90% or better. Suggestion: {suggestion}°.</p>
-                    <button type="button" className="secondary-button" onClick={() => { setDraft({ ...draft, targetAngle: String(suggestion) }); setNotice(""); }}>Use {suggestion}°</button>
+                    <p>Two sessions at 90% or better. Suggestion: {amount(exercise, suggestion)}.</p>
+                    <button type="button" className="secondary-button" onClick={() => { setDraft({ ...draft, targetAngle: String(suggestion) }); setNotice(""); }}>Use {amount(exercise, suggestion)}</button>
                   </div>
                 )}
               </>

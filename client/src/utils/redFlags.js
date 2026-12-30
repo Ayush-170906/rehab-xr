@@ -1,5 +1,6 @@
 // Who needs the therapist, from saved sessions. The thresholds are starting values proposed by
 // the team, not clinical guidance (PRD section 8).
+import { amount } from "./exercises.js";
 
 export const HIGH_PAIN = 7;
 const PAIN_RISE = 3;
@@ -52,7 +53,7 @@ export function redFlags(sessions, now) {
     for (const session of done) {
       const drop = rangeDrop(session, sessions.slice(sessions.indexOf(session) + 1));
       if (drop >= RANGE_DROP) {
-        red("range", `Best reach ${Math.round(session.maxAngle)}°, ${Math.round(drop)}° below the last ${EARLIER} sessions, ${when}`);
+        red("range", `Best reach ${amount(session.exercise, session.maxAngle)}, ${amount(session.exercise, drop)} below the last ${EARLIER} sessions, ${when}`);
         break;
       }
     }

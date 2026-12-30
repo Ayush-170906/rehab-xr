@@ -1,4 +1,5 @@
 // The therapist's list: who needs attention, and why.
+import { amount } from "./exercises.js";
 import { calendarDaysAgo, redFlags } from "./redFlags.js";
 
 const GAIN = 5; // degrees; a smaller change over a week isn't worth a line
@@ -11,8 +12,9 @@ function progressLine(sessions) {
   const before = older.find((session) => session.exercise === latest.exercise && session.side === latest.side
     && calendarDaysAgo(session.createdAt, latest.createdAt) >= 7);
   const gain = before ? reach - Math.round(before.maxAngle) : 0;
-  if (gain >= GAIN) return `Reached ${reach}°, ${gain}° more than a week earlier`;
-  return latest.maxSafeAngle > reach ? `Reached ${reach}°, under the ${latest.maxSafeAngle}° limit` : `Reached ${reach}°`;
+  if (gain >= GAIN) return `Reached ${amount(latest.exercise, reach)}, ${amount(latest.exercise, gain)} more than a week earlier`;
+  const reached = `Reached ${amount(latest.exercise, reach)}`;
+  return latest.maxSafeAngle > reach ? `${reached}, under the ${amount(latest.exercise, latest.maxSafeAngle)} limit` : reached;
 }
 
 // 0 red flag, 1 couldn't load, 2 reminder only, 3 on track.

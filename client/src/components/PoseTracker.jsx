@@ -3,7 +3,7 @@ import { cancelVoiceCues, isVoiceMuted, setPositioningAlertActive, setVoiceMuted
 import { cameraProblem } from "../utils/cameraProblem.js";
 import { createExerciseSession, finishExerciseSession, stepExerciseSession } from "../utils/exerciseSession.js";
 import { createRecorder, record } from "../utils/replay.js";
-import { EXERCISES, exerciseReading } from "../utils/exercises.js";
+import { amount, EXERCISES, exerciseReading } from "../utils/exercises.js";
 import { mockFrame } from "../utils/mockFrame.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
@@ -335,7 +335,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
       <div className="stage-band stage-left">
         <h1>{EXERCISES[plan.exercise].name}</h1>
         <p>{plan.side === "left" ? "Left" : "Right"} arm</p>
-        <div className="stage-angle">{running ? Math.round(view.angle) : 0}°</div>
+        <div className="stage-angle">{amount(plan.exercise, running ? view.angle : 0)}</div>
         <div className="stage-reps">
           {view.reps} of {plan.targetReps} reps
           {plan.targetReps <= 20 && (
