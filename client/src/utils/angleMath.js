@@ -27,23 +27,38 @@ export function shoulderFlexion(hip, shoulder, elbow) {
   return jointAngle(hip, shoulder, elbow);
 }
 
-export function createRepCounter({ targetAngle = 120, restAngle = 35, initialReps = 0 } = {}) {
-  return { targetAngle, restAngle, reps: initialReps, phase: "rest", maxAngle: 0 };
+// Readings in a row above the safe limit before it counts, so one bad reading raises no alarm.
+const OVER_LIMIT_READINGS = 3;
+
+export function createRepCounter({
+  targetAngle = 120, restAngle = 35, initialReps = 0, maxSafeAngle = Infinity,
+} = {}) {
+  return { targetAngle, restAngle, maxSafeAngle, reps: initialReps, phase: "rest", maxAngle: 0, overStreak: 0 };
 }
 
-/** Counts one repetition after the user reaches the goal and returns to rest. */
-export function updateRepCounter(state, angle) {
-  if (!Number.isFinite(angle)) return { state, repCompleted: false };
+/**
+ * Counts one repetition after the user reaches the goal and returns to rest.
+ * Passing the safe limit is checked first, whatever the form, and spoils that rep.
+ */
+export function updateRepCounter(state, angle, { formOk = true } = {}) {
+  if (!Number.isFinite(angle)) return { state, repCompleted: false, overLimit: false, overStarted: false };
 
-  const maxAngle = Math.max(state.maxAngle, angle);
-  if (state.phase === "rest" && angle >= state.targetAngle) {
-    return { state: { ...state, phase: "reached", maxAngle }, repCompleted: false };
+  const overStreak = angle > state.maxSafeAngle ? state.overStreak + 1 : 0;
+  const next = { ...state, overStreak, maxAngle: Math.max(state.maxAngle, angle) };
+  const overLimit = overStreak >= OVER_LIMIT_READINGS;
+  let repCompleted = false;
+
+  if (overLimit) {
+    next.phase = "void";
+  } else if (state.phase === "void") {
+    if (angle <= state.restAngle) next.phase = "rest";
+  } else if (formOk && state.phase === "rest" && angle >= state.targetAngle) {
+    next.phase = "reached";
+  } else if (formOk && state.phase === "reached" && angle <= state.restAngle) {
+    next.phase = "rest";
+    next.reps += 1;
+    next.maxAngle = 0;
+    repCompleted = true;
   }
-  if (state.phase === "reached" && angle <= state.restAngle) {
-    return {
-      state: { ...state, phase: "rest", reps: state.reps + 1, maxAngle: 0 },
-      repCompleted: true,
-    };
-  }
-  return { state: { ...state, maxAngle }, repCompleted: false };
+  return { state: next, repCompleted, overLimit, overStarted: overStreak === OVER_LIMIT_READINGS };
 }

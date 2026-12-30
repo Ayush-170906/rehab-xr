@@ -11,6 +11,7 @@ export function createSession() {
     badFrames: 0,
     formErrors: 0,
     badForm: false,
+    overLimitCount: 0,
   };
 }
 
@@ -41,6 +42,7 @@ export function summarize(session, reps, now) {
     maxAngle: Math.round(session.maxAngle),
     accuracy,
     formErrors: session.formErrors,
+    overLimitCount: session.overLimitCount,
     durationSec,
   };
 }

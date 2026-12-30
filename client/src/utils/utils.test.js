@@ -33,11 +33,13 @@ test("bent elbow pauses rep credit and lowers accuracy", () => {
   assert.equal(session.maxAngle, 90);
 
   const summary = summarize(session, 1, 5000);
-  assert.deepEqual(summary, { reps: 1, maxAngle: 90, accuracy: 50, formErrors: 1, durationSec: 5 });
+  assert.deepEqual(summary, {
+    reps: 1, maxAngle: 90, accuracy: 50, formErrors: 1, overLimitCount: 0, durationSec: 5,
+  });
 });
 
 test("an empty session summarises to zero", () => {
   assert.deepEqual(summarize(createSession(), 0, 1000), {
-    reps: 0, maxAngle: 0, accuracy: 0, formErrors: 0, durationSec: 0,
+    reps: 0, maxAngle: 0, accuracy: 0, formErrors: 0, overLimitCount: 0, durationSec: 0,
   });
 });

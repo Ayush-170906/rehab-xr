@@ -1,6 +1,6 @@
 const SAME_CUE_COOLDOWN_MS = 5000;
 const GLOBAL_CUE_GAP_MS = 2500;
-const PRIORITY = { coaching: 0, positioning: 1, critical: 2 };
+const PRIORITY = { coaching: 0, positioning: 1, critical: 2, safety: 3 };
 
 let lastCueAt = Number.NEGATIVE_INFINITY;
 let lastCueTimes = new Map();
@@ -33,13 +33,17 @@ export function speakCue(message, { priority = "coaching" } = {}) {
   if (positioningAlertActive && PRIORITY[priority] <= PRIORITY.coaching) return;
 
   const now = Date.now();
-  const previousCueAt = lastCueTimes.get(message) ?? Number.NEGATIVE_INFINITY;
-  if (now - previousCueAt < SAME_CUE_COOLDOWN_MS || now - lastCueAt < GLOBAL_CUE_GAP_MS) return;
-
   const synthesis = window.speechSynthesis;
   const cuePriority = PRIORITY[priority] ?? PRIORITY.coaching;
+  const urgent = cuePriority === PRIORITY.safety;
+  const previousCueAt = lastCueTimes.get(message) ?? Number.NEGATIVE_INFINITY;
+  if (now - previousCueAt < SAME_CUE_COOLDOWN_MS) return;
+  // Safety cues never wait for the gap between cues.
+  if (!urgent && now - lastCueAt < GLOBAL_CUE_GAP_MS) return;
+
   if (synthesis.speaking || synthesis.pending) {
-    if (priority !== "critical" || cuePriority <= activePriority) return;
+    const mayInterrupt = cuePriority >= PRIORITY.critical && cuePriority > activePriority;
+    if (!mayInterrupt) return;
     synthesis.cancel();
   }
 

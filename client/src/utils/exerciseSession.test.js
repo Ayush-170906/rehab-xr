@@ -68,3 +68,34 @@ test("finishing twice keeps the first summary", () => {
 test("a hidden joint gives no step", () => {
   assert.equal(stepExerciseSession(createExerciseSession(plan), { angle: null, elbowAngle: null, tilt: null }, 0), null);
 });
+
+test("passing the safe limit warns at once and spoils the rep", () => {
+  const session = createExerciseSession(plan);
+  const { steps } = move(session, { peak: 155, reps: 1, frame: straight });
+  assert.equal(steps.at(-1).reps, 0);
+  assert.equal(session.stats.overLimitCount, 1);
+  const warning = steps.find((step) => step.tone === "over");
+  assert.equal(warning.message, "Lower your arm");
+  assert.equal(warning.cue, "Lower your arm");
+});
+
+test("a bent elbow above the limit shows the safety warning, not the form cue", () => {
+  const session = createExerciseSession(plan);
+  const { steps } = move(session, { peak: 155, reps: 1, frame: (v) => ({ angle: v, elbowAngle: 130, tilt: 0 }) });
+  assert.ok(steps.some((step) => step.tone === "over" && step.message === "Lower your arm"));
+  assert.equal(session.stats.overLimitCount, 1);
+});
+
+test("the warning still works after the session is finished", () => {
+  const session = createExerciseSession({ ...plan, targetReps: 1 });
+  const first = move(session, { peak: 125, frame: straight });
+  const second = move(session, { peak: 155, frame: straight, start: first.now });
+  assert.ok(second.steps.some((step) => step.tone === "over"));
+  assert.equal(second.steps.at(-1).reps, 1);
+});
+
+test("10 normal reps raise no false warning", () => {
+  const session = createExerciseSession(plan);
+  move(session, { peak: 128, reps: 10, frame: straight });
+  assert.equal(session.stats.overLimitCount, 0);
+});

@@ -77,6 +77,7 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
   engineRef.current ??= createExerciseSession(plan);
   const planRef = useRef(plan);
   const mockRef = useRef(false);
+  const overRef = useRef(false);
   const statsRef = useRef({ stats: createStats(), width: 0, height: 0, delegate: null, raw: null, smoothed: null });
   const onMetricsRef = useRef(onMetrics);
   const onCompleteRef = useRef(onComplete);
@@ -90,6 +91,7 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
   const [partlyVisible, setPartlyVisible] = useState(false);
   const [positionStatus, setPositionStatus] = useState(null);
   const [positionBannerDimmed, setPositionBannerDimmed] = useState(false);
+  const [overMessage, setOverMessage] = useState("");
   const planKey = [plan.exercise, plan.side, plan.targetAngle, plan.targetReps, plan.maxSafeAngle].join("|");
 
   const tracking = usePoseTracking({ videoRef, enabled: !mockMode && cameraEnabled, onFrame: handleFrame });
@@ -126,7 +128,13 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
   }
 
   // Sends one engine step to the screen, the voice and, at the end, the summary.
+  function showOverWarning(message) {
+    overRef.current = Boolean(message);
+    setOverMessage(message);
+  }
+
   function publishStep(step, now) {
+    showOverWarning(step.tone === "over" ? step.message : "");
     if (angleRef) angleRef.current = step.value;
     publisherRef.current({
       angle: step.value,
@@ -136,11 +144,12 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
       tone: step.tone,
     }, now);
     if (step.finishedNow) onCompleteRef.current?.({ ...engineRef.current.summary, mock: mockRef.current });
-    if (step.cue) speakCue(step.cue);
+    if (step.cue) speakCue(step.cue, { priority: step.tone === "over" ? "safety" : "coaching" });
   }
 
   // Keeps the rep count on screen while nothing is being measured.
   function publishIdle(formMessage) {
+    showOverWarning("");
     if (angleRef) angleRef.current = 0;
     const { counter, stats } = engineRef.current;
     publisherRef.current(
@@ -182,11 +191,14 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
     const positionTracker = positionTrackerRef.current;
     const position = stabilizePosition(frame, planRef.current.side, now, positionTracker);
     if (position.changed) updatePositionBanner(position.key);
+    if (landmarks) measure(frame);
+    else if (overRef.current) showOverWarning("");
     if (prepareCanvas(canvas, video) && landmarks) {
       const { activeKey } = positionTracker;
-      drawPose(canvas, video, landmarks, activeKey ? guidanceFor(activeKey, planRef.current.side).tone : "amber");
+      let tone = activeKey ? guidanceFor(activeKey, planRef.current.side).tone : "amber";
+      if (overRef.current) tone = "red";
+      drawPose(canvas, video, landmarks, tone);
     }
-    if (landmarks) measure(frame);
     statsRef.current.width = width;
     statsRef.current.height = height;
     const finishedAt = performance.now();
@@ -226,7 +238,10 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
     publisherRef.current = createPublisher((metrics) => onMetricsRef.current?.(metrics));
 
     if (!mockMode) publishIdle("Start the camera or try mock mode to begin.");
-    else if (angleRef) angleRef.current = 0;
+    else {
+      if (angleRef) angleRef.current = 0;
+      showOverWarning("");
+    }
   }, [cameraStatus, mockMode]);
 
   useEffect(() => () => {
@@ -242,7 +257,8 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
       const { plan: current, summary } = engineRef.current;
       if (summary) return;
       const rest = 20;
-      const peak = Math.min(180, current.targetAngle + 8);
+      // Peaks between the target and the safe limit, so pretend movement never warns.
+      const peak = current.targetAngle + Math.min(8, (current.maxSafeAngle - current.targetAngle) / 2);
       const now = performance.now();
       const phase = (((now - startedAt) / 1000) % 8) * (Math.PI / 4);
       const value = rest + ((peak - rest) * (1 - Math.cos(phase))) / 2;
@@ -286,6 +302,7 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
             {positionStatus.text}
           </div>
         )}
+        {overMessage && <div className="over-limit" role="alert">{overMessage}</div>}
         <div className="camera-status">
           <span className="status-dot" />
           {cameraStatus === "mock" ? "MOCK MODE" : cameraStatus === "ready" ? "CAMERA ON" : cameraStatus === "loading" ? "CAMERA LOADING" : "CAMERA OFF"}

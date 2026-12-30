@@ -154,3 +154,7 @@ h2 { margin: 0; font-size: 17px; letter-spacing: -.35px; }
 .arm-choice legend { float: left; margin-right: 6px; font-weight: 600; line-height: 48px; }
 .arm-choice label { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 0 18px; border: 1px solid #7c9096; border-radius: 6px; cursor: pointer; }
 .arm-choice label:has(input:checked) { border-color: #0f766e; background: #e6f4f2; font-weight: 700; }
+
+/* Safe limit warning */
+.over-limit { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; padding: 18px; background: #b91c1c; color: #fff; text-align: center; font-size: 28px; font-weight: 700; }
+.cue-text.over { background: #b91c1c; color: #fff; font-size: 20px; font-weight: 700; }

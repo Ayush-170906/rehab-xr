@@ -163,7 +163,7 @@ export default function App() {
                   <div><span>Repetitions</span><strong>{metrics.reps} <small>/ {protocol.targetReps}</small></strong></div>
                   <div><span>Best reach</span><strong>{Math.round(metrics.maxAngle)}°</strong></div>
                 </div>
-                <p className="cue-text">{metrics.formMessage}</p>
+                <p className={`cue-text ${metrics.tone ?? ""}`}>{metrics.formMessage}</p>
               </div>
             </div>
             {summary && (
