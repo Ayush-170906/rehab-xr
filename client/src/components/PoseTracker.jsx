@@ -4,6 +4,7 @@ import { cancelVoiceCues, setPositioningAlertActive, speakCue } from "../utils/v
 import { createSession, recordFrame, summarize } from "../utils/sessionSummary.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
+import { createOneEuro } from "../utils/oneEuro.js";
 import DebugPanel from "./DebugPanel.jsx";
 import usePoseTracking from "../hooks/usePoseTracking.js";
 
@@ -17,7 +18,6 @@ const POSITION_EMA_ALPHA = 0.15;
 const POSITION_SETTLE_MS = 1000;
 const SHOULDERS_MISSING_MS = 1200;
 const ELBOW_BEND_LIMIT = 160;
-const ANGLE_SMOOTHING_ALPHA = 0.25;
 const UPPER_BODY_CONNECTIONS = [
   [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
   [11, 23], [23, 24], [24, 12],
@@ -183,7 +183,7 @@ export default function PoseTracker({
   const canvasRef = useRef(null);
   const counterRef = useRef(createRepCounter({ targetAngle }));
   const sessionRef = useRef(createSession());
-  const smoothedAngleRef = useRef(null);
+  const filtersRef = useRef({ angle: createOneEuro(), elbow: createOneEuro() });
   const statsRef = useRef({ stats: createStats(), width: 0, height: 0, delegate: null, raw: null, smoothed: null });
   const onMetricsRef = useRef(onMetrics);
   const onCompleteRef = useRef(onComplete);
@@ -243,13 +243,12 @@ export default function PoseTracker({
     }
     setPartlyVisible(false);
     const session = sessionRef.current;
-    const smoothed = smoothedAngleRef.current === null
-      ? pose.angle
-      : ANGLE_SMOOTHING_ALPHA * pose.angle + (1 - ANGLE_SMOOTHING_ALPHA) * smoothedAngleRef.current;
-    smoothedAngleRef.current = smoothed;
+    const now = performance.now();
+    const smoothed = filtersRef.current.angle(pose.angle, now);
+    const elbow = pose.elbowAngle === null ? null : filtersRef.current.elbow(pose.elbowAngle, now);
     statsRef.current.raw = pose.angle;
     statsRef.current.smoothed = smoothed;
-    const elbowBent = pose.elbowAngle !== null && pose.elbowAngle < ELBOW_BEND_LIMIT;
+    const elbowBent = elbow !== null && elbow < ELBOW_BEND_LIMIT;
     const bentNow = recordFrame(session, { angle: smoothed, elbowBent, now: Date.now() });
     let repCompleted = false;
     if (!session.finished && !bentNow) {
@@ -271,7 +270,7 @@ export default function PoseTracker({
       reps: counterRef.current.reps,
       maxAngle: session.maxAngle,
       formMessage,
-    }, performance.now());
+    }, now);
     if (repCompleted) speakCue("Rep completed");
     else if (bentNow) speakCue("Keep your elbow straight");
   }
@@ -305,7 +304,7 @@ export default function PoseTracker({
   }, [tracking.delegate]);
   useEffect(() => {
     sessionRef.current = createSession();
-    smoothedAngleRef.current = null;
+    filtersRef.current = { angle: createOneEuro(), elbow: createOneEuro() };
     counterRef.current = createRepCounter({ targetAngle });
   }, [sessionKey]);
   useEffect(() => {
@@ -314,7 +313,7 @@ export default function PoseTracker({
 
   useEffect(() => {
     if (cameraStatus === "ready") return;
-    smoothedAngleRef.current = null;
+    filtersRef.current = { angle: createOneEuro(), elbow: createOneEuro() };
     clearCanvas(canvasRef.current);
     positionTrackerRef.current = createPositionTracker();
     positionStatusRef.current = null;
