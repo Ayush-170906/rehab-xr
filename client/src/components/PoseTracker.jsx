@@ -3,6 +3,8 @@ import { FilesetResolver, HandLandmarker, PoseLandmarker } from "@mediapipe/task
 import { createRepCounter, jointAngle, shoulderFlexion, updateRepCounter } from "../utils/angleMath.js";
 import { cancelVoiceCues, setPositioningAlertActive, speakCue } from "../utils/voiceCues.js";
 import { createSession, recordFrame, summarize } from "../utils/sessionSummary.js";
+import { addSample, createStats } from "../utils/trackingStats.js";
+import DebugPanel from "./DebugPanel.jsx";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
@@ -12,6 +14,7 @@ const SKELETON_VISIBILITY_THRESHOLD = 0.2;
 const SHOULDER_VISIBILITY_THRESHOLD = 0.35;
 const SHOULDER_WIDTH_MIN = 0.13;
 const SHOULDER_WIDTH_MAX = 0.4;
+const DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
 const POSITION_EMA_ALPHA = 0.15;
 const POSITION_SETTLE_MS = 1000;
 const SHOULDERS_MISSING_MS = 1200;
@@ -253,6 +256,7 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
   const counterRef = useRef(createRepCounter({ targetAngle }));
   const sessionRef = useRef(createSession());
   const smoothedAngleRef = useRef(null);
+  const statsRef = useRef({ stats: createStats(), width: 0, height: 0, delegate: null, raw: null, smoothed: null });
   const onMetricsRef = useRef(onMetrics);
   const onCompleteRef = useRef(onComplete);
   const targetRepsRef = useRef(targetReps);
@@ -384,15 +388,19 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
         }
 
         const vision = await FilesetResolver.forVisionTasks(WASM_URL);
+        let delegate = "GPU";
         poseTask = await PoseLandmarker.createFromOptions(vision, {
           baseOptions: { modelAssetPath: MODEL_URL, delegate: "GPU" },
           runningMode: "VIDEO",
           numPoses: 1,
-        }).catch(() => PoseLandmarker.createFromOptions(vision, {
-          baseOptions: { modelAssetPath: MODEL_URL, delegate: "CPU" },
-          runningMode: "VIDEO",
-          numPoses: 1,
-        }));
+        }).catch(() => {
+          delegate = "CPU";
+          return PoseLandmarker.createFromOptions(vision, {
+            baseOptions: { modelAssetPath: MODEL_URL, delegate: "CPU" },
+            runningMode: "VIDEO",
+            numPoses: 1,
+          });
+        });
         handTask = await HandLandmarker.createFromOptions(vision, {
           baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: "GPU" },
           runningMode: "VIDEO",
@@ -413,6 +421,7 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
           return;
         }
         landmarkerRef.current = poseTask;
+        statsRef.current = { ...statsRef.current, stats: createStats(), delegate };
         handLandmarkerRef.current = handTask;
         handlePlaying = () => {
           if (
@@ -629,6 +638,8 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
               ? pose.angle
               : ANGLE_SMOOTHING_ALPHA * pose.angle + (1 - ANGLE_SMOOTHING_ALPHA) * smoothedAngleRef.current;
             smoothedAngleRef.current = smoothed;
+            statsRef.current.raw = pose.angle;
+            statsRef.current.smoothed = smoothed;
             const elbowBent = pose.elbowAngle !== null && pose.elbowAngle < ELBOW_BEND_LIMIT;
             const bentNow = recordFrame(session, { angle: smoothed, elbowBent, now: Date.now() });
             let repCompleted = false;
@@ -656,6 +667,12 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
           } else if (positionTracker.activeKey && positionTracker.activeKey !== "not_visible") {
             setTrackerStatus("Pose partly visible · follow the positioning guide");
           }
+        }
+        if (shouldInferPose) {
+          statsRef.current.width = video.videoWidth;
+          statsRef.current.height = video.videoHeight;
+          const finishedAt = performance.now();
+          addSample(statsRef.current.stats, { now: finishedAt, processMs: finishedAt - frameTimestamp });
         }
       } catch (error) {
         console.error("PoseTracker tracking failed:", error?.name, error?.message);
@@ -828,6 +845,7 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
           )}
         </div>
       </div>
+      {DEBUG && <DebugPanel statsRef={statsRef} />}
     </div>
   );
 }
