@@ -1,4 +1,4 @@
-export default function Navbar({ mode, onModeChange }) {
+export default function Navbar({ mode, onModeChange, patients, patient, onPatientChange }) {
   return (
     <header className="topbar">
       <a className="brand" href="#" onClick={(event) => event.preventDefault()} aria-label="RehabXR home">
@@ -22,6 +22,14 @@ export default function Navbar({ mode, onModeChange }) {
           Therapist
         </button>
       </nav>
+      {patient && (
+        <label className="patient-picker">
+          Patient
+          <select value={patient.patientId} onChange={(event) => onPatientChange(event.target.value)}>
+            {patients.map((person) => <option key={person.patientId} value={person.patientId}>{person.name}</option>)}
+          </select>
+        </label>
+      )}
     </header>
   );
 }

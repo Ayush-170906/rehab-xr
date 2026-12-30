@@ -15,6 +15,7 @@ const sessionSchema = new mongoose.Schema({
   maxSafeAngle: { type: Number, min: 30, max: 180 },
   overLimitCount: { type: Number, min: 0, max: 10000 },
   endedEarly: { type: Boolean },
+  sample: { type: Boolean }, // set only by the reset command; the API ignores it
 }, { timestamps: { createdAt: true, updatedAt: false } });
 
 sessionSchema.index({ patientId: 1, exercise: 1, createdAt: -1 });

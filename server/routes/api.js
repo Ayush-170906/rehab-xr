@@ -2,6 +2,7 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import Protocol from "../models/Protocol.js";
 import Session from "../models/Session.js";
+import Patient from "../models/Patient.js";
 // One set of exercise rules for the browser and the server.
 import { completePlan, EXERCISES, isExercise, planErrors } from "../../client/src/utils/exercises.js";
 
@@ -39,6 +40,15 @@ function validNumber(value, field, min, max, integer = false) {
 router.get("/health", (_req, res) => {
   const connected = mongoose.connection.readyState === 1;
   res.status(connected ? 200 : 503).json({ status: connected ? "ok" : "database-unavailable", database: connected ? "connected" : "disconnected" });
+});
+
+router.get("/patients", databaseRequired, async (_req, res, next) => {
+  try {
+    const patients = await Patient.find().sort({ _id: 1 }).limit(50).lean();
+    res.json({ patients });
+  } catch (error) {
+    next(error);
+  }
 });
 
 // The plan the patient does today: the most recently saved one.

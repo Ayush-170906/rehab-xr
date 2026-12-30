@@ -161,3 +161,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   .patient-chip { align-items: flex-start; }
   .dashboard-grid { grid-template-columns: 1fr; }
 }
+
+.chart-key { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s2); font-size: 14px; color: var(--muted); }
+.key-dot { width: 12px; height: 12px; margin-left: var(--s3); border: 2px solid var(--brand); border-radius: 50%; background: var(--brand); }
+.key-dot.sample { margin-left: 0; background: var(--surface); }

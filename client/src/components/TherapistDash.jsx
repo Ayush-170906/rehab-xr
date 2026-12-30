@@ -8,18 +8,11 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { completePlan, EXERCISES, planErrors } from "../utils/exercises.js";
-import { DEFAULT_EXERCISE, PATIENT_ID } from "../utils/patient.js";
+import { loadPlan, loadSessions, postJson } from "../utils/api.js";
 import { COLOURS } from "../utils/colours.js";
-
-const SAMPLE_ROM = [
-  { week: "Week 1", rom: 75 },
-  { week: "Week 2", rom: 82 },
-  { week: "Week 3", rom: 91 },
-  { week: "Week 4", rom: 101 },
-  { week: "Week 5", rom: 111 },
-  { week: "Week 6", rom: 120 },
-];
+import { completePlan, EXERCISES, planErrors } from "../utils/exercises.js";
+import { DEFAULT_EXERCISE } from "../utils/patient.js";
+import { CONDITIONS } from "../utils/sampleData.js";
 
 const toDraft = (plan) => ({
   side: plan.side,
@@ -28,7 +21,16 @@ const toDraft = (plan) => ({
   targetReps: String(plan.targetReps),
 });
 
-export default function TherapistDash({ onPlanSaved }) {
+const day = (date) => new Date(date).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+
+// Hollow dot for a sample session, solid for a recorded one.
+function Dot({ cx, cy, payload }) {
+  return <circle cx={cx} cy={cy} r={5} fill={payload.sample ? COLOURS.surface : COLOURS.brand} stroke={COLOURS.brand} strokeWidth={2} />;
+}
+
+// Mounted again for each patient (App gives it a key), so nothing carries over.
+export default function TherapistDash({ patient, connected, onPlanSaved }) {
+  const { patientId } = patient;
   const [exercise, setExercise] = useState(null);
   const [draft, setDraft] = useState(null);
   const [sessions, setSessions] = useState([]);
@@ -38,12 +40,9 @@ export default function TherapistDash({ onPlanSaved }) {
   // Open on the exercise the patient is doing now.
   useEffect(() => {
     let active = true;
-    fetch(`/api/protocol/active?patientId=${PATIENT_ID}`)
-      .then((response) => (response.ok ? response.json() : null))
-      .catch(() => null)
-      .then((body) => { if (active) setExercise(body?.protocol?.exercise ?? DEFAULT_EXERCISE); });
+    loadPlan(patientId).then((plan) => { if (active) setExercise(plan?.exercise ?? DEFAULT_EXERCISE); });
     return () => { active = false; };
-  }, []);
+  }, [patientId]);
 
   useEffect(() => {
     if (!exercise) return undefined;
@@ -51,27 +50,13 @@ export default function TherapistDash({ onPlanSaved }) {
     setDraft(null);
     setSessions([]);
     setNotice("");
-    async function load() {
-      const query = `patientId=${PATIENT_ID}&exercise=${exercise}`;
-      let saved = null;
-      let history = [];
-      try {
-        const [protocolResponse, sessionsResponse] = await Promise.all([
-          fetch(`/api/protocol?${query}`),
-          fetch(`/api/sessions?${query}`),
-        ]);
-        if (protocolResponse.ok) saved = (await protocolResponse.json()).protocol;
-        if (sessionsResponse.ok) history = (await sessionsResponse.json()).sessions ?? [];
-      } catch {
-        // No API: show the defaults, and sample data for shoulder flexion.
-      }
+    Promise.all([loadPlan(patientId, exercise), loadSessions(patientId, exercise)]).then(([plan, history]) => {
       if (!active) return;
-      setDraft(toDraft(completePlan(saved ?? { exercise })));
+      setDraft(toDraft(plan ?? completePlan({ exercise })));
       setSessions(history);
-    }
-    load();
+    });
     return () => { active = false; };
-  }, [exercise]);
+  }, [patientId, exercise]);
 
   const values = draft && {
     exercise,
@@ -90,13 +75,7 @@ export default function TherapistDash({ onPlanSaved }) {
     setSaving(true);
     setNotice("");
     try {
-      const response = await fetch("/api/protocol", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ patientId: PATIENT_ID, ...values }),
-      });
-      const body = await response.json();
-      if (!response.ok) throw new Error(body.error || "Could not save the plan");
+      await postJson("/api/protocol", { patientId, ...values });
       onPlanSaved?.(values);
       setNotice("Plan saved. The patient view now uses it.");
     } catch (error) {
@@ -111,37 +90,41 @@ export default function TherapistDash({ onPlanSaved }) {
     setNotice("");
   }
 
-  const recent = sessions.slice(0, 6).reverse().map((session, index) => ({
-    week: `Session ${index + 1}`,
-    rom: Math.round(session.maxAngle),
+  const chartData = sessions.slice(0, 12).reverse().map((session, index) => ({
+    key: index,
+    date: day(session.createdAt),
+    reach: Math.round(session.maxAngle),
+    sample: Boolean(session.sample),
   }));
-  const sample = recent.length === 0 && exercise === DEFAULT_EXERCISE;
-  const chartData = sample ? SAMPLE_ROM : recent;
-  const latest = chartData.at(-1)?.rom;
-  const delta = (latest ?? 0) - (chartData[0]?.rom ?? 0);
+  const latest = chartData.at(-1)?.reach;
+  const delta = (latest ?? 0) - (chartData[0]?.reach ?? 0);
   let trend = "No change";
-  if (delta > 0) trend = "Improving";
-  else if (delta < 0) trend = "Declining";
+  if (delta > 0) trend = `Up ${delta}°`;
+  else if (delta < 0) trend = `Down ${-delta}°`;
   const name = EXERCISES[exercise ?? DEFAULT_EXERCISE].name;
 
   return (
     <section aria-labelledby="dashboard-title">
       <div className="page-heading">
         <div>
-          <h1 id="dashboard-title">Progress, at a glance.</h1>
+          <h1 id="dashboard-title">{patient.name}'s progress</h1>
           <p className="muted">Review range of motion and set the next exercise plan.</p>
         </div>
-        <div className="patient-chip"><div><strong>Alex Morgan</strong><small>Patient · Demo profile</small></div></div>
+        <div className="patient-chip">
+          <strong>{patient.name}, {patient.age}. {CONDITIONS[patient.condition]}</strong>
+          {patient.sample && <small>Sample patient for demonstration</small>}
+        </div>
       </div>
 
       <div className="dashboard-grid">
         <div className="panel chart-panel">
-          <div className="panel-heading">
-            <h2>{name}: range of motion</h2>
-            {latest !== undefined && <span className="trend-chip">{delta < 0 ? "↘" : "↗ +"}{delta}° overall</span>}
-          </div>
+          <h2>{name}: best reach</h2>
           {latest !== undefined && (
-            <div className="chart-summary"><strong>{latest}°</strong><span>latest reach</span><span className={`source-pill ${sample ? "sample" : "live"}`}>{sample ? "Sample data" : "Recorded"}</span></div>
+            <div className="chart-summary">
+              <strong>{latest}°</strong>
+              <span>latest, {chartData.length > 1 ? `${trend.toLowerCase()} over ${chartData.length} sessions` : "first session"}</span>
+              {!connected && <span className="source-pill sample">Sample data, not connected</span>}
+            </div>
           )}
           <div className="chart-area">
             {latest === undefined ? (
@@ -149,40 +132,44 @@ export default function TherapistDash({ onPlanSaved }) {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 16, right: 12, bottom: 4, left: -16 }}>
-                  <CartesianGrid stroke={COLOURS.rule} strokeDasharray="4 5" vertical={false} />
-                  <XAxis dataKey="week" axisLine={false} tickLine={false} tick={{ fill: COLOURS.muted, fontSize: 14 }} />
+                  <CartesianGrid stroke={COLOURS.rule} vertical={false} />
+                  <XAxis dataKey="key" tickFormatter={(key) => chartData[key]?.date} axisLine={false} tickLine={false} tick={{ fill: COLOURS.muted, fontSize: 14 }} />
                   <YAxis domain={[0, 180]} ticks={[0, 45, 90, 135, 180]} axisLine={false} tickLine={false} tick={{ fill: COLOURS.muted, fontSize: 14 }} />
-                  <Tooltip formatter={(value) => [`${value}°`, "ROM"]} contentStyle={{ borderRadius: 12, border: `1px solid ${COLOURS.rule}` }} />
-                  <Line type="monotone" dataKey="rom" stroke={COLOURS.brand} strokeWidth={3} dot={{ r: 5, fill: COLOURS.brand, strokeWidth: 2, stroke: COLOURS.surface }} activeDot={{ r: 7 }} />
+                  <Tooltip labelFormatter={(key) => chartData[key]?.date} formatter={(value) => [`${value}°`, "Best reach"]} contentStyle={{ borderRadius: 6, border: `1px solid ${COLOURS.rule}` }} />
+                  <Line type="monotone" dataKey="reach" stroke={COLOURS.brand} strokeWidth={3} dot={<Dot />} isAnimationActive={false} />
                 </LineChart>
               </ResponsiveContainer>
             )}
           </div>
           {latest !== undefined && (
-            <p className="chart-caption">{trend} over {chartData.length} {sample ? "weeks · illustrative sample data" : "session(s) · recorded sessions"}</p>
+            <p className="chart-key">
+              <span className="key-dot sample" /> Sample session <span className="key-dot" /> Recorded session
+            </p>
           )}
         </div>
 
         <aside className="panel protocol-panel">
-          <div className="panel-heading">
-            <h2>Exercise plan</h2>
-          </div>
+          <h2>Exercise plan</h2>
           <form onSubmit={savePlan} noValidate>
-            <label htmlFor="exercise">Exercise</label>
-            <select id="exercise" value={exercise ?? DEFAULT_EXERCISE} onChange={(event) => setExercise(event.target.value)}>
-              {Object.entries(EXERCISES).map(([id, item]) => <option key={id} value={id}>{item.name}</option>)}
-            </select>
+            <div>
+              <label htmlFor="exercise">Exercise</label>
+              <select id="exercise" value={exercise ?? DEFAULT_EXERCISE} onChange={(event) => setExercise(event.target.value)}>
+                {Object.entries(EXERCISES).map(([id, item]) => <option key={id} value={id}>{item.name}</option>)}
+              </select>
+            </div>
             {draft ? (
               <>
-                <label id="arm-label">Arm</label>
-                <fieldset className="arm-buttons" aria-labelledby="arm-label">
-                  {[["left", "Left"], ["right", "Right"]].map(([value, label]) => (
-                    <label key={value}>
-                      <input type="radio" name="side" value={value} checked={draft.side === value} onChange={updateField} />
-                      {label}
-                    </label>
-                  ))}
-                </fieldset>
+                <div>
+                  <label id="arm-label">Arm</label>
+                  <fieldset className="arm-buttons" aria-labelledby="arm-label">
+                    {[["left", "Left"], ["right", "Right"]].map(([value, label]) => (
+                      <label key={value}>
+                        <input type="radio" name="side" value={value} checked={draft.side === value} onChange={updateField} />
+                        {label}
+                      </label>
+                    ))}
+                  </fieldset>
+                </div>
                 {[
                   ["targetAngle", "Target angle", "degrees", "°"],
                   ["maxSafeAngle", "Safe limit", "warn above", "°"],
@@ -202,7 +189,7 @@ export default function TherapistDash({ onPlanSaved }) {
             <button type="submit" className="primary-button" disabled={saving || !valid}>{saving ? "Saving…" : "Save plan"}</button>
           </form>
           {notice && <p className="form-notice" role="status">{notice}</p>}
-          <div className="protocol-footnote">The safe limit gives a warning; it cannot stop a movement.</div>
+          <p className="protocol-footnote">The safe limit gives a warning. It cannot stop a movement.</p>
         </aside>
       </div>
     </section>
