@@ -33,7 +33,7 @@ function describe(plan) {
 function PlanForm({ draft, setDraft, choices, onChoose, onSave, onCancel, busy }) {
   const { part, limited, unit } = EXERCISES[draft.exercise];
   const hand = part === "hand";
-  const { touch } = EXERCISES[draft.exercise];
+  const { touch, lift } = EXERCISES[draft.exercise];
   const ready = !draft.loading;
   const errors = ready ? planErrors(toPlan(draft)) : {};
   const valid = ready && Object.keys(errors).length === 0;
@@ -54,7 +54,7 @@ function PlanForm({ draft, setDraft, choices, onChoose, onSave, onCancel, busy }
         {ready ? (
           <>
             <div>
-              <label id="arm-label">{hand ? "Hand" : "Arm"}</label>
+              <label id="arm-label">{part[0].toUpperCase() + part.slice(1)}</label>
               <fieldset className="arm-buttons" aria-labelledby="arm-label">
                 {[["left", "Left"], ["right", "Right"]].map(([value, label]) => (
                   <label key={value}>
@@ -65,7 +65,7 @@ function PlanForm({ draft, setDraft, choices, onChoose, onSave, onCancel, busy }
               </fieldset>
             </div>
             {[
-              hand ? ["targetAngle", touch ? "Target closeness" : "Target opening", touch ? "100 is touching" : "percent", unit] : ["targetAngle", "Target angle", "degrees", unit],
+              hand ? ["targetAngle", touch ? "Target closeness" : "Target opening", touch ? "100 is touching" : "percent", unit] : lift ? ["targetAngle", "Target lift", "100 is a full shrug", unit] : ["targetAngle", "Target angle", "degrees", unit],
               limited && ["maxSafeAngle", "Safe limit", "warn above", unit],
               ["targetReps", "Repetitions", "per session", "reps"],
             ].filter(Boolean).map(([field, label, help, suffix]) => (

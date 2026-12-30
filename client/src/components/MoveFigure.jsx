@@ -4,15 +4,49 @@ import { mockHand, mockPinch } from "../utils/mockHand.js";
 import { targetCurve } from "../utils/handGrip.js";
 import { FINGERTIPS } from "../utils/drawHand.js";
 import { armArc, pointOnArc, videoToOverlay } from "../utils/overlayMath.js";
+import { shrugGoal, shrugMetrics } from "../utils/shrug.js";
 
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [23, 24], [24, 12]];
 const HEAD = 30;
+const SHOULDERS = [[11, 12], [11, 13], [12, 14]]; // the shrug is drawn from the elbows up
 const PAD = 44;
 
 // The movement as a drawing, with the same marks as the live arc: shown before the exercise
 // with the arm at the target, and afterwards with the arm at the best reach.
 export default function MoveFigure(props) {
-  return EXERCISES[props.plan.exercise].part === "hand" ? <HandFigure {...props} /> : <ArmFigure {...props} />;
+  const { part, lift } = EXERCISES[props.plan.exercise];
+  if (lift) return <ShrugFigure {...props} />;
+  return part === "hand" ? <HandFigure {...props} /> : <ArmFigure {...props} />;
+}
+
+// Head and shoulders from the front, with a line where the shoulder has to come up to.
+function ShrugFigure({ plan, value }) {
+  const frame = mockFrame(plan, value);
+  const size = { width: frame.width, height: frame.height };
+  const mirror = (point) => videoToOverlay(point, size, size);
+  const at = (index) => mirror({ x: frame.landmarks[index].x * size.width, y: frame.landmarks[index].y * size.height });
+  const relaxed = shrugMetrics(mockFrame(plan, 0), plan.side).angle;
+  const goal = shrugGoal(frame, plan.side, relaxed, plan.targetAngle);
+  const from = mirror({ x: goal.x - goal.half, y: goal.y });
+  const to = mirror({ x: goal.x + goal.half, y: goal.y });
+  const head = at(0);
+  const middle = { x: (at(11).x + at(12).x) / 2, y: (at(11).y + at(12).y) / 2 };
+  const line = (a, b) => <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} className="figure-bone" />;
+
+  return (
+    <svg
+      className="move-figure"
+      viewBox={`${head.x - 130} ${head.y - 80} 260 230`}
+      role="img"
+      aria-label={`${EXERCISES[plan.exercise].name}: ${plan.side} shoulder lifted ${Math.round(value)} percent. Target ${plan.targetAngle} percent.`}
+    >
+      {SHOULDERS.map(([a, b]) => <g key={`${a}-${b}`}>{line(at(a), at(b))}</g>)}
+      {line({ x: head.x, y: head.y + HEAD }, middle)}
+      <circle cx={head.x} cy={head.y} r={HEAD} className="figure-bone" />
+      <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} className="figure-reach" strokeDasharray="10 12" />
+      <text x={head.x} y={head.y - 52} className="figure-label" textAnchor="middle">Lift to the line</text>
+    </svg>
+  );
 }
 
 // The palm's outline, then the thumb and four fingers from their knuckles.

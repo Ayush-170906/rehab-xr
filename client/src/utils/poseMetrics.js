@@ -21,7 +21,18 @@ function isBehind({ landmarks, width, height }, side) {
   return sideOf(landmarks[arm.elbow]) === -facing;
 }
 
-// Shoulder and elbow angle of one arm, and whether the elbow is behind the body.
+const MOUTH_REACH = 0.55; // of the shoulder-to-hip length. A starting value; adjust after camera checks.
+
+// Is the hand up at the mouth, as the camera sees it?
+function isAtMouth({ landmarks, width, height }, side) {
+  const arm = ARMS[side];
+  const [nose, wrist, shoulder, hip] = [0, arm.wrist, arm.shoulder, arm.hip].map((index) => landmarks[index]);
+  if (![nose, wrist, shoulder, hip].every(isSeen)) return false;
+  const apart = (a, b) => Math.hypot((a.x - b.x) * width, (a.y - b.y) * height);
+  return apart(nose, wrist) < MOUTH_REACH * apart(shoulder, hip);
+}
+
+// Shoulder and elbow angle of one arm, whether the elbow is behind the body and the hand at the mouth.
 // "2d" uses the picture, corrected for its shape; "3d" uses MediaPipe's estimated depth.
 export function armMetrics(frame, side, method) {
   const points = method === "3d" ? frame.world : frame.landmarks;
@@ -36,7 +47,8 @@ export function armMetrics(frame, side, method) {
   const angle = jointAngle(flat(hip), flat(shoulder), flat(elbow));
   if (angle === null) return null;
   const behind = Boolean(frame.landmarks) && isBehind(frame, side);
-  return { angle, behind, elbowAngle: isSeen(wrist) ? jointAngle(flat(shoulder), flat(elbow), flat(wrist)) : null };
+  const atMouth = Boolean(frame.landmarks) && isAtMouth(frame, side);
+  return { angle, behind, atMouth, elbowAngle: isSeen(wrist) ? jointAngle(flat(shoulder), flat(elbow), flat(wrist)) : null };
 }
 
 // Tilt of the hip-to-shoulder line from upright, in degrees, in the picture. Null if hidden.

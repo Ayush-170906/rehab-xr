@@ -15,8 +15,8 @@ test("the working arm makes the angle the app would measure", () => {
     for (const side of ["left", "right"]) {
       for (const value of [10, 60, 110]) {
         const { upper, fore } = armDirections(completePlan({ exercise, side }), value)[side];
-        if (exercise === "elbow-flexion") {
-          near(between(upper, DOWN), 0);
+        if (EXERCISES[exercise].pivot === "elbow") {
+          near(between(upper, DOWN), (EXERCISES[exercise].upperShare ?? 0) * value);
           near(between(upper, fore), value);
         } else {
           near(between(upper, DOWN), value);

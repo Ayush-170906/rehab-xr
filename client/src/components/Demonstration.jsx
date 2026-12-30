@@ -50,17 +50,18 @@ function Figure({ plan, model, rig }) {
   const { camera, invalidate } = useThree();
   const yaw = demoYaw(plan);
   useEffect(() => {
-    const hand = EXERCISES[plan.exercise].part === "hand";
+    const { part, lift } = EXERCISES[plan.exercise];
+    const hand = part === "hand";
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const draw = (value) => { rig.pose(plan, value, EXERCISES[plan.exercise].touch ? demoFinger(performance.now()) : undefined); invalidate(); };
     draw(plan.targetAngle);
-    const look = new THREE.Vector3(0, 1.3, 0);
+    const look = new THREE.Vector3(0, lift ? 1.45 : 1.3, 0); // a shrug is small: come closer
     if (hand) {
       // Mirrored like the figure.
       const at = rig.at(`${plan.side === "right" ? "R" : "L"}_Hand`).multiplyScalar(CM);
       look.set(-at.x, at.y + 0.065, at.z);
     }
-    camera.position.set(look.x, look.y, look.z + (hand ? 0.46 : 2.9));
+    camera.position.set(look.x, look.y, look.z + (hand ? 0.46 : lift ? 1.3 : 2.9));
     camera.lookAt(look);
     if (still) return undefined;
     const timer = window.setInterval(() => { if (!document.hidden) draw(demoValue(performance.now(), plan)); }, EVERY_MS);

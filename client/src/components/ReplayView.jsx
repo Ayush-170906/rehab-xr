@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { loadReplay } from "../utils/api.js";
 import { COLOURS } from "../utils/colours.js";
-import { EXERCISES } from "../utils/exercises.js";
+import { amount, EXERCISES } from "../utils/exercises.js";
 import { ARMS } from "../utils/poseMetrics.js";
 import { shortDate } from "../utils/redFlags.js";
 import { angleLines, errorStarts, HZ, MAX_FRAMES, poseAt, replayLength } from "../utils/replay.js";
@@ -105,7 +105,7 @@ function Player({ frames, session }) {
     setPlaying(!playing);
   }
 
-  const angle = pose ? `${Math.round(pose.angle)}°` : "–";
+  const angle = pose ? amount(session.exercise, pose.angle) : "–";
   const state = pose ? STATES[pose.mark] : "Not tracked";
   return (
     <>
@@ -167,7 +167,7 @@ export default function ReplayView({ session, name, onBack }) {
         <button type="button" className="secondary-button" onClick={onBack}>Back</button>
         <div>
           <h1 id="replay-title" ref={heading} tabIndex={-1}>{name}, {shortDate(session.createdAt)}</h1>
-          <p className="muted">{exercise}{session.side && `, ${session.side} arm`}</p>
+          <p className="muted">{exercise}{session.side && `, ${session.side} ${EXERCISES[session.exercise]?.part ?? "arm"}`}</p>
         </div>
         {/* Always in view, so a made-up movement is never taken for a real one. */}
         <p className="replay-label">{session.sample ? "Sample movement, not a recording." : "Joint positions only. No video was recorded."}</p>

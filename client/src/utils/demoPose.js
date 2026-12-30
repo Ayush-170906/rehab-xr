@@ -33,6 +33,11 @@ export function armDirections({ exercise, side }, value) {
     "shoulder-extension": () => ({ upper: [0, down, -sin], fore: [0, down, -sin] }),
     "shoulder-abduction": () => ({ upper: [out * sin, down, 0], fore: [out * sin, down, 0] }),
     "elbow-flexion": () => ({ upper: [0, -1, 0], fore: [0, down, sin] }),
+    "hand-to-mouth": () => {
+      const upper = radians(value * EXERCISES[exercise].upperShare);
+      const fore = upper + radians(value);
+      return { upper: [0, -Math.cos(upper), Math.sin(upper)], fore: [0, -Math.cos(fore), Math.sin(fore)] };
+    },
   }[exercise]();
   return side === "right" ? { right: working, left: still(1) } : { left: working, right: still(-1) };
 }

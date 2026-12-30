@@ -19,3 +19,4 @@ One row per approved change. Get the hash with `git log -1 --format=%h`.
 | 2026-12-30 | f31af11 and later | Ganu0310 | Phase 10: programme, therapist tabs, today's list, reviewed alerts, change history, message, comment, My progress, phone-size screens (merged into `gaurav`) | R-62 to R-66 | 246 tests, build, browser checks with a pretend camera; owner's camera check of two exercises passed; real phone not checked |
 | 2026-12-30 | ae859c4 | Ganu0310 | Pitch deck: 12 slides, with the therapist's plan and the patient's day | R-23 | Built and rendered in PowerPoint; not rehearsed |
 | 2026-12-30 | after 71da688 | Ganu0310 | Two exercises: Arm backwards and Thumb to fingertips | R-68, R-69 | 259 tests, build, mock mode; owner reports both work with a real camera, no numbers |
+| 2026-12-30 | after 9f86835 | Ganu0310 | Two exercises: Hand to mouth and Shoulder shrug | R-70, R-71 | 270 tests, build, mock mode; owner reports both work with a real camera, no numbers |

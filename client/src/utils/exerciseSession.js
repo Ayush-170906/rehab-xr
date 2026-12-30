@@ -3,6 +3,7 @@ import { createRepCounter, updateRepCounter } from "./angleMath.js";
 import { EXERCISES, exerciseReading } from "./exercises.js";
 import { createOneEuro } from "./oneEuro.js";
 import { createSession, recordFrame, summarize } from "./sessionSummary.js";
+import { liftFrom } from "./shrug.js";
 
 const LEAN_LIMIT = 15; // degrees away from the person's own upright
 const BASELINE_READINGS = 10;
@@ -21,7 +22,7 @@ export function createExerciseSession(plan) {
       maxSafeAngle: plan.maxSafeAngle,
     }),
     stats: createSession(),
-    filters: { angle: createOneEuro(), elbow: createOneEuro(), tilt: createOneEuro() },
+    filters: { angle: createOneEuro(), elbow: createOneEuro(), tilt: createOneEuro(), nod: createOneEuro() },
     upright: { total: 0, readings: 0 },
     since: { form: null, lean: null },
     summary: null,
@@ -58,18 +59,24 @@ export function finishExerciseSession(session, nowMs, { early = false } = {}) {
 }
 
 // One reading from the camera or mock mode. Returns null when a needed joint is hidden.
-export function stepExerciseSession(session, { angle, elbowAngle, behind, tilt = null }, nowMs) {
+export function stepExerciseSession(session, { angle, elbowAngle, behind, atMouth, nod = null, tilt = null }, nowMs) {
   const exercise = EXERCISES[session.plan.exercise];
   const smooth = (filter, value) => (value === null ? null : filter(value, nowMs));
+  let measured = { angle: smooth(session.filters.angle, angle) };
+  // A shrug is read against the patient's own relaxed shoulders.
+  if (exercise.lift && measured.angle !== null) measured = liftFrom(session, measured.angle, smooth(session.filters.nod, nod));
   const reading = exerciseReading(session.plan.exercise, {
-    angle: smooth(session.filters.angle, angle),
+    ...measured,
     elbowAngle: smooth(session.filters.elbow, elbowAngle),
     behind,
+    atMouth,
+    target: session.plan.targetAngle,
   });
   if (!reading) return null;
   const { value } = reading;
   const state = () => ({
     value, reps: session.counter.reps, maxAngle: session.stats.maxAngle, phase: session.counter.phase, fixAt: null,
+    relaxedGap: session.relaxed?.gap,
   });
 
   if (session.summary) {

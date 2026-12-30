@@ -1,12 +1,14 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { armDirections } from "./demoPose.js";
-import { completePlan, planErrors } from "./exercises.js";
+import { completePlan, exerciseReading, planErrors } from "./exercises.js";
 import { createExerciseSession, stepExerciseSession } from "./exerciseSession.js";
 import { mockFrame } from "./mockFrame.js";
 import { mockPinch } from "./mockHand.js";
 import { pinchCloseness } from "./handGrip.js";
 import { armMetrics } from "./poseMetrics.js";
+import { createPositionTracker, stabilizePosition } from "./positionGuide.js";
+import { shrugMetrics } from "./shrug.js";
 
 const back = completePlan({ exercise: "shoulder-extension" });
 const pose = (plan, value) => ({ ...armMetrics(mockFrame(plan, value), plan.side, "2d"), tilt: null });
@@ -92,4 +94,63 @@ test("sliding the thumb to the next finger without opening counts nothing", () =
 test("a hand is not judged, limited or given a suggestion", () => {
   assert.deepEqual(planErrors(touching), {});
   assert.equal(touching.maxSafeAngle, 100);
+});
+
+const mouth = completePlan({ exercise: "hand-to-mouth" });
+
+test("hand to mouth counts only with the hand at the mouth", () => {
+  const counted = createExerciseSession(mouth);
+  reps(counted, mouth, 138, 3);
+  assert.equal(counted.counter.reps, 3);
+  // The same elbow bend with the upper arm hanging never gets the hand there.
+  const bending = createExerciseSession(mouth);
+  reps(bending, { ...mouth, exercise: "elbow-flexion" }, 138, 3);
+  assert.equal(bending.counter.reps, 0);
+  assert.equal(exerciseReading("hand-to-mouth", { angle: 10, elbowAngle: 40, atMouth: false, target: 130 }).value, 129);
+});
+
+test("a raised elbow is poor form", () => {
+  assert.equal(exerciseReading("hand-to-mouth", { angle: 60, elbowAngle: 40, atMouth: true, target: 130 }).formOk, false);
+});
+
+const shrug = completePlan({ exercise: "shoulder-shrug" });
+const shrugPose = (plan, value, fault) => ({ ...shrugMetrics(mockFrame(plan, value, fault), plan.side), tilt: null });
+
+// Holds the shoulders at `start`, then lifts to `value` and lets go, `times` over.
+function shrugs(value, times, { fault = 0, start = 0, side = "right" } = {}) {
+  const session = createExerciseSession({ ...shrug, side });
+  let step;
+  for (let i = 0; i < times * 60; i += 1) {
+    const now = i < 20 ? start : (value * (1 - Math.cos((2 * Math.PI * i) / 60))) / 2;
+    step = stepExerciseSession(session, shrugPose({ ...shrug, side }, now, fault && i % 60 > 10 ? fault : 0), i * 100);
+  }
+  return { session, step };
+}
+
+test("a shrug is counted from the patient's own relaxed shoulders, on either side", () => {
+  for (const side of ["left", "right"]) assert.equal(shrugs(85, 3, { side }).session.counter.reps, 3, side);
+  assert.equal(shrugs(40, 3).session.counter.reps, 0, "a small lift");
+});
+
+test("starting with the shoulders up corrects itself", () => {
+  const { session } = shrugs(85, 4, { start: 50 });
+  assert.ok(session.relaxed.gap > shrugPose(shrug, 5).angle, "relaxed is learned once they let go");
+  assert.ok(session.counter.reps >= 3);
+});
+
+test("tipping the head forward counts nothing", () => {
+  const { session } = shrugs(85, 3, { fault: 40 });
+  assert.equal(session.counter.reps, 0);
+});
+
+test("the shrug stand check needs a face and two shoulders toward the camera", () => {
+  const settle = (frame) => {
+    const tracker = createPositionTracker();
+    stabilizePosition(frame, "right", 0, tracker, "shoulders");
+    return stabilizePosition(frame, "right", 1000, tracker, "shoulders").key;
+  };
+  assert.equal(settle(mockFrame(shrug, 0)), "perfect");
+  const hidden = mockFrame(shrug, 0);
+  hidden.landmarks[7].visibility = 0;
+  assert.equal(settle(hidden), "head_missing");
 });

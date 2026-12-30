@@ -65,6 +65,10 @@ Healthy person only, safe limit well inside their comfortable range. Run `npm ru
 | 27 | "Arm backwards", side-on: 8 reps back, then raise the arm forward | 8 counted going back, none going forward | Works (owner's report, 30 Dec; no numbers recorded) |
 | 28 | "Thumb to fingertips": 8 touches, each hand | 8 counted, the next finger named each time | Works (owner's report, 30 Dec; no numbers recorded) |
 | 29 | Slide the thumb from finger to finger without opening | Nothing counted | Works (owner's report, 30 Dec; no numbers recorded) |
+| 30 | "Hand to mouth", side-on: 8 reps with the hand to the mouth | 8 counted | Works (owner's report, 30 Dec; no numbers recorded) |
+| 31 | Bend the elbow fully with the hand away from the mouth | Nothing counted | Works (owner's report, 30 Dec; no numbers recorded) |
+| 32 | "Shoulder shrug", facing: 8 full shrugs, near the camera and then 2 m away | 8 counted both times; the line sits where the shoulder goes | Works (owner's report, 30 Dec; no numbers recorded) |
+| 33 | Nod, look down and turn the head without shrugging | Nothing counted | Works (owner's report, 30 Dec; no numbers recorded) |
 
 ## 1. Tracking speed (Phase 1)
 Same laptop, plugged in, same room and light. 30 seconds each, from the developer panel (R-27).

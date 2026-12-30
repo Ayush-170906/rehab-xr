@@ -13,6 +13,7 @@ import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
 import { COLOURS } from "../utils/colours.js";
 import { armArc, createArcSmoother } from "../utils/overlayMath.js";
+import { shrugGoal, shrugMetrics } from "../utils/shrug.js";
 import ArcOverlay from "./ArcOverlay.jsx";
 import Demonstration from "./Demonstration.jsx";
 import { ARMS, armMetrics, torsoTilt } from "../utils/poseMetrics.js";
@@ -74,6 +75,23 @@ function drawPose(canvas, { landmarks, mock }, over) {
     context.arc(nose.x, nose.y, canvas.height * 0.06, 0, Math.PI * 2);
     context.stroke();
   }
+}
+
+// A dashed line where the shoulder has to come up to; solid and green once it is there.
+function drawShrugGoal(canvas, frame, { side, targetAngle }, step) {
+  const context = canvas.getContext("2d");
+  const goal = step && shrugGoal(frame, side, step.relaxedGap, targetAngle);
+  if (!context || !goal) return;
+  const there = step.value >= targetAngle;
+  context.globalAlpha = 1;
+  context.lineWidth = Math.max(3, canvas.width / 160);
+  context.strokeStyle = there ? COLOURS.good : COLOURS.surface;
+  context.setLineDash(there ? [] : [context.lineWidth * 2, context.lineWidth * 2]);
+  context.beginPath();
+  context.moveTo(goal.x - goal.half, goal.y);
+  context.lineTo(goal.x + goal.half, goal.y);
+  context.stroke();
+  context.setLineDash([]);
 }
 
 function clearCanvas(canvas) {
@@ -223,21 +241,23 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
       publishIdle(guidanceFor(blocked, side).text);
       return;
     }
-    // For a hand, the engine's "angle" is how far it is open, or how close the thumb is.
+    // For a hand, the engine's "angle" is how far it is open, or how close the thumb is; for a
+    // shrug it is the gap between ear and shoulder.
+    const { lift } = EXERCISES[exercise];
     const opening = () => (EXERCISES[exercise].touch ? pinchCloseness(frame.hand, frame, touchFinger()) : handOpening(frame.hand, frame));
-    const pose = hand ? { angle: opening(), elbowAngle: null } : armMetrics(frame, side, METHOD);
+    const pose = hand ? { angle: opening(), elbowAngle: null } : lift ? shrugMetrics(frame, side) : armMetrics(frame, side, METHOD);
     const now = performance.now();
     const range = rangeRef.current;
-    const reading = pose && { ...pose, tilt: hand ? null : torsoTilt(frame, side) };
+    const reading = pose && { ...pose, tilt: hand || lift ? null : torsoTilt(frame, side) };
     const step = reading && (range ? stepRangeCheck(range, reading, now) : stepExerciseSession(engineRef.current, reading, now));
     setPartlyVisible(!step);
     if (!step) return;
-    statsRef.current.raw = exerciseReading(exercise, pose)?.value;
+    statsRef.current.raw = exerciseReading(exercise, { ...pose, target: planRef.current.targetAngle })?.value;
     statsRef.current.smoothed = step.value;
     if (step.done) doneAtRef.current ??= now;
     if (!range) record(recorderRef.current, frame.world, step, now); // mock mode has no 3D points
     publishStep(step, now);
-    if (hand) return step;
+    if (hand || lift) return step; // no arc
     const arc = armArc(frame, planRef.current);
     const joint = step.fixAt && frame.landmarks[ARMS[side][step.fixAt]];
     if (arc) {
@@ -298,8 +318,10 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     if (landmarks || frame.hand) step = measure(frame);
     else if (overRef.current) showOverWarning("");
     if (prepareCanvas(canvas, frame)) {
-      if (landmarks) drawPose(canvas, frame, overRef.current);
-      else if (frame.hand) drawFingers(canvas, frame, step);
+      if (landmarks) {
+        drawPose(canvas, frame, overRef.current);
+        if (EXERCISES[planRef.current.exercise].lift) drawShrugGoal(canvas, frame, planRef.current, step);
+      } else if (frame.hand) drawFingers(canvas, frame, step);
     }
     if (frame.mock) return;
     statsRef.current.width = width;
@@ -361,7 +383,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     const timer = window.setInterval(() => {
       const { plan: current, summary } = engineRef.current;
       if (summary) return;
-      const rest = EXERCISES[current.exercise].rest - 15;
+      const rest = EXERCISES[current.exercise].lift ? 0 : EXERCISES[current.exercise].rest - 15;
       // Peaks between the target and the safe limit, so pretend movement never warns.
       const peak = current.targetAngle + Math.min(8, (current.maxSafeAngle - current.targetAngle) / 2);
       const now = performance.now();

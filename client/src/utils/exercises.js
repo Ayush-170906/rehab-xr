@@ -8,6 +8,10 @@ const straightElbowRaise = ({ angle, elbowAngle }) => (
   angle === null ? null : { value: angle, formOk: elbowAngle === null || elbowAngle >= ELBOW_STRAIGHT }
 );
 
+const ELBOW_DOWN = 55; // degrees from the body allowed while bringing the hand to the mouth
+
+const NOD_LIMIT = 10; // the head may tip this far, in percent of the shoulder width
+
 const SIDE_ON = "Stand side-on, about 2 m away, with your {side} arm nearest the camera.";
 
 // unit: what the number means. limited: has a safe limit. scored: form can be judged.
@@ -76,6 +80,51 @@ export const EXERCISES = {
     read: ({ angle, elbowAngle }) => (
       angle === null || elbowAngle === null ? null : { value: 180 - elbowAngle, formOk: angle <= UPPER_ARM_STILL }
     ),
+  },
+  "hand-to-mouth": {
+    ...ARM,
+    name: "Hand to mouth",
+    stand: "side",
+    standText: "Sit or stand side-on, with your {side} arm nearest the camera and your hand in view.",
+    min: 100,
+    max: 150,
+    safeMargin: 30,
+    defaultTarget: 130,
+    rest: 30,
+    upperShare: 0.3, // how far the upper arm comes forward, for each degree the elbow bends
+    formCue: "Keep your elbow down",
+    overCue: "Open your elbow slowly",
+    startCue: "Bring your hand to your mouth",
+    returnCue: "Good. Now lower your hand",
+    checksLean: true, // taking the mouth to the hand is the usual shortcut
+    needsWrist: true,
+    pivot: "elbow",
+    fixAt: "shoulder",
+    // The bend reaches the target only with the hand at the mouth.
+    read: ({ angle, elbowAngle, atMouth, target = Infinity }) => (
+      angle === null || elbowAngle === null ? null : { value: atMouth ? 180 - elbowAngle : Math.min(180 - elbowAngle, target - 1), formOk: angle <= ELBOW_DOWN }
+    ),
+  },
+  "shoulder-shrug": {
+    name: "Shoulder shrug",
+    unit: "%",
+    part: "shoulder",
+    limited: false,
+    scored: true,
+    lift: true, // measured from the patient's own relaxed shoulders (shrug.js)
+    stand: "shoulders",
+    standText: "Face the camera, about 1.5 m away. Let your shoulders relax first.",
+    min: 50,
+    max: 100,
+    defaultTarget: 70,
+    rest: 30,
+    formCue: "Keep your head up",
+    startCue: "Lift your shoulders toward your ears",
+    returnCue: "Good. Now let them down slowly",
+    checksLean: false,
+    needsWrist: false,
+    fixAt: "shoulder",
+    read: ({ angle, nod = 0 }) => (angle === null ? null : { value: angle, formOk: Math.abs(nod) <= NOD_LIMIT }),
   },
   "hand-grip": {
     name: "Open and close hand",

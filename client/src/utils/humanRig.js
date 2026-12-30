@@ -91,7 +91,18 @@ export function createRig(model) {
   return {
     pose(plan, value, touch) {
       rest.forEach((quaternion, object) => object.quaternion.copy(quaternion));
-      const hand = EXERCISES[plan.exercise].part === "hand";
+      const { part, lift } = EXERCISES[plan.exercise];
+      if (lift) {
+        // Both collar bones lift while the arms keep hanging.
+        for (const [letter, out] of [["R", -1], ["L", 1]]) {
+          const collar = bone(`${letter}_Clavicle`);
+          if (collar) turnBy(collar, new THREE.Quaternion().setFromAxisAngle(Z, radians((out * 34 * value) / 100)));
+          aim(bone(`${letter}_UpperArm`), bone(`${letter}_Forearm`), [out * 0.15, -1, 0]);
+          aim(bone(`${letter}_Forearm`), bone(`${letter}_Hand`), [out * 0.08, -1, 0.1]);
+        }
+        return;
+      }
+      const hand = part === "hand";
       for (const [side, letter, out] of [["right", "R", -1], ["left", "L", 1]]) {
         if (hand && side === plan.side) holdUp(letter, out, value, touch);
         else {
