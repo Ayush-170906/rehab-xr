@@ -187,7 +187,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 
 /* A tall or narrow window: the numbers and buttons go under the picture. */
 @media (max-aspect-ratio: 3/2) {
-  .exercise-stage { grid-template-columns: 1fr 1fr; --camera-height: 62vh; --camera-width: min(calc(var(--camera-height) * var(--camera-aspect, 1.333)), calc(100vw - 24px)); }
+  .exercise-stage { grid-template-columns: 1fr 1fr; --camera-height: 62vh; --camera-width: min(calc(var(--camera-height) * var(--camera-aspect, 1.333)), calc(100vw - 48px)); } /* leaves room for a scrollbar */
   .camera-frame { grid-column: 1 / -1; justify-self: center; }
   .instruction { grid-row: 2; }
   .stage-band { grid-row: 3; }
