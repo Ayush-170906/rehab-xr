@@ -187,6 +187,13 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .key-line.target { border-top: 2px dashed var(--ink); }
 .key-line.limit { border-top: 4px solid var(--fix); }
 .key-dot.sample.spaced { margin-left: var(--s3); }
+.notes-panel { margin-top: var(--s5); padding: var(--s5); }
+.notes-panel label { display: block; margin-bottom: var(--s2); font-weight: 500; }
+.notes-panel label span { font-size: 14px; font-weight: 400; color: var(--muted); }
+.notes-panel textarea { width: 100%; padding: var(--s2) var(--s3); border: 1px solid var(--line); border-radius: var(--r1); background: var(--surface); resize: vertical; }
+.notes-actions { display: flex; align-items: center; gap: var(--s4); margin-top: var(--s3); }
+.notes-actions p { margin: 0; color: var(--muted); }
+.report-note-text { white-space: pre-wrap; overflow-wrap: anywhere; }
 .history-panel { margin-top: var(--s5); padding: var(--s5); overflow-x: auto; }
 .history { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
 .history caption { margin-bottom: var(--s3); text-align: left; font-size: 20px; line-height: 28px; font-weight: 600; }

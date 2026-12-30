@@ -62,6 +62,7 @@ export default function Report({ patient, connected, sessions, plan, exercise, s
         {rows.length > 0 && <HistoryTable sessions={rows} caption={rows.length === 1 ? "Last session" : `Last ${rows.length} sessions`} />}
 
         <h2>Therapist's notes</h2>
+        {patient.notes && <p className="report-note-text">{patient.notes}</p>}
         <div className="report-notes" />
         <footer>Prototype measurements from a webcam. Not a clinical assessment.</footer>
       </article>

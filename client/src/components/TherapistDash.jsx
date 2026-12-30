@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ResponsiveContainer } from "recharts";
-import { loadAllSessions, loadPlan, postJson } from "../utils/api.js";
+import { loadAllSessions, loadPlan, postJson, sendJson } from "../utils/api.js";
 import { amount, completePlan, EXERCISES, planErrors } from "../utils/exercises.js";
 import { DEFAULT_EXERCISE } from "../utils/patient.js";
 import { progress } from "../utils/progress.js";
@@ -21,7 +21,7 @@ const toDraft = (plan) => ({
 });
 
 // Mounted again for each patient (App gives it a key), so nothing carries over.
-export default function TherapistDash({ patient, connected, onBack, onPlanSaved }) {
+export default function TherapistDash({ patient, connected, onBack, onPlanSaved, onPatientChanged }) {
   const { patientId } = patient;
   const [exercise, setExercise] = useState(null);
   const [saved, setSaved] = useState(null); // the stored plan, which the suggestion is based on
@@ -29,6 +29,19 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
   const [sessions, setSessions] = useState(undefined); // undefined: loading, null: couldn't load
   const [notice, setNotice] = useState("");
   const [saving, setSaving] = useState(false);
+  const [notes, setNotes] = useState(patient.notes ?? ""); // kept while the report or a replay is open
+  const [notesState, setNotesState] = useState(""); // "" | "saving" | an error message
+  async function saveNotes() {
+    setNotesState("saving");
+    try {
+      const { patient: saved } = await sendJson("PUT", `/api/patients/${patientId}/notes`, { notes });
+      setNotes(saved.notes ?? "");
+      onPatientChanged({ ...patient, notes: saved.notes, notesAt: saved.notesAt });
+      setNotesState("");
+    } catch (error) {
+      setNotesState(`Not saved. ${error.message}`);
+    }
+  }
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus(); }, []);
   // The report or one session's replay, instead of this page, which keeps its unsaved edits.
@@ -204,6 +217,17 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
           {notice && <p className="form-notice" role="status">{notice}</p>}
           {limited && <p className="protocol-footnote">The safe limit gives a warning. It cannot stop a movement.</p>}
         </aside>
+      </div>
+
+      <div className="panel notes-panel">
+        <label htmlFor="notes">Notes <span>only for the therapist</span></label>
+        <textarea id="notes" rows={4} maxLength={600} value={notes} disabled={!connected} onChange={(event) => { setNotes(event.target.value); setNotesState(""); }} />
+        <div className="notes-actions">
+          <button type="button" className="secondary-button" disabled={!connected || notesState === "saving" || notes.trim() === (patient.notes ?? "")} onClick={saveNotes}>{notesState === "saving" ? "Saving…" : "Save notes"}</button>
+          <p role="status">
+            {!connected ? "Notes need the database." : notesState && notesState !== "saving" ? notesState : patient.notesAt && notes.trim() === patient.notes ? `Saved ${shortDate(patient.notesAt)}` : ""}
+          </p>
+        </div>
       </div>
 
       {all.length > 0 && <HistoryTable sessions={all} onPlay={open} />}

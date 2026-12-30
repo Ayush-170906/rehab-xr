@@ -11,9 +11,11 @@ export async function getJson(path) {
   return response.json();
 }
 
-export async function postJson(path, payload) {
+export const postJson = (path, payload) => sendJson("POST", path, payload);
+
+export async function sendJson(method, path, payload) {
   const response = await fetch(path, {
-    method: "POST",
+    method,
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });

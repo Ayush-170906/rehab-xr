@@ -189,6 +189,7 @@ export default function App() {
             patient={openPatient}
             connected={people.connected}
             onBack={() => setOpenId(null)}
+            onPatientChanged={(changed) => setPeople((now) => ({ ...now, patients: now.patients.map((person) => (person.patientId === changed.patientId ? changed : person)) }))}
             // The patient screen holds the chosen patient's plan; another patient's must not land there.
             onPlanSaved={openId === patientId ? setPlan : undefined}
           />

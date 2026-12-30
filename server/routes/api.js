@@ -56,6 +56,23 @@ router.get("/patients", databaseRequired, async (_req, res, next) => {
   }
 });
 
+// The therapist's notes for one patient. Empty text clears them.
+router.put("/patients/:id/notes", databaseRequired, async (req, res, next) => {
+  try {
+    const { notes } = req.body;
+    if (typeof notes !== "string" || notes.length > 600 || notes.split("\n").length > 10) {
+      return res.status(400).json({ error: "notes must be text of at most 600 characters and 10 lines" });
+    }
+    const text = notes.trim();
+    const change = text ? { $set: { notes: text, notesAt: new Date() } } : { $unset: { notes: 1, notesAt: 1 } };
+    const patient = await Patient.findOneAndUpdate({ patientId: req.params.id }, change, { new: true }).lean();
+    if (!patient) return res.status(404).json({ error: "Patient not found" });
+    res.json({ patient });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // The plan the patient does today: the most recently saved one.
 router.get("/protocol/active", databaseRequired, async (req, res, next) => {
   try {
