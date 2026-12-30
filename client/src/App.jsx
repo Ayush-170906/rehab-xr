@@ -80,7 +80,7 @@ export default function App() {
       setSaveState({ status: "saved", message: "" });
       setSavedCount((count) => count + 1);
       // The patient only sees the suggestion; the therapist decides.
-      setSuggestion(suggestedTarget(await loadSessions(patientId, summary.exercise), plan));
+      setSuggestion(suggestedTarget(await loadSessions(patientId), plan));
     } catch (error) {
       setSaveState({ status: "error", message: `${error.message}. Check that the API and MongoDB are running.` });
     }

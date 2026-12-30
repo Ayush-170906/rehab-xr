@@ -1,7 +1,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { planErrors } from "./exercises.js";
+import { redFlags } from "./redFlags.js";
 import { isLocalDatabase, sampleData } from "./sampleData.js";
+import { suggestedTarget } from "./suggestion.js";
 
 const today = new Date("2027-01-15T10:00:00Z");
 const { patients, protocols, sessions } = sampleData(today);
@@ -26,6 +28,26 @@ test("every sample session is marked, recent, past and within its limit", () => 
     const age = today - session.createdAt;
     assert.ok(age > 0 && age <= 21 * 86400000);
   }
+});
+
+const newestFirst = (patientId) => sessions.filter((s) => s.patientId === patientId).reverse();
+
+test("each session fits the target it had", () => {
+  for (const session of sessions) {
+    assert.deepEqual(planErrors(session), {}, session.patientId);
+    if (session.repsCompleted > 0) assert.ok(session.maxAngle >= session.targetAngle, `${session.patientId} ${session.maxAngle}`);
+  }
+});
+
+test("the story on the day of the reset: only Meena needs attention, only Ramesh is ready for more", () => {
+  const flags = (id) => redFlags(newestFirst(id), today).map((flag) => flag.rule);
+  assert.deepEqual(flags("sample-meena"), ["pain", "range"]);
+  assert.deepEqual(flags("sample-ramesh"), []);
+  assert.deepEqual(flags("sample-arjun"), []);
+  const suggestion = (id) => suggestedTarget(newestFirst(id), protocols.find((p) => p.patientId === id), today);
+  assert.equal(suggestion("sample-ramesh"), 125);
+  assert.equal(suggestion("sample-meena"), null);
+  assert.equal(suggestion("sample-arjun"), null);
 });
 
 test("the reset command only runs on a database on this computer", () => {

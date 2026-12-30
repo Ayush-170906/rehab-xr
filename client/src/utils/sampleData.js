@@ -7,43 +7,58 @@ export const CONDITIONS = {
   "post-surgery": "After surgery",
 };
 
+// One row per session, oldest first: [reach, target, form accuracy, pain before, pain after, reps].
+// Reps are the plan's unless given. Meena's last row is the bad day the therapist should see.
 const PEOPLE = [
   {
     patientId: "sample-ramesh", name: "Ramesh", age: 52, condition: "frozen-shoulder",
     plan: { exercise: "shoulder-flexion", side: "right", targetAngle: 120, maxSafeAngle: 135, targetReps: 8 },
-    reaches: [78, 84, 90, 95, 101, 106, 112, 118],
+    history: [
+      [82, 80, 78, 5, 5], [88, 85, 82, 5, 4], [94, 90, 85, 4, 5], [101, 100, 84, 4, 4],
+      [107, 105, 88, 3, 4], [113, 110, 89, 3, 3], [121, 120, 92, 3, 3], [124, 120, 93, 2, 3],
+    ],
   },
   {
     patientId: "sample-meena", name: "Meena", age: 61, condition: "stroke",
     plan: { exercise: "elbow-flexion", side: "left", targetAngle: 90, maxSafeAngle: 110, targetReps: 6 },
-    reaches: [62, 68, 72, 77, 81, 85, 89, 78],
+    history: [
+      [62, 60, 80, 3, 3], [68, 65, 82, 3, 4], [72, 70, 85, 2, 3], [77, 75, 84, 3, 3],
+      [81, 80, 88, 3, 3], [85, 85, 90, 2, 3], [89, 85, 91, 3, 3], [74, 90, 55, 3, 7, 0],
+    ],
   },
   {
     patientId: "sample-arjun", name: "Arjun", age: 34, condition: "post-surgery",
     plan: { exercise: "shoulder-abduction", side: "right", targetAngle: 80, maxSafeAngle: 90, targetReps: 8 },
-    reaches: [68, 72, 74, 76, 78, 79, 80, 80],
+    history: [
+      [68, 65, 86, 4, 4], [72, 70, 87, 4, 3], [74, 70, 86, 3, 4], [76, 75, 88, 3, 3],
+      [79, 75, 87, 2, 3], [81, 80, 89, 3, 3], [82, 80, 88, 2, 2], [82, 80, 89, 2, 2],
+    ],
   },
 ];
-const DAYS_AGO = [20, 17, 14, 12, 9, 7, 4, 2];
-const ACCURACY = [78, 82, 85, 84, 89, 91, 93, 92];
+const DAYS_AGO = [19, 16, 13, 11, 8, 6, 3, 1];
 const DAY = 86400000;
 
 export function sampleData(today) {
-  const patients = PEOPLE.map(({ plan, reaches, ...patient }) => ({ ...patient, sample: true }));
+  const patients = PEOPLE.map(({ plan, history, ...patient }) => ({ ...patient, sample: true }));
   const protocols = PEOPLE.map(({ patientId, plan }) => ({ patientId, ...plan }));
-  const sessions = PEOPLE.flatMap(({ patientId, plan, reaches }) => reaches.map((maxAngle, i) => ({
-    patientId,
-    ...plan,
-    maxAngle,
-    repsCompleted: plan.targetReps,
-    accuracy: ACCURACY[i],
-    formErrors: ACCURACY[i] < 85 ? 3 : 1,
-    durationSec: 70 - i * 3,
-    overLimitCount: 0,
-    endedEarly: false,
-    sample: true,
-    createdAt: new Date(today.getTime() - DAYS_AGO[i] * DAY),
-  })));
+  const sessions = PEOPLE.flatMap(({ patientId, plan, history }) => history.map(
+    ([maxAngle, targetAngle, accuracy, painBefore, painAfter, reps = plan.targetReps], i) => ({
+      patientId,
+      ...plan,
+      targetAngle,
+      maxAngle,
+      repsCompleted: reps,
+      accuracy,
+      formErrors: accuracy < 85 ? 3 : 1,
+      durationSec: 70 - i * 3,
+      overLimitCount: 0,
+      endedEarly: reps < plan.targetReps,
+      painBefore,
+      painAfter,
+      sample: true,
+      createdAt: new Date(today.getTime() - DAYS_AGO[i] * DAY),
+    }),
+  ));
   return { patients, protocols, sessions };
 }
 
