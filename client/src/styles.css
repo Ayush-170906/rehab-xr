@@ -126,3 +126,18 @@ h2 { margin: 0; font-size: 17px; letter-spacing: -.35px; }
   .tracker-actions { flex-wrap: wrap; }
   .chart-area { height: 240px; }
 }
+
+/* Session summary modal and form errors */
+.modal-backdrop { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: #0f172a99; overflow: auto; }
+.session-modal { width: 100%; max-width: 520px; padding: 28px; border-radius: 18px; background: #fff; box-shadow: 0 20px 50px #0f172a40; }
+.session-modal h2 { font-size: 30px; margin: 0 0 18px; }
+.summary-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin: 0 0 16px; }
+.summary-grid div { padding: 12px 14px; border-radius: 12px; background: #f3f8f7; }
+.summary-grid dt { font-size: 12px; color: #51616a; }
+.summary-grid dd { margin: 4px 0 0; font-size: 36px; font-weight: 750; color: #0f172a; }
+.suggestion-banner { display: grid; gap: 10px; padding: 14px; border-radius: 12px; background: #fff7e6; color: #8a5a00; font-weight: 600; }
+.modal-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.modal-actions button, .suggestion-banner button { min-height: 48px; padding: 0 20px; border-radius: 12px; font-weight: 700; }
+.modal-actions .primary-button { width: auto; margin: 0; }
+.secondary-button { border: 1px solid #cfd9de; background: #fff; color: #19313e; }
+.field-error { margin: 6px 0 0; font-size: 13px; color: #b42318; }

@@ -1,19 +1,103 @@
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Navbar from "./components/Navbar.jsx";
 import PoseTracker from "./components/PoseTracker.jsx";
+import SessionSummary from "./components/SessionSummary.jsx";
 import TherapistDash from "./components/TherapistDash.jsx";
 import XRScene from "./components/XRScene.jsx";
+import { EXERCISE, PATIENT_ID } from "./utils/patient.js";
 
-const initialMetrics = { angle: 75, reps: 0, maxAngle: 75, formMessage: "Raise your arm toward the target" };
+const emptyMetrics = { angle: 0, reps: 0, maxAngle: 0, formMessage: "Raise your arm toward the target" };
+const idleSave = { status: "idle", message: "" };
+const RAISE_STEP = 5;
+const PATIENT_QUERY = `patientId=${PATIENT_ID}&exercise=${EXERCISE}`;
+
+async function postJson(url, payload) {
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ patientId: PATIENT_ID, exercise: EXERCISE, ...payload }),
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(body.error || "Request failed");
+  return body;
+}
 
 export default function App() {
   const [mode, setMode] = useState("patient");
-  const [metrics, setMetrics] = useState(initialMetrics);
+  const [metrics, setMetrics] = useState(emptyMetrics);
   const [protocol, setProtocol] = useState({ targetAngle: 120, targetReps: 8 });
+  const [sessionKey, setSessionKey] = useState(0);
+  const [summary, setSummary] = useState(null);
+  const [saveState, setSaveState] = useState(idleSave);
+  const [suggestion, setSuggestion] = useState(null);
 
-  const handleMetrics = useCallback((nextMetrics) => {
-    setMetrics((current) => ({ ...nextMetrics, maxAngle: Math.max(current.maxAngle, nextMetrics.maxAngle) }));
+  useEffect(() => {
+    let active = true;
+    fetch(`/api/protocol?${PATIENT_QUERY}`)
+      .then((response) => (response.ok ? response.json() : null))
+      .then((body) => {
+        if (active && body?.protocol) {
+          setProtocol({ targetAngle: body.protocol.targetAngle, targetReps: body.protocol.targetReps });
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
   }, []);
+
+  const handleMetrics = useCallback((nextMetrics) => setMetrics(nextMetrics), []);
+  const handleComplete = useCallback((result) => {
+    setSummary(result);
+    setSaveState(idleSave);
+    setSuggestion(null);
+  }, []);
+
+  // +5° is only a suggestion after two sessions at 90% or better; a person accepts it.
+  async function loadSuggestion() {
+    const response = await fetch(`/api/sessions?${PATIENT_QUERY}`);
+    if (!response.ok) return null;
+    const { sessions = [] } = await response.json();
+    const lastTwo = sessions.slice(0, 2);
+    const ready = lastTwo.length === 2 && lastTwo.every((session) => session.accuracy >= 90);
+    const targetAngle = Math.min(180, protocol.targetAngle + RAISE_STEP);
+    return ready && targetAngle > protocol.targetAngle ? { targetAngle } : null;
+  }
+
+  async function saveSession() {
+    setSaveState({ status: "saving", message: "" });
+    try {
+      await postJson("/api/sessions", {
+        maxAngle: summary.maxAngle,
+        repsCompleted: summary.reps,
+        accuracy: summary.accuracy,
+        formErrors: summary.formErrors,
+        durationSec: summary.durationSec,
+      });
+      setSaveState({ status: "saved", message: "Session saved. The therapist chart is updated." });
+      setSuggestion(await loadSuggestion().catch(() => null));
+    } catch (error) {
+      setSaveState({ status: "error", message: `${error.message}. Check that the API and MongoDB are running.` });
+    }
+  }
+
+  async function applySuggestion() {
+    const next = { targetAngle: suggestion.targetAngle, targetReps: protocol.targetReps };
+    try {
+      await postJson("/api/protocol", next);
+      setProtocol(next);
+      setSuggestion(null);
+      setSaveState({ status: "saved", message: `Target raised to ${next.targetAngle}°.` });
+    } catch (error) {
+      setSaveState({ status: "saved", message: `${error.message}. The target was not changed.` });
+    }
+  }
+
+  function startNewSession() {
+    setSummary(null);
+    setSaveState(idleSave);
+    setSuggestion(null);
+    setMetrics(emptyMetrics);
+    setSessionKey((key) => key + 1);
+  }
 
   return (
     <div className="app-shell">
@@ -41,6 +125,8 @@ export default function App() {
                 </div>
                 <PoseTracker
                   onMetrics={handleMetrics}
+                  onComplete={handleComplete}
+                  sessionKey={sessionKey}
                   targetAngle={protocol.targetAngle}
                   targetReps={protocol.targetReps}
                 />
@@ -61,6 +147,17 @@ export default function App() {
                 <p className="cue-text">{metrics.formMessage}</p>
               </div>
             </div>
+            {summary && (
+              <SessionSummary
+                summary={summary}
+                targetReps={protocol.targetReps}
+                saveState={saveState}
+                suggestion={suggestion}
+                onSave={saveSession}
+                onApplySuggestion={applySuggestion}
+                onNewSession={startNewSession}
+              />
+            )}
           </section>
         ) : (
           <TherapistDash onProtocolChange={setProtocol} />

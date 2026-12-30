@@ -71,7 +71,10 @@ router.get("/sessions", databaseRequired, async (req, res, next) => {
       return res.status(400).json({ error: "patientId query parameter is required" });
     }
     const filter = { patientId };
-    if (exercise) filter.exercise = exercise;
+    if (exercise !== undefined) {
+      if (typeof exercise !== "string") return res.status(400).json({ error: "exercise must be a string" });
+      filter.exercise = exercise;
+    }
     const sessions = await Session.find(filter).sort({ createdAt: -1 }).limit(100).lean();
     res.json({ sessions });
   } catch (error) {
@@ -81,7 +84,7 @@ router.get("/sessions", databaseRequired, async (req, res, next) => {
 
 router.post("/sessions", databaseRequired, async (req, res, next) => {
   try {
-    const { patientId, exercise, maxAngle, repsCompleted, accuracy, durationSec } = req.body;
+    const { patientId, exercise, maxAngle, repsCompleted, accuracy, durationSec, formErrors = 0 } = req.body;
     const errors = [
       requiredText(patientId, "patientId"),
       requiredText(exercise, "exercise"),
@@ -89,6 +92,7 @@ router.post("/sessions", databaseRequired, async (req, res, next) => {
       validNumber(repsCompleted, "repsCompleted", 0, 1000, true),
       validNumber(accuracy, "accuracy", 0, 100),
       validNumber(durationSec, "durationSec", 0, 86400),
+      validNumber(formErrors, "formErrors", 0, 10000, true),
     ].filter(Boolean);
     if (errors.length) return res.status(400).json({ error: errors.join("; ") });
 
@@ -99,6 +103,7 @@ router.post("/sessions", databaseRequired, async (req, res, next) => {
       repsCompleted,
       accuracy,
       durationSec,
+      formErrors,
     });
     res.status(201).json({ session });
   } catch (error) {

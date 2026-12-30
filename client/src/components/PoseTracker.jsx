@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { FilesetResolver, HandLandmarker, PoseLandmarker } from "@mediapipe/tasks-vision";
 import { createRepCounter, jointAngle, shoulderFlexion, updateRepCounter } from "../utils/angleMath.js";
 import { cancelVoiceCues, setPositioningAlertActive, speakCue } from "../utils/voiceCues.js";
+import { createSession, recordFrame, summarize } from "../utils/sessionSummary.js";
 
-const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@latest/wasm";
+const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 const HAND_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 const VISIBILITY_THRESHOLD = 0.45;
@@ -18,6 +19,8 @@ const HAND_INFERENCE_INTERVAL_MS = 66;
 const POSE_INFERENCE_INTERVAL_MS = 46;
 const HAND_FRESHNESS_MS = 180;
 const POSE_FRESHNESS_MS = 140;
+const ELBOW_BEND_LIMIT = 160;
+const ANGLE_SMOOTHING_ALPHA = 0.25;
 const UPPER_BODY_CONNECTIONS = [
   [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
   [11, 23], [23, 24], [24, 12],
@@ -236,7 +239,7 @@ function stopMediaStream(stream, video) {
   if (video?.srcObject === stream) video.srcObject = null;
 }
 
-export default function PoseTracker({ onMetrics, targetAngle = 120, targetReps = 8 }) {
+export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, targetAngle = 120, targetReps = 8 }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const streamRef = useRef(null);
@@ -248,7 +251,11 @@ export default function PoseTracker({ onMetrics, targetAngle = 120, targetReps =
   const poseCacheRef = useRef({ landmarks: null, timestamp: 0, guidance: null });
   const handCacheRef = useRef({ landmarks: [], timestamp: 0 });
   const counterRef = useRef(createRepCounter({ targetAngle }));
+  const sessionRef = useRef(createSession());
+  const smoothedAngleRef = useRef(null);
   const onMetricsRef = useRef(onMetrics);
+  const onCompleteRef = useRef(onComplete);
+  const targetRepsRef = useRef(targetReps);
   const positionTrackerRef = useRef(createPositionTracker());
   const positionStatusRef = useRef(null);
   const positionBannerDimTimerRef = useRef(null);
@@ -279,6 +286,13 @@ export default function PoseTracker({ onMetrics, targetAngle = 120, targetReps =
   }, []);
 
   useEffect(() => { onMetricsRef.current = onMetrics; }, [onMetrics]);
+  useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
+  useEffect(() => { targetRepsRef.current = targetReps; }, [targetReps]);
+  useEffect(() => {
+    sessionRef.current = createSession();
+    smoothedAngleRef.current = null;
+    counterRef.current = createRepCounter({ targetAngle });
+  }, [sessionKey]);
   useEffect(() => {
     counterRef.current = createRepCounter({ targetAngle });
   }, [targetAngle]);
@@ -475,6 +489,7 @@ export default function PoseTracker({ onMetrics, targetAngle = 120, targetReps =
 
   useEffect(() => {
     if (cameraStatus === "ready") return;
+    smoothedAngleRef.current = null;
     clearCanvas(canvasRef.current);
     poseCacheRef.current = { landmarks: null, timestamp: 0, guidance: null };
     handCacheRef.current = { landmarks: [], timestamp: 0 };
@@ -573,9 +588,11 @@ export default function PoseTracker({ onMetrics, targetAngle = 120, targetReps =
           lastPoseInference = frameTimestamp;
           const poseResult = landmarker.detectForVideo(video, frameTimestamp);
           const landmarks = poseResult?.landmarks?.[0] ?? null;
+          const world = poseResult?.worldLandmarks?.[0] ?? null;
           const position = stabilizePosition(landmarks, frameTimestamp, positionTracker);
           poseCacheRef.current = {
             landmarks,
+            world,
             timestamp: frameTimestamp,
             guidance: positionTracker.activeKey
               ? POSITION_GUIDANCE[positionTracker.activeKey]
@@ -602,28 +619,40 @@ export default function PoseTracker({ onMetrics, targetAngle = 120, targetReps =
           if (handFresh) drawHands(canvas, video, handCache.landmarks, HandLandmarker.HAND_CONNECTIONS);
         }
 
-        if (shouldInferPose && poseFresh && poseCache.landmarks) {
-          const landmarks = poseCache.landmarks;
-          const left = getPoseMetrics(landmarks, "left");
-          const right = getPoseMetrics(landmarks, "right");
+        if (shouldInferPose && poseFresh && poseCache.world) {
+          const left = getPoseMetrics(poseCache.world, "left");
+          const right = getPoseMetrics(poseCache.world, "right");
           const pose = [left, right].filter(Boolean).sort((a, b) => b.angle - a.angle)[0];
           if (Number.isFinite(pose?.angle)) {
-            const counted = updateRepCounter(counterRef.current, pose.angle);
-            counterRef.current = counted.state;
-            const needsStraightElbowCue = pose.elbowAngle !== null && pose.elbowAngle < 145;
-            const formMessage = counted.repCompleted
-              ? "Rep completed — nice work!"
-              : needsStraightElbowCue
-                ? "Keep your elbow straight as you reach"
-                : "Raise your arm toward the target";
+            const session = sessionRef.current;
+            const smoothed = smoothedAngleRef.current === null
+              ? pose.angle
+              : ANGLE_SMOOTHING_ALPHA * pose.angle + (1 - ANGLE_SMOOTHING_ALPHA) * smoothedAngleRef.current;
+            smoothedAngleRef.current = smoothed;
+            const elbowBent = pose.elbowAngle !== null && pose.elbowAngle < ELBOW_BEND_LIMIT;
+            const bentNow = recordFrame(session, { angle: smoothed, elbowBent, now: Date.now() });
+            let repCompleted = false;
+            if (!session.finished && !bentNow) {
+              const counted = updateRepCounter(counterRef.current, smoothed);
+              counterRef.current = counted.state;
+              repCompleted = counted.repCompleted;
+              if (repCompleted && counted.state.reps >= targetRepsRef.current) {
+                session.finished = true;
+                onCompleteRef.current?.({ ...summarize(session, counted.state.reps, Date.now()), mock: false });
+              }
+            }
+            let formMessage = "Raise your arm toward the target";
+            if (session.finished) formMessage = "Session complete — well done!";
+            else if (bentNow) formMessage = "Keep your elbow straight — rep paused";
+            else if (repCompleted) formMessage = "Rep completed — nice work!";
             onMetricsRef.current?.({
-              angle: pose.angle,
-              reps: counted.state.reps,
-              maxAngle: Math.max(counted.state.maxAngle, pose.angle),
+              angle: smoothed,
+              reps: counterRef.current.reps,
+              maxAngle: session.maxAngle,
               formMessage,
             });
-            if (counted.repCompleted) speakCue("Rep completed");
-            else if (needsStraightElbowCue) speakCue("Keep your elbow straight");
+            if (repCompleted) speakCue("Rep completed");
+            else if (bentNow) speakCue("Keep your elbow straight");
           } else if (positionTracker.activeKey && positionTracker.activeKey !== "not_visible") {
             setTrackerStatus("Pose partly visible · follow the positioning guide");
           }
@@ -664,18 +693,29 @@ export default function PoseTracker({ onMetrics, targetAngle = 120, targetReps =
   useEffect(() => {
     if (!mockMode) return undefined;
     const counter = createRepCounter({ targetAngle });
+    sessionRef.current = createSession();
     const startedAt = Date.now();
     const timer = window.setInterval(() => {
       const elapsed = (Date.now() - startedAt) / 1000;
       const peakAngle = Math.min(180, Math.max(75, targetAngle + 8));
       const angle = 20 + (peakAngle - 20) * ((1 - Math.cos((elapsed % 8) * (Math.PI / 4))) / 2);
+      const session = sessionRef.current;
+      if (session.finished) return;
+      recordFrame(session, { angle, elbowBent: false, now: Date.now() });
       const counted = updateRepCounter(counterRef.current, angle);
       counterRef.current = counted.state;
+      if (counted.repCompleted && counted.state.reps >= targetRepsRef.current) {
+        session.finished = true;
+        onCompleteRef.current?.({ ...summarize(session, counted.state.reps, Date.now()), mock: true });
+      }
+      let formMessage = "Mock movement · follow the ring";
+      if (session.finished) formMessage = "Mock session complete";
+      else if (counted.repCompleted) formMessage = "Rep completed — nice work!";
       onMetricsRef.current?.({
         angle,
         reps: counted.state.reps,
-        maxAngle: Math.max(counted.state.maxAngle, angle),
-        formMessage: counted.repCompleted ? "Rep completed — nice work!" : "Mock movement · follow the ring",
+        maxAngle: session.maxAngle,
+        formMessage,
       });
       if (counted.repCompleted) speakCue("Rep completed");
     }, 140);
