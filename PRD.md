@@ -73,8 +73,8 @@ Status: Done / Part / New.
 | FR-23 | Key numbers | Current reach, average form accuracy, sessions this week | Must | New |
 | FR-24 | Red-flag alerts | Rules in section 8; each alert shows the numbers behind it | Must | New |
 | FR-25 | +5° suggestion | After two sessions at 90% or better; never above the safe limit; a person accepts it | Should | Done, not camera-tested |
-| FR-26 | Progress report | One click opens a one-page report to print or save as PDF | Should | New |
-| FR-27 | 3D replay | Plays a session as a moving skeleton with play, pause and scrub; no video exists | Should | New |
+| FR-26 | Progress report | One click opens a one-page report to print or save as PDF | Should | Built |
+| FR-27 | 3D replay | Plays a session as a moving skeleton with play, pause and scrub; no video exists | Should | Built |
 
 ### Whole product
 | ID | Requirement | Accepted when | Priority | Status |
@@ -117,7 +117,7 @@ How the alerts work (Phase 5, owner's decisions of 2026-12-30):
 
 ## 9. Privacy
 - No video or images are stored or sent.
-- The 3D replay stores joint positions only, for 8 upper-body points, and only when "Save movement replay" is on.
+- The 3D replay stores joint positions only, for 8 upper-body points (with the angle and form mark shown at that moment), and only when "Save movement replay" is on. A saved replay stays until its patient is reset; there is no button yet to delete one.
 - Everything stays in the database on the laptop.
 - Demo and sample people only. Real patients need login, consent, deletion and a legal review first. Don't claim "DPDP compliant".
 

@@ -113,7 +113,7 @@ No pain                      Worst pain
 **Changes made while building:** the live angle is in the bottom-left corner beside the rep count, not next to the joint (a moving number is hard to read from 2 m); Stop is bottom-right and camera status top-left, so the top of the picture stays clear; the instruction sits directly under the picture, not on it; reps are spoken as "Rep 4"; "Almost there" and "Good" are shown but not spoken.
 
 ### 5.3 Patient: finish
-Pain question first, then the result in one sentence: "You completed 8 of 8 reps and reached 124°." Below it: best reach drawn on the arc, form accuracy, time, and what to improve. A checkbox, "Save movement replay (joint positions, no video)", is off by default. Primary button: "Save session". Then "Session saved".
+Pain question first, then the result in one sentence: "You completed 8 of 8 reps and reached 124°." Below it: best reach drawn on the arc, form accuracy, time, and what to improve. A checkbox, "Save movement replay (joint positions, no video)", is off by default and hidden when nothing was recorded. Primary button: "Save session". Then "Session saved".
 
 Stopping early uses the same screen with "You completed 5 of 8 reps". No blame.
 
@@ -151,10 +151,10 @@ Date      Exercise       Reach  Reps  Form  Pain   Replay
 - The chart uses real dates and a 0–180° axis.
 
 ### 5.6 Report (one A4 page)
-Name, condition, period; the plan; chart; table of the last 10 sessions; alerts; space for the therapist's notes. Footer: "Prototype measurements from a webcam. Not a clinical assessment." Sample patients are marked "Sample data".
+Name, condition, period; the plan; chart; table of the last 10 sessions; alerts; space for the therapist's notes. Footer: "Prototype measurements from a webcam. Not a clinical assessment." Sample patients are marked "Sample data". It always uses the saved plan, never values typed but not saved.
 
 ### 5.7 Replay
-Skeleton on a plain background with play, pause, scrub and speed (0.5×, 1×). The angle and any form errors appear on the timeline. Label: "Joint positions only. No video was recorded."
+Skeleton on a plain background with play, pause, scrub and speed (0.5×, 1×). The angle and any form errors appear on the timeline. A slider turns the view. Form errors are triangles, passed limits squares. Label: "Joint positions only. No video was recorded.", or "Sample movement, not a recording." for sample sessions.
 
 ## 6. Empty and error states
 | Situation | Text | Action |

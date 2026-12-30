@@ -108,7 +108,7 @@ New fields are marked **new**. Old records must keep loading, so new fields are 
 | **endedEarly**, **sample** | Boolean |
 | **skipped** | True only for "Not today"; then only patient, exercise and `painBefore` are stored |
 
-**Replay (new, separate collection):** `sessionId` (unique), `hz: 10`, `joints: [11,12,13,14,15,16,23,24]`, `frames: number[][]` (24 numbers each, rounded to 3 decimals), at most 1,800 frames (3 minutes, about 320 KB).
+**Replay (separate collection):** `sessionId` (unique), `frames: number[][]`, 10 a second, at most 1,800 (3 minutes, about 320 KB). One frame is 26 numbers: x, y, z in metres of joints 11–16, 23 and 24 (3 decimals), the angle the screen showed, and a mark (0 fine, 1 form error, 2 above the safe limit). An empty frame means "not tracked", so playback keeps the real time. The angle is stored because one worked out again from 3D points would not match the saved reach. Rules: `client/src/utils/replay.js`.
 
 ## 6. API
 | Method | Path | Purpose |
@@ -118,8 +118,8 @@ New fields are marked **new**. Old records must keep loading, so new fields are 
 | GET, POST | `/api/protocol` | Extended with `side`, `maxSafeAngle`, `active` |
 | GET | `/api/protocol/active?patientId=` | **New.** What the patient does today |
 | GET, POST | `/api/sessions` | Extended fields |
-| POST | `/api/sessions/:id/replay` | **New.** Body limit 1 MB on this route only; the rest stays at 32 KB |
-| GET | `/api/sessions/:id/replay` | **New.** 404 when none was saved |
+| POST | `/api/sessions/:id/replay` | Body limit 1 MB on this route only; the rest stays at 32 KB. Too large answers 413. Sending it twice keeps the first |
+| GET | `/api/sessions/:id/replay` | 404 when none was saved. `GET /api/sessions` adds `hasReplay` to each session |
 
 Every field is checked for type and range on the server. The server also rejects `targetAngle > maxSafeAngle`. A failed replay upload never loses the session: save the session first.
 
@@ -137,7 +137,7 @@ Every field is checked for type and range on the server. The server also rejects
 
 ## 8. Report and replay
 - **Report:** a normal page with print styles, opened with `window.print()`; the browser saves it as PDF. No PDF package.
-- **Replay:** the existing Three.js setup draws 8 joints from the stored frames. It is labelled "Joint positions only. No video was recorded."
+- **Replay:** the existing Three.js setup draws 8 joints from the stored frames. It is labelled "Joint positions only. No video was recorded." Sample sessions play a made-up movement built from their own numbers, labelled "Sample movement, not a recording."
 
 ## 9. Offline (Phase 8, copy the files earlier if possible)
 | Needs internet today | Change |

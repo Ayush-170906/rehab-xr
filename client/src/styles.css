@@ -190,6 +190,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .report h2, .report .history caption { margin: var(--s1) 0 0; font-size: 16px; line-height: 24px; font-weight: 600; }
 .report-meta { text-align: right; }
 .report-flags { margin: 0; padding-left: var(--s4); border-left: 4px solid var(--fix); list-style: none; font-weight: 500; }
+/* On a narrow screen the chart shrinks; on paper it always fits. */
+.report .recharts-wrapper, .report .recharts-surface { max-width: 100%; }
 .report .chart-key { margin-top: 0; }
 .report .history-panel { margin: 0; padding: 0; overflow: visible; }
 .report .history th, .report .history td { padding: 2px var(--s2) 2px 0; }

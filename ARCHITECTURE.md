@@ -21,7 +21,10 @@ client/src/
     ArcOverlay.jsx          arc, target ring, safe limit and ghost arm over the video
     PatientList.jsx         the therapist's list, sorted by who needs attention
     TherapistDash.jsx       one patient: alerts, key numbers, chart, plan form, history
-    HistoryTable.jsx        every session of one patient
+    HistoryTable.jsx        every session of one patient, with "Play"
+    ReachChart.jsx          best reach, target and limit; used by the page and the report
+    Report.jsx              one A4 page to print or save as PDF
+    ReplayView.jsx          plays one session as a moving skeleton
     PainScale.jsx           pain 0 to 10
     TodayScreen.jsx         what to do today, before the camera starts
     FinishScreen.jsx        result, advice, save or don't save
@@ -34,6 +37,9 @@ client/src/
     redFlags.js             who needs attention, and why
     patientRows.js          order and wording of the patient list
     progress.js             the key numbers on a patient's page
+    report.js               what the report and the chart show
+    replay.js               records, checks and reads movement replays (the server imports it too)
+    sampleReplay.js         a made-up movement for sample sessions
     suggestion.js           when to suggest a higher target
     overlayMath.js          where the arc is on the body and on screen
     ghost.js, personalBest.js, mockFrame.js (the pretend patient)
@@ -54,7 +60,7 @@ server/
   server.js                 Express app, Mongo connection, error handler
   routes/api.js             endpoints and validation
   seed.js                   `npm run seed`: reset the sample patients
-  models/Patient.js, Protocol.js, Session.js
+  models/Patient.js, Protocol.js, Replay.js, Session.js
 ```
 
 ## Component contracts
@@ -66,7 +72,10 @@ server/
 | `PatientList` | `people` ({patients, connected}), `onOpen(patientId)` |
 | `TherapistDash` | `patient`, `connected`, `onBack`, `onPlanSaved(plan)` |
 | `TodayScreen` | `patient`, `plan`, `best`, `onStart(mock, painBefore)`, `onSkip(pain)` (a promise) |
-| `FinishScreen` | `summary`, `painBefore`, `saveState`, `suggestion`, `onSave(painAfter)`, `onDone`, `onRestart` |
+| `FinishScreen` | `summary` (with `frames`), `painBefore`, `saveState` (`replay`: saving, saved, failed or undefined), `suggestion`, `onSave(painAfter, keepReplay)`, `onRetryReplay`, `onDone`, `onRestart` |
+| `HistoryTable` | `sessions`, `caption`, `onPlay(session, buttonId)` (without it, no replay column) |
+| `Report` | `patient`, `connected`, `sessions`, `plan` (saved, or null), `exercise`, `side`, `onBack` |
+| `ReplayView` | `session`, `name`, `onBack` |
 | `PainScale` | `legend`, `value`, `onChange(score)`, `disabled` |
 
 ## DB schemas
@@ -99,6 +108,8 @@ Records saved before Phase 2 lack the optional fields and still load.
 
 **Patient:** `patientId` (unique), `name`, `age`, `condition`, `sample`. Sessions may carry `sample: true`, set only by the reset command.
 
+**Replay:** `sessionId` (unique), `frames` (see TRD section 5). The reset command deletes the replays of the sample patients' sessions.
+
 ## API
 | Method | Path | Body / query | Returns |
 |---|---|---|---|
@@ -107,10 +118,12 @@ Records saved before Phase 2 lack the optional fields and still load.
 | GET | `/api/protocol/active` | `?patientId` | the most recently saved plan, with defaults filled in |
 | GET | `/api/protocol` | `?patientId&exercise` | `{ protocol }` (null if none) |
 | POST | `/api/protocol` | `patientId, exercise, targetAngle, targetReps[, side, maxSafeAngle]` | `{ protocol }` (upsert); 400 if the target is above the limit |
-| GET | `/api/sessions` | `?patientId[&exercise]` | `{ sessions }`, newest first, max 100 |
+| GET | `/api/sessions` | `?patientId[&exercise]` | `{ sessions }`, newest first, max 100, each with `hasReplay` |
 | POST | `/api/sessions` | `patientId, exercise, maxAngle, repsCompleted, accuracy, durationSec[, formErrors]` | 201 `{ session }` |
+| GET | `/api/sessions/:id/replay` | | `{ replay }`, or 404 |
+| POST | `/api/sessions/:id/replay` | `frames` (max 1 MB) | 201 `{ saved: true }`; 404 without the session; a second one is ignored |
 
-Data routes return 503 without a database, 400 on bad input. There is no authentication.
+Data routes return 503 without a database, 400 on bad input, 413 when the body is too large. There is no authentication.
 
 ## Runtime downloads
 MediaPipe WASM from `cdn.jsdelivr.net`, models from `storage.googleapis.com`. Camera mode needs internet (or a browser cache); mock mode doesn't use them.

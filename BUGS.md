@@ -6,13 +6,14 @@
 | ID | Sev | Bug | Where | Evidence | Fix |
 |---|---|---|---|---|---|
 | B-011 | High | Camera mode is laggy or gives wrong readings | `PoseTracker.jsx` | Reported by the owner: lag, wrong angle, missed reps, while facing the camera | Phase 1 fixes built, awaiting a camera check |
-| B-010 | High before real data | No authentication; CORS allows any origin | `server/` | Code reading | Before real patients |
+| B-010 | High before real data | No authentication; CORS allows any origin, so any website open in the browser can read sessions and, since Phase 6, saved movement | `server/` | Code reading | CORS and address in R-56 (Phase 8); login before real patients |
 
 ## Fixed
 | ID | Fix | Commit |
 |---|---|---|
 | B-016 | Elbow reading flicker counted as bad form (19 errors in one real session); bad form must now last 300 ms | Phase 4 |
 | B-017 | Default elbow safe limit (135°) warned on a natural full bend; now target + 30° | Phase 4 |
+| B-020 | A request over the size limit answered 500 "Internal server error"; now 413 | Phase 6 |
 | B-018 | The +5° rule counted sessions done at an older, easier target, and could suggest more on a bad day | Phase 5 |
 | B-019 | A session stopped with 0 reps couldn't be saved, so a bad day left no trace | Phase 5 |
 | B-012 | Patient summary has no button that changes the plan; suggestion stays under the limit | Phase 2 |

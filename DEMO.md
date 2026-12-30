@@ -23,8 +23,8 @@
 | 0:30 | Therapist list | "Dr. Priya opens her day. Meena needs attention, and here is why." |
 | 1:00 | Ramesh's plan | "Target 120°, never past 135°. Saved." |
 | 1:20 | **A judge does 3 reps** | "The target is drawn around your own shoulder. Bend your elbow and see what happens." |
-| 2:40 | Finish, save | "Pain, reach and form. No video was stored." |
-| 3:00 | Dashboard and replay | "Dr. Priya sees it now, and can replay the movement." |
+| 2:40 | Finish; **ask before ticking "Save movement replay"**; save | "Pain, reach and form. No video was stored." |
+| 3:00 | Dashboard, Play, "Open report" | "Dr. Priya sees it now, and can replay the movement. These are joint positions; no video exists." |
 | 3:40 | Accuracy table | "This is our measured error, on this laptop." |
 | 4:10 | Business | "Clinics subscribe; patients use the laptop they already have." |
 | 4:40 | Next step | "A pilot with one clinic, comparing against a goniometer." |
@@ -47,7 +47,7 @@ Reset on the **morning of the demo**. The sample dates count back from the reset
 ```powershell
 npm --prefix server run seed
 ```
-Puts Ramesh, Meena and Arjun back to their starting history. Then reload the page. It touches only those three.
+Puts Ramesh, Meena and Arjun back to their starting history. Then reload the page. It touches only those three, and also deletes the movement the last judge saved. If no judge agrees to a recording, play one of Meena's sample sessions and say it is a sample.
 
 ## Stage kit
 - Laptop and charger, external webcam, tape for the standing spot, plain background

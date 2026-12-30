@@ -95,11 +95,11 @@ Status: `[ ]` todo, `[~]` partly done, `[x]` done. FR numbers refer to [PRD.md](
 ## Phase 6 — Report and replay (12 – 13 Jan)
 | | ID | Task | FR | Done when |
 |---|---|---|---|---|
-| [ ] | R-51 | One-page report with print styles | 26 | Saves as a clean A4 PDF |
-| [ ] | R-52 | Record joint positions at 10 per second, with the checkbox | 27 | Nothing is stored when it is off |
-| [ ] | R-53 | Replay API and player | 27 | A saved session plays back |
+| [x] | R-51 | One-page report with print styles | 26 | Saves as a clean A4 PDF |
+| [x] | R-52 | Record joint positions at 10 per second, with the checkbox | 27 | Nothing is stored when it is off |
+| [x] | R-53 | Replay API and player | 27 | A saved session plays back |
 
-**Gate:** both work from the history table.
+**Gate:** both work from the patient's page (Play in the history table, "Open report" at the top). Passed with a fake camera; one real recording is still to do (TEST-PLAN row 14).
 
 ## Phase 7 — Hand grip or catch-up (14 Jan)
 | | ID | Task | FR | Done when |
@@ -114,7 +114,7 @@ Status: `[ ]` todo, `[~]` partly done, `[x]` done. FR numbers refer to [PRD.md](
 | | ID | Task | FR | Done when |
 |---|---|---|---|---|
 | [ ] | R-20 | Serve tracking files and font locally | 30 | Full session with Wi-Fi off |
-| [ ] | R-56 | One start command; API on `127.0.0.1` only | 30 | Works after a restart |
+| [ ] | R-56 | One start command; API on `127.0.0.1` only and closed to other websites (B-010) | 30 | Works after a restart |
 | [ ] | R-57 | Run all of TEST-PLAN.md | — | Results filled in |
 | [ ] | R-22 | Record the backup video | — | On the laptop and a USB stick |
 | [ ] | R-23 | Slides; every figure has a checked source | — | 5 timed rehearsals |

@@ -181,7 +181,7 @@ export default function ReplayView({ session, name, onBack }) {
           </div>
         )}
         {frames && <Player frames={frames} session={session} />}
-        {frames?.length === MAX_FRAMES && session.durationSec * HZ > MAX_FRAMES && <p className="muted">First 3 minutes of the session.</p>}
+        {frames && session.durationSec * HZ > MAX_FRAMES && <p className="muted">Only the first 3 minutes of the session were recorded.</p>}
       </div>
     </section>
   );

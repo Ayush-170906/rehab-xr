@@ -91,3 +91,13 @@ Add an entry when picking a library or pattern: what, why, what was rejected.
 | D-234 | Alerts look at every record of the latest day | Plan | A later, easier exercise must not hide a bad one |
 | D-235 | The "No session" reminder ignores skipped days | Proposed while building | A skip is not a session |
 | D-236 | List order: red flags, couldn't load, reminders, on track | Proposed while building | A failed load must never read as "On track" |
+
+## Phase 6, 2026-12-30
+| ID | Decision | By | Why |
+|---|---|---|---|
+| D-237 | Sample sessions play a made-up movement, labelled "Sample movement, not a recording" | Owner | The replay can be shown before anyone has exercised |
+| D-238 | The report is written for the therapist | Owner | Compact numbers and space for notes |
+| D-239 | A replay also stores the angle and the form mark | Plan | An angle from 3D points would not match the saved reach |
+| D-240 | Positions wait in memory until the patient ticks the box | Plan | The choice comes after the exercise; nothing is sent without it |
+| D-241 | Lost tracking stays in the replay as empty time | Plan | Otherwise the movement would look faster than it was |
+| D-242 | The skeleton has no head or hands | Plan | They are not recorded, so they are not drawn |
