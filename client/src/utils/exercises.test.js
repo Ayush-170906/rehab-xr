@@ -46,3 +46,9 @@ test("values outside the exercise are refused", () => {
   assert.ok(planErrors({ ...plan, maxSafeAngle: null }).maxSafeAngle);
   assert.ok(planErrors({ ...plan, targetReps: 2.5 }).targetReps);
 });
+
+test("an elbow bend gets more room before the safe limit than a raise", () => {
+  assert.equal(completePlan({ exercise: "elbow-flexion" }).maxSafeAngle, 150);
+  assert.equal(completePlan({ exercise: "elbow-flexion", targetAngle: 90 }).maxSafeAngle, 120);
+  assert.equal(completePlan({ exercise: "shoulder-abduction" }).maxSafeAngle, 105);
+});

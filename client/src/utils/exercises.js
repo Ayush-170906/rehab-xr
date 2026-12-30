@@ -3,7 +3,6 @@
 
 const ELBOW_STRAIGHT = 160; // degrees; less than this counts as a bent elbow
 const UPPER_ARM_STILL = 30; // degrees from the body allowed during an elbow bend
-const SAFE_MARGIN = 15; // default safe limit above the target
 
 const straightElbowRaise = ({ angle, elbowAngle }) => (
   angle === null ? null : { value: angle, formOk: elbowAngle === null || elbowAngle >= ELBOW_STRAIGHT }
@@ -11,6 +10,7 @@ const straightElbowRaise = ({ angle, elbowAngle }) => (
 
 const shoulder = {
   min: 30,
+  safeMargin: 15, // default safe limit above the target
   max: 180,
   rest: 35,
   formCue: "Keep your elbow straight",
@@ -35,6 +35,7 @@ export const EXERCISES = {
     stand: "side",
     min: 30,
     max: 150,
+    safeMargin: 30, // a natural full bend is about 145 degrees
     defaultTarget: 120,
     rest: 30,
     formCue: "Keep your upper arm still",
@@ -67,7 +68,7 @@ export function completePlan(plan) {
     side: plan.side ?? "right",
     targetAngle,
     targetReps: plan.targetReps ?? 8,
-    maxSafeAngle: plan.maxSafeAngle ?? Math.min(exercise.max, targetAngle + SAFE_MARGIN),
+    maxSafeAngle: plan.maxSafeAngle ?? Math.min(exercise.max, targetAngle + exercise.safeMargin),
   };
 }
 

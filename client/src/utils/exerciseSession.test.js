@@ -208,3 +208,35 @@ test("the count is spoken as a number", () => {
   const { steps } = move(session, { peak: 125, reps: 2, frame: straight });
   assert.deepEqual(steps.map((step) => step.cue).filter(Boolean), ["Rep 1", "Rep 2"]);
 });
+
+// A frame function whose elbow (or tilt) misbehaves between two readings.
+function glitch(from, to, bad) {
+  let i = 0;
+  return (value) => {
+    const inside = i >= from && i < to;
+    i += 1;
+    return { angle: value, elbowAngle: 178, tilt: 0, ...(inside ? bad : {}) };
+  };
+}
+
+test("a 200 ms flicker of the elbow is ignored", () => {
+  const session = createExerciseSession(plan);
+  const { steps } = move(session, { peak: 125, frame: glitch(40, 46, { elbowAngle: 150 }) });
+  assert.ok(!steps.some((step) => step.tone === "fix"));
+  assert.equal(session.stats.formErrors, 0);
+  assert.equal(steps.at(-1).reps, 1);
+});
+
+test("a 200 ms lean is ignored", () => {
+  const session = createExerciseSession(plan);
+  move(session, { peak: 125, frame: glitch(40, 46, { tilt: 30 }) });
+  assert.equal(session.stats.formErrors, 0);
+});
+
+test("an elbow that stays bent is flagged after about 300 ms", () => {
+  const session = createExerciseSession(plan);
+  const { steps } = move(session, { peak: 125, frame: glitch(40, 120, { elbowAngle: 130 }) });
+  const first = steps.findIndex((step) => step.tone === "fix");
+  assert.ok(first >= 49 && first <= 58, `first warning at reading ${first}`);
+  assert.equal(session.stats.formErrors, 1);
+});

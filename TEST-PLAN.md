@@ -7,6 +7,14 @@ Write real numbers here, including bad ones. An empty cell means "not tested", n
 ## 0. Combined camera check (Phases 1 to 3, about 30 minutes)
 Healthy person only, safe limit well inside their comfortable range. Laptop plugged in, Chrome or Edge, http://127.0.0.1:4173/?debug=1. Change exercise in the Therapist Dashboard and press "Save plan".
 
+**Owner's try, 2026-12-30** (not a substitute for the rows below, which need numbers):
+
+| Exercise | Reps | Best | Form accuracy | Form errors | Over limit |
+|---|---|---|---|---|---|
+| Raise arm forward | 8/8 | 132° | 94% | 19 | 0 |
+| Raise arm forward | 8/8 | 134° | 97% | 7 | 0 |
+| Bend elbow | 8/8 | 144° | 100% | 0 | 7 |
+
 | # | Do | Pass | Result |
 |---|---|---|---|
 | 1 | 30 s of slow raises side-on, press "Copy row" | 25 or more poses per second | |

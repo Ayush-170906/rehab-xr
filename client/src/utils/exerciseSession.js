@@ -6,6 +6,7 @@ import { createSession, recordFrame, summarize } from "./sessionSummary.js";
 
 const LEAN_LIMIT = 15; // degrees away from the person's own upright
 const BASELINE_READINGS = 10;
+const FAULT_MS = 300; // bad form shorter than this is tracking flicker
 const NEAR = 15; // degrees short of the target that count as "almost there"
 
 // The safety warning wins over every other message.
@@ -22,6 +23,7 @@ export function createExerciseSession(plan) {
     stats: createSession(),
     filters: { angle: createOneEuro(), elbow: createOneEuro(), tilt: createOneEuro() },
     upright: { total: 0, readings: 0 },
+    since: { form: null, lean: null },
     summary: null,
   };
 }
@@ -37,6 +39,13 @@ function isLeaning({ upright }, tilt, atRest) {
     return false;
   }
   return Math.abs(tilt - upright.total / upright.readings) > LEAN_LIMIT;
+}
+
+// True once a fault has lasted long enough to be real.
+function held(session, fault, present, nowMs) {
+  if (!present) session.since[fault] = null;
+  else session.since[fault] ??= nowMs;
+  return present && nowMs - session.since[fault] >= FAULT_MS;
 }
 
 export function finishExerciseSession(session, nowMs, { early = false } = {}) {
@@ -72,8 +81,10 @@ export function stepExerciseSession(session, { angle, elbowAngle, tilt = null },
   }
 
   const smoothTilt = smooth(session.filters.tilt, tilt);
-  const leaning = exercise.checksLean && isLeaning(session, smoothTilt, value <= exercise.rest);
-  const badForm = recordFrame(session.stats, { angle: value, badForm: !reading.formOk || leaning, now: nowMs });
+  const tilted = exercise.checksLean && isLeaning(session, smoothTilt, value <= exercise.rest);
+  const badJoint = held(session, "form", !reading.formOk, nowMs);
+  const leaning = held(session, "lean", tilted, nowMs);
+  const badForm = recordFrame(session.stats, { angle: value, badForm: badJoint || leaning, now: nowMs });
   const counted = updateRepCounter(session.counter, value, { formOk: !badForm });
   session.counter = counted.state;
   if (counted.overStarted) session.stats.overLimitCount += 1;
@@ -92,11 +103,11 @@ export function stepExerciseSession(session, { angle, elbowAngle, tilt = null },
     tone = "done";
     cue = `Rep ${session.counter.reps}`;
   } else if (badForm) {
-    const fix = reading.formOk ? "Stand tall" : exercise.formCue;
+    const fix = badJoint ? exercise.formCue : "Stand tall";
     message = `${fix} — rep paused`;
     tone = "fix";
     cue = fix;
-    fixAt = reading.formOk ? "shoulder" : exercise.fixAt;
+    fixAt = badJoint ? exercise.fixAt : "shoulder";
   } else if (repCompleted) {
     message = "Rep completed — nice work!";
     cue = `Rep ${session.counter.reps}`;
