@@ -63,10 +63,27 @@ export default function App() {
     setSuggestion(null);
   }, []);
 
-  async function saveSession(painAfter) {
+  // The session is saved first, so a failed replay never loses it.
+  async function saveReplay(sessionId) {
+    try {
+      await postJson(`/api/sessions/${sessionId}/replay`, { frames: summary.frames });
+      return "saved";
+    } catch {
+      return "failed";
+    }
+  }
+
+  async function retryReplay() {
+    const { sessionId } = saveState;
+    setSaveState({ ...saveState, replay: "saving" });
+    const replay = await saveReplay(sessionId);
+    setSaveState((state) => (state.sessionId === sessionId ? { ...state, replay } : state)); // unless they left
+  }
+
+  async function saveSession(painAfter, keepReplay) {
     setSaveState({ status: "saving", message: "" });
     try {
-      await postJson("/api/sessions", {
+      const { session } = await postJson("/api/sessions", {
         patientId,
         exercise: summary.exercise,
         maxAngle: summary.maxAngle,
@@ -83,7 +100,8 @@ export default function App() {
         painBefore,
         painAfter,
       });
-      setSaveState({ status: "saved", message: "" });
+      const replay = keepReplay ? await saveReplay(session._id) : undefined;
+      setSaveState({ status: "saved", message: "", sessionId: session._id, replay });
       setSavedCount((count) => count + 1);
       // The patient only sees the suggestion; the therapist decides.
       setSuggestion(suggestedTarget(await loadSessions(patientId), plan));
@@ -144,6 +162,7 @@ export default function App() {
             saveState={saveState}
             suggestion={suggestion}
             onSave={saveSession}
+            onRetryReplay={retryReplay}
             onDone={leaveExercise}
             onRestart={() => startExercise(summary.mock, painBefore)}
           />

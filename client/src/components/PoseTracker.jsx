@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { cancelVoiceCues, isVoiceMuted, setPositioningAlertActive, setVoiceMuted, speakCue } from "../utils/voiceCues.js";
 import { cameraProblem } from "../utils/cameraProblem.js";
 import { createExerciseSession, finishExerciseSession, stepExerciseSession } from "../utils/exerciseSession.js";
+import { createRecorder, record } from "../utils/replay.js";
 import { EXERCISES, exerciseReading } from "../utils/exercises.js";
 import { mockFrame } from "../utils/mockFrame.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
@@ -91,6 +92,8 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
   engineRef.current ??= createExerciseSession(plan);
+  const recorderRef = useRef(null); // joint positions, in memory until the patient decides
+  recorderRef.current ??= createRecorder();
   const planRef = useRef(plan);
   const bestRef = useRef(best);
   bestRef.current = best;
@@ -137,7 +140,11 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     const summary = finishExerciseSession(engine, performance.now(), { early: true });
     showOverWarning("");
     cancelVoiceCues();
-    onCompleteRef.current?.({ ...summary, mock: mockRef.current });
+    complete(summary);
+  }
+
+  function complete(summary) {
+    onCompleteRef.current?.({ ...summary, mock: mockRef.current, frames: recorderRef.current.frames });
   }
 
   function showOverWarning(message) {
@@ -153,7 +160,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
       formMessage: step.message,
       tone: step.tone,
     }, now);
-    if (step.finishedNow) onCompleteRef.current?.({ ...engineRef.current.summary, mock: mockRef.current });
+    if (step.finishedNow) complete(engineRef.current.summary);
     if (step.cue) speakCue(step.cue, { priority: step.tone === "over" ? "safety" : "coaching" });
   }
 
@@ -192,6 +199,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     if (!step) return;
     statsRef.current.raw = exerciseReading(exercise, pose)?.value;
     statsRef.current.smoothed = step.value;
+    record(recorderRef.current, frame.world, step, now); // mock mode has no 3D points
     publishStep(step, now);
     const arc = armArc(frame, planRef.current);
     const joint = step.fixAt && frame.landmarks[ARMS[side][step.fixAt]];
@@ -240,6 +248,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
   useEffect(() => {
     planRef.current = plan;
     engineRef.current = createExerciseSession(plan);
+    recorderRef.current = createRecorder();
     arcRef.current = null;
     smootherRef.current = createArcSmoother();
     publisherRef.current = createPublisher(setView);
