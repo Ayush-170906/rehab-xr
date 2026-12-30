@@ -20,14 +20,15 @@ export default function MoveFigure({ plan, value, best = null }) {
 
   const head = at(0);
   const target = onArc(plan.targetAngle);
-  const points = [...BONES.flat().map(at), head, ...[0, 45, 90, 135, plan.maxSafeAngle].map((d) => onArc(Math.min(d, plan.maxSafeAngle), 1.2))];
+  // A fixed distance beyond the ring, so a short forearm doesn't leave the number on it.
+  const label = mirror(pointOnArc({ ...arc, length: arc.length + 46 }, plan.targetAngle));
+  const points = [label, ...BONES.flat().map(at), head, ...[0, 45, 90, 135, plan.maxSafeAngle].map((d) => onArc(Math.min(d, plan.maxSafeAngle), 1.2))];
   const xs = points.map((point) => point.x);
   const ys = points.map((point) => point.y);
   const left = Math.min(...xs) - PAD;
   const top = Math.min(...ys) - PAD;
   const viewBox = `${left} ${top} ${Math.max(...xs) + PAD - left} ${Math.max(...ys) + PAD - top}`;
   const line = (from, to, className) => <line x1={from.x} y1={from.y} x2={to.x} y2={to.y} className={className} />;
-  const label = onArc(plan.targetAngle, 1.3);
 
   return (
     <svg
@@ -43,7 +44,7 @@ export default function MoveFigure({ plan, value, best = null }) {
       <circle cx={target.x} cy={target.y} r={14} className="figure-target" />
       {line(onArc(plan.maxSafeAngle, 0.88), onArc(plan.maxSafeAngle, 1.12), "figure-limit")}
       {best !== null && line(onArc(best, 0.93), onArc(best, 1.07), "figure-best")}
-      <text x={label.x} y={label.y} className="figure-label" textAnchor="middle">{plan.targetAngle}°</text>
+      <text x={label.x} y={label.y} className="figure-label" textAnchor="middle" dominantBaseline="middle">{plan.targetAngle}°</text>
     </svg>
   );
 }

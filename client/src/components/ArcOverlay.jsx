@@ -82,7 +82,9 @@ function Arc({ arcRef, labels }) {
     group.current.visible = opacity > 0;
     if (targetLabel) targetLabel.style.opacity = opacity;
     if (limitLabel) limitLabel.style.opacity = opacity;
-    if (bestLabel) bestLabel.style.opacity = data?.best == null ? 0 : opacity;
+    // Next to the target the number would crowd the ring; the notch alone shows it there.
+    const nearTarget = data?.best == null || Math.abs(data.best - data.plan.targetAngle) < 8;
+    if (bestLabel) bestLabel.style.opacity = nearTarget ? 0 : opacity;
     if (!data || opacity === 0) {
       cross.current.visible = false;
       return;

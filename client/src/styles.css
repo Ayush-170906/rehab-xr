@@ -164,13 +164,13 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .key-dot.sample { margin-left: 0; background: var(--surface); }
 
 /* Patient: today */
-.today { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s6); align-items: center; min-height: calc(100vh - 200px); }
+.today { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s6); align-items: center; min-height: calc(100vh - 224px); }
 .today-text { display: flex; flex-direction: column; gap: var(--s3); font-size: 20px; line-height: 28px; }
 .today-text h1:focus { outline: none; }
 .today-plan { font-size: 32px; line-height: 40px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .today-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s3); }
 .primary-button.large { min-height: 64px; padding: 0 var(--s7); font-size: 20px; }
-.move-figure { width: 100%; max-height: calc(100vh - 220px); padding: var(--s4); border-radius: var(--r2); background: var(--surface); }
+.move-figure { width: 100%; max-height: calc(100vh - 232px); padding: var(--s4); border-radius: var(--r2); background: var(--surface); }
 .figure-bone, .figure-track, .figure-reach, .figure-target, .figure-limit, .figure-best { fill: none; stroke-linecap: round; }
 .figure-bone { stroke: var(--line); stroke-width: 5; }
 .figure-track { stroke: var(--rule); stroke-width: 4; }
