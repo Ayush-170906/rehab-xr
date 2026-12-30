@@ -61,8 +61,6 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 /* Page */
 .page-container { max-width: 1200px; margin: 0 auto; padding: var(--s6) var(--s5); }
 .page-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--s5); margin-bottom: var(--s5); }
-.patient-chip { display: flex; flex-direction: column; align-items: flex-end; }
-.patient-chip small { font-size: 14px; color: var(--muted); }
 .app-footer { padding: var(--s5); text-align: center; font-size: 14px; color: var(--muted); }
 .panel { background: var(--surface); border-radius: var(--r2); }
 .tracking-panel, .chart-panel, .protocol-panel { padding: var(--s5); }
@@ -135,15 +133,11 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 
 /* Therapist */
 .dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: var(--s5); align-items: start; }
-.chart-summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2); margin-top: var(--s3); }
-.chart-summary strong { font-size: 32px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.chart-summary span { color: var(--muted); }
-.trend-chip, .source-pill { font-size: 14px; font-weight: 600; color: var(--brand); }
+.source-pill { font-size: 14px; font-weight: 600; color: var(--brand); }
 .source-pill { margin-left: auto; }
 .source-pill.sample { color: var(--near-text); }
 .chart-area { height: 300px; margin-top: var(--s3); }
 .chart-empty { display: grid; place-items: center; height: 100%; padding: 0 var(--s5); text-align: center; color: var(--muted); }
-.chart-caption { margin-top: var(--s2); font-size: 14px; color: var(--muted); }
 .protocol-panel form { display: flex; flex-direction: column; gap: var(--s3); margin-top: var(--s4); }
 .protocol-panel label { display: block; margin-bottom: var(--s1); font-weight: 500; }
 .protocol-panel label span { font-size: 14px; font-weight: 400; color: var(--muted); }
@@ -168,6 +162,23 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .patient-note { margin-top: var(--s4); font-size: 14px; }
 .back-button { margin-bottom: var(--s4); }
 
+/* Therapist: one patient */
+.flag-list { display: flex; flex-direction: column; gap: var(--s2); margin: 0 0 var(--s4); padding: 0; list-style: none; }
+.flag-list li { padding: var(--s3) var(--s4); border-left: 4px solid var(--fix); background: var(--surface); font-weight: 500; }
+.key-numbers { margin-bottom: var(--s5); }
+.suggestion-banner button { margin-top: var(--s2); }
+.key-line { width: 24px; margin-left: var(--s3); border-top: 3px solid var(--brand); }
+.key-line.reach { margin-left: 0; }
+.key-line.target { border-top: 2px dashed var(--ink); }
+.key-line.limit { border-top: 4px solid var(--fix); }
+.key-dot.sample.spaced { margin-left: var(--s3); }
+.history-panel { margin-top: var(--s5); padding: var(--s5); overflow-x: auto; }
+.history { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+.history caption { margin-bottom: var(--s3); text-align: left; font-size: 20px; line-height: 28px; font-weight: 600; }
+.history th { font-size: 14px; font-weight: 600; color: var(--muted); }
+.history th, .history td { padding: var(--s2) var(--s3) var(--s2) 0; border-bottom: 1px solid var(--rule); }
+.over-note { color: var(--fix-text); }
+
 /* Developer panel (?debug=1) */
 .debug-panel { margin-top: var(--s4); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r2); background: var(--page); font-size: 14px; }
 .debug-panel dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--s2); margin: 0 0 var(--s3); }
@@ -179,7 +190,6 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   .topbar { flex-wrap: wrap; padding: var(--s2) var(--s4); }
   .page-container { padding: var(--s5) var(--s4); }
   .page-heading { flex-direction: column; align-items: flex-start; }
-  .patient-chip { align-items: flex-start; }
   .dashboard-grid { grid-template-columns: 1fr; }
   .patient-list li { grid-template-columns: 1fr; justify-items: start; }
 }
