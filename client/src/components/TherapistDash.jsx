@@ -138,7 +138,7 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
         <div><dt>Sessions in the last 7 days</dt><dd>{show(numbers.thisWeek, "")}</dd></div>
       </dl>
 
-      {numbers.range && <p>Last range check <strong>{amount(shown, numbers.range.value)}</strong>, {shortDate(numbers.range.date)}</p>}
+      {numbers.range && <p className="range-line">Last range check <strong>{amount(shown, numbers.range.value)}</strong>, {shortDate(numbers.range.date)}</p>}
 
       <div className="dashboard-grid">
         <div className="panel chart-panel">

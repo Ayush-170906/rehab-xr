@@ -14,7 +14,8 @@ export default function MoveFigure(props) {
   return EXERCISES[props.plan.exercise].part === "hand" ? <HandFigure {...props} /> : <ArmFigure {...props} />;
 }
 
-const FINGERS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [0, 9, 10, 11, 12], [0, 13, 14, 15, 16], [0, 17, 18, 19, 20]];
+// The palm's outline, then the thumb and four fingers from their knuckles.
+const LINES = [[0, 1, 5, 9, 13, 17, 0], [1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
 
 function HandFigure({ plan, value, best = null }) {
   const frame = mockHand(plan, value);
@@ -38,7 +39,7 @@ function HandFigure({ plan, value, best = null }) {
       role="img"
       aria-label={`${EXERCISES[plan.exercise].name}: ${plan.side} hand ${Math.round(value)} percent open. Target ${plan.targetAngle} percent.`}
     >
-      {FINGERS.map((finger) => <path key={finger[1]} d={finger.map((i, n) => `${n ? "L" : "M"}${at(i).x} ${at(i).y}`).join(" ")} className="figure-bone" />)}
+      {LINES.map((line) => <path key={line[1]} d={line.map((i, n) => `${n ? "L" : "M"}${at(i).x} ${at(i).y}`).join(" ")} className="figure-bone" />)}
       <path d={arc(plan.targetAngle)} className="figure-track" />
       <path d={arc(value)} className="figure-reach" />
       {best !== null && <path d={arc(best)} className="figure-best" strokeDasharray="4 8" />}
