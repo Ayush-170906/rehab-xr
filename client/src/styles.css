@@ -123,7 +123,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .finish-numbers { display: flex; flex-wrap: wrap; gap: var(--s6); margin: 0; }
 .finish-numbers dt { font-size: 16px; color: var(--muted); }
 .finish-numbers dd { margin: 0; font-size: 32px; line-height: 40px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.today-text h1 { max-width: 20ch; }
+.today-text h1 { max-width: 28ch; }
 .finish-text:focus { outline: none; }
 
 .replay-choice { display: flex; align-items: center; gap: var(--s3); min-height: 48px; font-size: 16px; line-height: 24px; cursor: pointer; }
@@ -266,11 +266,11 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .key-dot.sample { margin-left: 0; background: var(--surface); }
 
 /* Patient: today */
-.today { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s6); align-items: center; min-height: calc(100vh - 224px); }
-.today-text { display: flex; flex-direction: column; gap: var(--s3); font-size: 20px; line-height: 28px; }
+.today { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr); gap: var(--s6); align-items: center; min-height: calc(100vh - 224px); }
+.today-text { display: flex; flex-direction: column; gap: var(--s2); font-size: 20px; line-height: 28px; }
 h1[tabindex="-1"]:focus { outline: none; }
 .today-plan { font-size: 32px; line-height: 40px; font-weight: 500; font-variant-numeric: tabular-nums; }
-.today-progress { padding: var(--s2) var(--s3); border-radius: var(--r1); background: var(--tint); }
+.today-progress { padding: var(--s1) var(--s3); border-radius: var(--r1); background: var(--tint); }
 .today-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s3); }
 .primary-button.large { min-height: 64px; padding: 0 var(--s7); font-size: 20px; }
 .move-figure { width: 100%; max-height: calc(100vh - 232px); padding: var(--s4); border-radius: var(--r2); background: var(--surface); }

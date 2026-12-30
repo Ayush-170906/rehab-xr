@@ -63,7 +63,7 @@ export default function TodayScreen({ patient, plan, best, progress, onStart, on
             {pain === null && <p className="muted">Choose a pain score to start.</p>}
           </>
         )}
-        {patient.sample && <p className="muted">Sample patient for demonstration.</p>}
+        {patient.sample && <p className="muted">{patient.patientId.startsWith("practice-") ? "Practice patient." : "Sample patient for demonstration."}</p>}
       </div>
       <MoveFigure plan={plan} value={plan.targetAngle} best={best} />
     </section>
