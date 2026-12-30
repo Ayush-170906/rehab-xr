@@ -60,14 +60,14 @@ Status: `[ ]` todo, `[~]` partly done, `[x]` done. FR numbers refer to [PRD.md](
 ## Phase 3 — AR arc (5 – 7 Jan)
 | | ID | Task | FR | Done when |
 |---|---|---|---|---|
-| [ ] | R-38 | `videoToOverlay` mapping with tests for mirroring and cropping | 05 | A dot stays on the wrist at every window size |
-| [ ] | R-14 | Arc, target ring, safe-limit mark on the joint | 05 | Follows the patient; right side and angle |
-| [ ] | R-39 | Ghost arm | 05 | Shows the full movement, then fades |
-| [ ] | R-08 | Good, near and fix states with a mark on the joint | 06 | Matches the UIUX.md state table |
-| [ ] | R-40 | Position guide per exercise | 02 | Starts only when the needed joints are visible |
-| [ ] | R-41 | Rep marks and personal best | 12 | Visible without distracting |
+| [x] | R-38 | `videoToOverlay` mapping with tests for mirroring and cropping | 05 | A dot stays on the wrist at every window size |
+| [~] | R-14 | Arc, target ring, safe-limit mark on the joint | 05 | Follows the patient; right side and angle |
+| [~] | R-39 | Ghost arm | 05 | Shows the full movement, then fades |
+| [~] | R-08 | Good, near and fix states with a mark on the joint | 06 | Matches the UIUX.md state table |
+| [~] | R-40 | Position guide per exercise | 02 | Starts only when the needed joints are visible |
+| [x] | R-41 | Rep marks and personal best | 12 | Visible without distracting |
 
-**Gate:** someone who has never seen the app completes 3 reps without help.
+**Gate (open):** someone who has never seen the app completes 3 reps without help. Built; needs the camera check (TEST-PLAN.md section 0).
 
 ## Phase 4 — Design and patients (8 – 9 Jan)
 | | ID | Task | FR | Done when |

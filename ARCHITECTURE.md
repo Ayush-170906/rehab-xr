@@ -4,7 +4,7 @@
 ```
 Browser (React + Vite, :5173)  --/api proxy-->  Express (:5000)  -->  MongoDB
   MediaPipe pose (in browser)
-  React Three Fiber (target rings)
+  React Three Fiber (arc over the video)
   Web Speech API (voice cues)
 ```
 
@@ -18,7 +18,7 @@ client/src/
     Navbar.jsx              Patient / Therapist toggle
     PoseTracker.jsx         drawing, position banner, reps, session, mock mode
     DebugPanel.jsx          tracking numbers, only with ?debug=1
-    XRScene.jsx             3D target ring and reach ring
+    ArcOverlay.jsx          arc, target ring, safe limit and ghost arm over the video
     TherapistDash.jsx       ROM chart, protocol form
     SessionSummary.jsx      finish or stop screen, save, suggestion text
   hooks/
@@ -27,6 +27,8 @@ client/src/
     exercises.js            the exercise table and plan rules (the server imports it too)
     exerciseSession.js      rep, form, lean and safe-limit rules for one session
     suggestion.js           when to suggest a higher target
+    overlayMath.js          where the arc is on the body and on screen
+    ghost.js, personalBest.js, mockFrame.js (the pretend patient)
     poseMetrics.js          arm, elbow and trunk angles of the chosen arm (2D, or 3D with ?method=3d)
     positionGuide.js        where to stand; what blocks measuring
     oneEuro.js              smoothing
@@ -47,8 +49,8 @@ server/
 | Component | Props |
 |---|---|
 | `Navbar` | `mode`, `onModeChange(mode)` |
-| `PoseTracker` | `onMetrics({angle, reps, maxAngle, formMessage})`, `onComplete({reps, maxAngle, accuracy, formErrors, durationSec, mock})`, `angleRef`, `sessionKey`, `plan` ({exercise, side, targetAngle, targetReps, maxSafeAngle}) |
-| `XRScene` | `angle` (label), `angleRef` (ring), `targetAngle` |
+| `PoseTracker` | `onComplete({reps, maxAngle, accuracy, formErrors, durationSec, mock, …plan})`, `sessionKey`, `plan`, `best` |
+| `ArcOverlay` | `arcRef` ({arc, video, value, reps, tone, plan, best, fix, seenAt} or null) |
 | `TherapistDash` | `onPlanSaved(plan)` |
 
 ## DB schemas

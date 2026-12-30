@@ -50,17 +50,17 @@ Status: Done / Part / New.
 | ID | Requirement | Accepted when | Priority | Status |
 |---|---|---|---|---|
 | FR-01 | Smooth, correct tracking | Meets the targets in section 7 on the demo laptop | Must | Part: owner reports lag and wrong readings |
-| FR-02 | Position guide per exercise | Tells the patient to face the camera or stand side-on, and starts only when the needed joints are visible | Must | Part |
+| FR-02 | Position guide per exercise | Tells the patient to face the camera or stand side-on, and starts only when the needed joints are visible | Must | Done, not camera-tested |
 | FR-03 | Choose the arm | Only the chosen arm is measured, even if the other one moves | Must | Done, not camera-tested |
 | FR-04 | Shoulder flexion, shoulder abduction, elbow flexion | Each has its own angle, form rule, limits and instructions | Must | Done, not camera-tested |
-| FR-05 | Angle arc, target ring and ghost arm over the camera image | They stay attached to the joint while the patient moves | Must | New |
+| FR-05 | Angle arc, target ring and ghost arm over the camera image | They stay attached to the joint while the patient moves | Must | Done, not camera-tested |
 | FR-06 | Form check | Bent elbow or leaning marks the joint, says the fix and pauses the rep | Must | Done, not camera-tested |
 | FR-07 | Rep counting and automatic finish | 10 correct reps count as 10; 5 bad reps count as 0 | Must | Done in mock mode |
 | FR-08 | Stop at any time | One large button ends the session and offers to save what was done | Must | Done, not camera-tested |
 | FR-09 | Pain check | 0–10 before and after; both are stored | Must | New |
 | FR-10 | Maximum safe angle | Passing it gives an immediate red state and "Lower your arm"; the rep doesn't count and the event is stored | Must | Done, not camera-tested |
 | FR-11 | Session summary and save | Shows reps, best reach, form accuracy, errors, time, pain | Must | Part |
-| FR-12 | Quiet encouragement | Personal-best mark on the arc and completed-rep marks; no timer, combo or score race | Should | New |
+| FR-12 | Quiet encouragement | Personal-best mark on the arc and completed-rep marks; no timer, combo or score race | Should | Done, not camera-tested |
 | FR-13 | Starting-range check | Three comfortable reaches show today's best range; the therapist still sets the target | Should | New |
 | FR-14 | Hand grip | Counts open and close cycles and shows opening in percent | Could | New |
 

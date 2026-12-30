@@ -3,11 +3,11 @@
 Rewrite "Now" after every approved change. Keep it short.
 
 ## Now (2026-12-30)
-- **Code:** branch `gaurav`. Phase 2 commits are local, not pushed. `main` is still `ee40e2c`.
-- **Built in Phase 2:** three exercises, shared rule engine, safe limit with urgent voice cue, lean check, therapist plan form, Stop button.
-- **Verified:** 77 tests, build, API rules on a throwaway database, and each exercise end to end with a fake camera and fake pose model.
-- **Not verified:** anything with a real camera (Phases 1 and 2), voice out loud.
-- **Next:** the combined camera check, TEST-PLAN.md section 0. Then Phase 3 (AR arc).
+- **Code:** branch `gaurav`. Phase 3 commits are local, not pushed. `main` is still `ee40e2c`.
+- **Built in Phase 3:** arc, ring, safe limit and ghost arm on the patient, states, one instruction line, room check, rep marks, personal best, pretend patient for mock mode.
+- **Verified:** 112 tests, build, every state for all three exercises with a fake camera at 1366, 1920 and 768 wide, save and best mark on a throwaway database.
+- **Not verified:** anything with a real camera (Phases 1 to 3), voice out loud, reduced-motion mode.
+- **Next:** the camera check, TEST-PLAN.md section 0. Then Phase 4 (design and patients).
 - **Deadline:** Round 1 is 30 Dec 2026; the final is 17–18 Jan 2027.
 
 ## Open questions

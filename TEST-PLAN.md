@@ -4,7 +4,7 @@ Write real numbers here, including bad ones. An empty cell means "not tested", n
 
 **2026-12-30:** the Phase 1 code is built, but no camera row has been measured. The "Starting point" can still be measured by running commit `6beb4f9`.
 
-## 0. Combined camera check (Phases 1 and 2, about 20 minutes)
+## 0. Combined camera check (Phases 1 to 3, about 30 minutes)
 Healthy person only, safe limit well inside their comfortable range. Laptop plugged in, Chrome or Edge, http://127.0.0.1:4173/?debug=1. Change exercise in the Therapist Dashboard and press "Save plan".
 
 | # | Do | Pass | Result |
@@ -16,6 +16,10 @@ Healthy person only, safe limit well inside their comfortable range. Laptop plug
 | 5 | 5 bad-form and 5 short reps of each | 0 each | |
 | 6 | Limit 15° above target: 10 normal reps, then 2 past the limit | 0 false warnings, then 2 immediate ones | |
 | 7 | Lean on purpose; stop after 5 of 8 | "Stand tall"; saved as 5 of 8 | |
+| 8 | Hold still at rest, then move slowly for 1 minute | Arc stays on the joint; no visible shaking | |
+| 9 | Reach the target in each exercise with each arm | Hand is inside the ring, on the correct side | |
+| 10 | Walk out of the picture and back | Arc fades, then returns; no frozen target | |
+| 11 | A person who has never seen the app does 3 reps, no help | Finished; note where they hesitated | |
 
 ## 1. Tracking speed (Phase 1)
 Same laptop, plugged in, same room and light. 30 seconds each, from the developer panel (R-27).

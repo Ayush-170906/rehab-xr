@@ -64,3 +64,12 @@ Add an entry when picking a library or pattern: what, why, what was rejected.
 | D-219 | The patient gets the most recently saved plan; no `active` flag | Plan | Nothing extra to keep in step |
 | D-220 | 3 readings in a row above the limit make an over-limit event; that rep earns nothing | Plan | One bad reading shouldn't raise an alarm |
 | D-221 | A lean of up to 15° is allowed, measured against the person's own upright | Plan | Nobody stands perfectly straight |
+
+## Phase 3, 2026-12-30
+| ID | Decision | By | Why |
+|---|---|---|---|
+| D-222 | The target is drawn on the patient; the separate 3D panel is gone | Plan | The target has to be on the body |
+| D-223 | The camera box takes the camera's own shape | Plan | The old box hid about a third of the picture |
+| D-224 | Mock mode is a pretend patient on the camera path | Plan | The overlay can be tested and demoed without a camera |
+| D-225 | Live angle, reps and Stop in the bottom corners; instruction under the picture | Proposed while building | They covered the arc or the hanging arm |
+| D-226 | The personal-best mark ignores sessions that passed the safe limit | Plan | It must not reward an unsafe reach |

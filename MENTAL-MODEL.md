@@ -7,7 +7,7 @@
 3. **Measure.** The arm angle is the angle at the shoulder between the line to the hip and the line to the elbow. Arm down is near 0°, straight up near 180°. Only the chosen arm is measured.
 4. **Count.** A rep is: reach the target angle, then come back to 35° or lower. It counts on the way down.
 5. **Coach.** A bent elbow, a lean, or (for elbow bends) a moving upper arm pauses the rep and says what to fix. Passing the safe limit warns at once and spoils that rep. **Stop** ends the session and keeps the finished reps.
-6. **Show.** A grey ring marks the goal; a teal ring follows the arm.
+6. **Show.** An arc on the patient's own joint fills as the arm moves, with a ring at the target, a red bar at the safe limit and a ghost arm showing the movement.
 7. **Report.** The therapist picks the exercise, arm, target, safe limit and reps, and watches a chart. The chart shows sample data until real sessions exist.
 
 **Mock mode** fakes a smoothly moving arm so the demo works without a camera.
