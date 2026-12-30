@@ -1,13 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
-import { FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
+import { useEffect, useRef, useState } from "react";
 import { createRepCounter, jointAngle, shoulderFlexion, updateRepCounter } from "../utils/angleMath.js";
 import { cancelVoiceCues, setPositioningAlertActive, speakCue } from "../utils/voiceCues.js";
 import { createSession, recordFrame, summarize } from "../utils/sessionSummary.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
 import DebugPanel from "./DebugPanel.jsx";
+import usePoseTracking from "../hooks/usePoseTracking.js";
 
-const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm";
-const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
 const VISIBILITY_THRESHOLD = 0.45;
 const SKELETON_VISIBILITY_THRESHOLD = 0.2;
 const SHOULDER_VISIBILITY_THRESHOLD = 0.35;
@@ -17,8 +15,6 @@ const DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
 const POSITION_EMA_ALPHA = 0.15;
 const POSITION_SETTLE_MS = 1000;
 const SHOULDERS_MISSING_MS = 1200;
-const POSE_INFERENCE_INTERVAL_MS = 46;
-const POSE_FRESHNESS_MS = 140;
 const ELBOW_BEND_LIMIT = 160;
 const ANGLE_SMOOTHING_ALPHA = 0.25;
 const UPPER_BODY_CONNECTIONS = [
@@ -181,27 +177,9 @@ function prepareCanvas(canvas, video) {
   return true;
 }
 
-function errorDetails(error) {
-  const name = typeof error?.name === "string" ? error.name : "Error";
-  const message = typeof error?.message === "string" ? error.message : String(error);
-  return `${name}: ${message}`;
-}
-
-function stopMediaStream(stream, video) {
-  if (!stream) return;
-  stream.getTracks().forEach((track) => track.stop());
-  if (video?.srcObject === stream) video.srcObject = null;
-}
-
 export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, targetAngle = 120, targetReps = 8 }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
-  const streamRef = useRef(null);
-  const cameraRequestIdRef = useRef(0);
-  const cameraStatusRef = useRef("off");
-  const animationFrameRef = useRef(null);
-  const landmarkerRef = useRef(null);
-  const poseCacheRef = useRef({ landmarks: null, timestamp: 0, guidance: null });
   const counterRef = useRef(createRepCounter({ targetAngle }));
   const sessionRef = useRef(createSession());
   const smoothedAngleRef = useRef(null);
@@ -213,33 +191,112 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
   const positionStatusRef = useRef(null);
   const positionBannerDimTimerRef = useRef(null);
   const [mockMode, setMockMode] = useState(false);
-  const [cameraRetry, setCameraRetry] = useState(0);
   const [cameraEnabled, setCameraEnabled] = useState(true);
-  const [cameraStatus, setCameraStatus] = useState("off");
-  const [cameraError, setCameraError] = useState("");
-  const [trackerStatus, setTrackerStatus] = useState("Waiting for camera");
+  const [partlyVisible, setPartlyVisible] = useState(false);
   const [positionStatus, setPositionStatus] = useState(null);
   const [positionBannerDimmed, setPositionBannerDimmed] = useState(false);
 
-  const updateCameraStatus = useCallback((status) => {
-    cameraStatusRef.current = status;
-    if (status !== "ready") {
-      clearCanvas(canvasRef.current);
-      poseCacheRef.current = { landmarks: null, timestamp: 0, guidance: null };
-      positionTrackerRef.current = createPositionTracker();
-      positionStatusRef.current = null;
-      setPositionStatus(null);
-      setPositionBannerDimmed(false);
-      if (positionBannerDimTimerRef.current) window.clearTimeout(positionBannerDimTimerRef.current);
-      setPositioningAlertActive(false);
-      cancelVoiceCues();
+  const tracking = usePoseTracking({ videoRef, enabled: !mockMode && cameraEnabled, onFrame: handleFrame });
+  let cameraStatus = cameraEnabled ? tracking.status : "off";
+  if (mockMode) cameraStatus = "mock";
+  const cameraError = mockMode || !cameraEnabled ? "" : tracking.error;
+  const trackerStatus = {
+    mock: "Mock mode active",
+    loading: "Requesting camera access",
+    error: "Camera unavailable",
+    off: "Start the camera or try mock mode to begin.",
+    ready: partlyVisible
+      ? "Pose partly visible · follow the positioning guide"
+      : "Camera connected · stand back so your upper body is visible",
+  }[cameraStatus];
+
+  function updatePositionBanner(key) {
+    if (!key || positionStatusRef.current?.key === key) return;
+    const status = { key, ...POSITION_GUIDANCE[key] };
+    positionStatusRef.current = status;
+    setPositionStatus(status);
+    setPositionBannerDimmed(false);
+    setPositioningAlertActive(key !== "perfect");
+    window.clearTimeout(positionBannerDimTimerRef.current);
+
+    if (key === "perfect") {
+      speakCue(status.text, { priority: "positioning" });
+      positionBannerDimTimerRef.current = window.setTimeout(() => {
+        if (positionStatusRef.current?.key === "perfect") setPositionBannerDimmed(true);
+      }, 2000);
+    } else {
+      speakCue(status.text, { priority: key === "not_visible" ? "critical" : "positioning" });
     }
-    setCameraStatus(status);
-  }, []);
+  }
+
+  function measure(world) {
+    const left = getPoseMetrics(world, "left");
+    const right = getPoseMetrics(world, "right");
+    const pose = [left, right].filter(Boolean).sort((a, b) => b.angle - a.angle)[0];
+    const activeKey = positionTrackerRef.current.activeKey;
+    if (!Number.isFinite(pose?.angle)) {
+      if (activeKey && activeKey !== "not_visible") setPartlyVisible(true);
+      return;
+    }
+    setPartlyVisible(false);
+    const session = sessionRef.current;
+    const smoothed = smoothedAngleRef.current === null
+      ? pose.angle
+      : ANGLE_SMOOTHING_ALPHA * pose.angle + (1 - ANGLE_SMOOTHING_ALPHA) * smoothedAngleRef.current;
+    smoothedAngleRef.current = smoothed;
+    statsRef.current.raw = pose.angle;
+    statsRef.current.smoothed = smoothed;
+    const elbowBent = pose.elbowAngle !== null && pose.elbowAngle < ELBOW_BEND_LIMIT;
+    const bentNow = recordFrame(session, { angle: smoothed, elbowBent, now: Date.now() });
+    let repCompleted = false;
+    if (!session.finished && !bentNow) {
+      const counted = updateRepCounter(counterRef.current, smoothed);
+      counterRef.current = counted.state;
+      repCompleted = counted.repCompleted;
+      if (repCompleted && counted.state.reps >= targetRepsRef.current) {
+        session.finished = true;
+        onCompleteRef.current?.({ ...summarize(session, counted.state.reps, Date.now()), mock: false });
+      }
+    }
+    let formMessage = "Raise your arm toward the target";
+    if (session.finished) formMessage = "Session complete — well done!";
+    else if (bentNow) formMessage = "Keep your elbow straight — rep paused";
+    else if (repCompleted) formMessage = "Rep completed — nice work!";
+    onMetricsRef.current?.({
+      angle: smoothed,
+      reps: counterRef.current.reps,
+      maxAngle: session.maxAngle,
+      formMessage,
+    });
+    if (repCompleted) speakCue("Rep completed");
+    else if (bentNow) speakCue("Keep your elbow straight");
+  }
+
+  function handleFrame({ landmarks, world, width, height, now, startedAt, latencyMs }) {
+    const video = videoRef.current;
+    const canvas = canvasRef.current;
+    const positionTracker = positionTrackerRef.current;
+    const position = stabilizePosition(landmarks, now, positionTracker);
+    if (position.changed) updatePositionBanner(position.key);
+    if (prepareCanvas(canvas, video) && landmarks) {
+      let tone = "amber";
+      if (positionTracker.activeKey === "perfect") tone = "green";
+      else if (positionTracker.activeKey === "too_close" || positionTracker.activeKey === "not_visible") tone = "red";
+      drawPose(canvas, video, landmarks, tone);
+    }
+    if (world) measure(world);
+    statsRef.current.width = width;
+    statsRef.current.height = height;
+    const finishedAt = performance.now();
+    addSample(statsRef.current.stats, { now: finishedAt, processMs: finishedAt - startedAt, latencyMs });
+  }
 
   useEffect(() => { onMetricsRef.current = onMetrics; }, [onMetrics]);
   useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
   useEffect(() => { targetRepsRef.current = targetReps; }, [targetReps]);
+  useEffect(() => {
+    if (tracking.delegate) statsRef.current = { ...statsRef.current, stats: createStats(), delegate: tracking.delegate };
+  }, [tracking.delegate]);
   useEffect(() => {
     sessionRef.current = createSession();
     smoothedAngleRef.current = null;
@@ -250,369 +307,34 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
   }, [targetAngle]);
 
   useEffect(() => {
-    if (mockMode) {
-      updateCameraStatus("mock");
-      setCameraError("");
-      setTrackerStatus("Mock mode active");
-      positionStatusRef.current = null;
-      positionTrackerRef.current = createPositionTracker();
-      setPositionStatus(null);
-      setPositionBannerDimmed(false);
-      setPositioningAlertActive(false);
-      cancelVoiceCues();
-      return undefined;
-    }
+    if (cameraStatus === "ready") return;
+    smoothedAngleRef.current = null;
+    clearCanvas(canvasRef.current);
+    positionTrackerRef.current = createPositionTracker();
+    positionStatusRef.current = null;
+    setPositionStatus(null);
+    setPositionBannerDimmed(false);
+    setPartlyVisible(false);
+    counterRef.current = createRepCounter({ targetAngle });
+    window.clearTimeout(positionBannerDimTimerRef.current);
+    setPositioningAlertActive(false);
+    cancelVoiceCues();
 
-    if (!cameraEnabled) {
-      updateCameraStatus("off");
-      setCameraError("");
-      setTrackerStatus("Start the camera or try mock mode to begin.");
-      counterRef.current = createRepCounter({ targetAngle });
-      positionStatusRef.current = null;
-      positionTrackerRef.current = createPositionTracker();
-      setPositionStatus(null);
-      setPositionBannerDimmed(false);
-      setPositioningAlertActive(false);
-      cancelVoiceCues();
+    if (!mockMode) {
       onMetricsRef.current?.({
         angle: 0,
         reps: 0,
         maxAngle: 0,
         formMessage: "Start the camera or try mock mode to begin.",
       });
-      return undefined;
-    }
-
-    let active = true;
-    const requestId = ++cameraRequestIdRef.current;
-    const isCurrentRequest = () => active && cameraRequestIdRef.current === requestId;
-    let stream;
-    let poseTask;
-    let handlePlaying;
-    let handlePause;
-    const video = videoRef.current;
-    if (!video) {
-      updateCameraStatus("error");
-      setCameraError("CameraError: Video element is unavailable.");
-      return undefined;
-    }
-    stopMediaStream(streamRef.current, video);
-    streamRef.current = null;
-    setCameraError("");
-    updateCameraStatus("loading");
-    setTrackerStatus("Requesting camera access");
-    positionStatusRef.current = null;
-    positionTrackerRef.current = createPositionTracker();
-    setPositionStatus(null);
-    setPositionBannerDimmed(false);
-    setPositioningAlertActive(false);
-    cancelVoiceCues();
-
-    async function startCamera() {
-      if (!navigator.mediaDevices?.getUserMedia) {
-        const message = "NotSupportedError: getUserMedia is not supported by this browser.";
-        console.error(`PoseTracker camera initialization failed: ${message}`);
-        setCameraError(message);
-        setTrackerStatus("Camera unavailable");
-        updateCameraStatus("error");
-        return;
-      }
-
-      try {
-        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
-        if (!isCurrentRequest()) {
-          stopMediaStream(stream, video);
-          return;
-        }
-        streamRef.current = stream;
-        video.srcObject = stream;
-        await video.play();
-        if (!isCurrentRequest()) {
-          stopMediaStream(stream, video);
-          video.srcObject = null;
-          if (streamRef.current === stream) streamRef.current = null;
-          return;
-        }
-
-        const vision = await FilesetResolver.forVisionTasks(WASM_URL);
-        let delegate = "GPU";
-        poseTask = await PoseLandmarker.createFromOptions(vision, {
-          baseOptions: { modelAssetPath: MODEL_URL, delegate: "GPU" },
-          runningMode: "VIDEO",
-          numPoses: 1,
-        }).catch(() => {
-          delegate = "CPU";
-          return PoseLandmarker.createFromOptions(vision, {
-            baseOptions: { modelAssetPath: MODEL_URL, delegate: "CPU" },
-            runningMode: "VIDEO",
-            numPoses: 1,
-          });
-        });
-
-        if (!isCurrentRequest()) {
-          poseTask.close();
-          stopMediaStream(stream, video);
-          if (streamRef.current === stream) streamRef.current = null;
-          return;
-        }
-        landmarkerRef.current = poseTask;
-        statsRef.current = { ...statsRef.current, stats: createStats(), delegate };
-        handlePlaying = () => {
-          if (
-            isCurrentRequest()
-            && (cameraStatusRef.current === "loading" || cameraStatusRef.current === "ready")
-            && stream.active
-            && landmarkerRef.current === poseTask
-          ) {
-            updateCameraStatus("ready");
-            setCameraError("");
-            setTrackerStatus("Camera connected · stand back so your upper body is visible");
-          }
-        };
-        handlePause = () => {
-          if (!active || cameraStatusRef.current !== "ready") return;
-          positionStatusRef.current = null;
-          setPositionStatus(null);
-          updateCameraStatus("loading");
-          cancelVoiceCues();
-        };
-        video.addEventListener("playing", handlePlaying);
-        video.addEventListener("pause", handlePause);
-        video.addEventListener("ended", handlePause);
-        if (!video.paused && !video.ended && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && stream.active) {
-          handlePlaying();
-        } else {
-          updateCameraStatus("loading");
-        }
-      } catch (error) {
-        console.error("PoseTracker camera initialization failed:", error?.name, error?.message);
-        if (active) {
-          setCameraError(errorDetails(error));
-          setTrackerStatus("Camera unavailable");
-          updateCameraStatus("error");
-        }
-        poseTask?.close();
-        if (landmarkerRef.current === poseTask) landmarkerRef.current = null;
-                stopMediaStream(stream, video);
-        if (streamRef.current === stream) streamRef.current = null;
-      }
-    }
-
-    startCamera();
-    return () => {
-      active = false;
-      if (cameraRequestIdRef.current === requestId) cameraRequestIdRef.current += 1;
-      if (animationFrameRef.current !== null) {
-        cancelAnimationFrame(animationFrameRef.current);
-        animationFrameRef.current = null;
-      }
-      clearCanvas(canvasRef.current);
-      poseCacheRef.current = { landmarks: null, timestamp: 0, guidance: null };
-      positionTrackerRef.current = createPositionTracker();
-      positionStatusRef.current = null;
-      if (positionBannerDimTimerRef.current) window.clearTimeout(positionBannerDimTimerRef.current);
-      if (handlePlaying) video.removeEventListener("playing", handlePlaying);
-      if (handlePause) video.removeEventListener("pause", handlePause);
-      if (handlePause) video.removeEventListener("ended", handlePause);
-      stopMediaStream(stream, video);
-      video.srcObject = null;
-      if (streamRef.current === stream) streamRef.current = null;
-      landmarkerRef.current?.close();
-      landmarkerRef.current = null;
-      setPositioningAlertActive(false);
-      cancelVoiceCues();
-    };
-  }, [mockMode, cameraRetry, cameraEnabled, updateCameraStatus]);
-
-  useEffect(() => {
-    if (cameraStatus === "ready") return;
-    smoothedAngleRef.current = null;
-    clearCanvas(canvasRef.current);
-    poseCacheRef.current = { landmarks: null, timestamp: 0, guidance: null };
-    positionTrackerRef.current = createPositionTracker();
-    positionStatusRef.current = null;
-    setPositionStatus(null);
-    setPositionBannerDimmed(false);
-    counterRef.current = createRepCounter({ targetAngle });
-    if (positionBannerDimTimerRef.current) window.clearTimeout(positionBannerDimTimerRef.current);
-    setPositioningAlertActive(false);
-    cancelVoiceCues();
-
-    if (!mockMode) {
-      const neutralCue = "Start the camera or try mock mode to begin.";
-      setTrackerStatus(cameraStatus === "error" ? "Camera unavailable" : neutralCue);
-      onMetricsRef.current?.({
-        angle: 0,
-        reps: 0,
-        maxAngle: 0,
-        formMessage: neutralCue,
-      });
     }
   }, [cameraStatus, mockMode, targetAngle]);
 
-  useEffect(() => {
-    if (cameraStatus !== "ready" || mockMode) return undefined;
-    let active = true;
-    let frameId;
-    let lastPoseInference = Number.NEGATIVE_INFINITY;
-    const positionTracker = positionTrackerRef.current;
-
-    const updatePositionBanner = (key) => {
-      if (!active || cameraStatusRef.current !== "ready" || !key || positionStatusRef.current?.key === key) return;
-      const status = { key, ...POSITION_GUIDANCE[key] };
-      positionStatusRef.current = status;
-      setPositionStatus(status);
-      setPositionBannerDimmed(false);
-      setPositioningAlertActive(key !== "perfect");
-      if (positionBannerDimTimerRef.current) window.clearTimeout(positionBannerDimTimerRef.current);
-
-      if (key === "perfect") {
-        speakCue(status.text, { priority: "positioning" });
-        positionBannerDimTimerRef.current = window.setTimeout(() => {
-          if (active && cameraStatusRef.current === "ready" && positionStatusRef.current?.key === "perfect") {
-            setPositionBannerDimmed(true);
-          }
-        }, 2000);
-      } else {
-        speakCue(status.text, { priority: key === "not_visible" ? "critical" : "positioning" });
-      }
-    };
-
-    const trackFrame = (now) => {
-      if (!active || cameraStatusRef.current !== "ready") return;
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
-      const landmarker = landmarkerRef.current;
-      if (!video || !canvas || !landmarker) {
-        positionStatusRef.current = null;
-        setPositionStatus(null);
-        stopMediaStream(streamRef.current, video);
-        streamRef.current = null;
-        landmarker?.close();
-        landmarkerRef.current = null;
-        setCameraEnabled(false);
-        updateCameraStatus("off");
-        return;
-      }
-
-      const playingFrames = !video.paused && !video.ended
-        && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
-      if (!playingFrames) {
-        positionStatusRef.current = null;
-        setPositionStatus(null);
-        updateCameraStatus("loading");
-        return;
-      }
-
-      try {
-        const frameTimestamp = performance.now();
-        const shouldInferPose = frameTimestamp - lastPoseInference >= POSE_INFERENCE_INTERVAL_MS;
-        if (shouldInferPose) {
-          lastPoseInference = frameTimestamp;
-          const poseResult = landmarker.detectForVideo(video, frameTimestamp);
-          const landmarks = poseResult?.landmarks?.[0] ?? null;
-          const world = poseResult?.worldLandmarks?.[0] ?? null;
-          const position = stabilizePosition(landmarks, frameTimestamp, positionTracker);
-          poseCacheRef.current = {
-            landmarks,
-            world,
-            timestamp: frameTimestamp,
-            guidance: positionTracker.activeKey
-              ? POSITION_GUIDANCE[positionTracker.activeKey]
-              : null,
-          };
-          if (position.changed) updatePositionBanner(position.key);
-        }
-
-        const poseCache = poseCacheRef.current;
-        const poseFresh = Array.isArray(poseCache.landmarks)
-          && frameTimestamp - poseCache.timestamp <= POSE_FRESHNESS_MS;
-        if (prepareCanvas(canvas, video)) {
-          if (poseFresh && poseCache.landmarks) {
-            const bodyTone = positionTracker.activeKey === "perfect"
-              ? "green"
-              : positionTracker.activeKey === "too_close" || positionTracker.activeKey === "not_visible"
-                ? "red"
-                : "amber";
-            drawPose(canvas, video, poseCache.landmarks, bodyTone);
-          }
-        }
-
-        if (shouldInferPose && poseFresh && poseCache.world) {
-          const left = getPoseMetrics(poseCache.world, "left");
-          const right = getPoseMetrics(poseCache.world, "right");
-          const pose = [left, right].filter(Boolean).sort((a, b) => b.angle - a.angle)[0];
-          if (Number.isFinite(pose?.angle)) {
-            const session = sessionRef.current;
-            const smoothed = smoothedAngleRef.current === null
-              ? pose.angle
-              : ANGLE_SMOOTHING_ALPHA * pose.angle + (1 - ANGLE_SMOOTHING_ALPHA) * smoothedAngleRef.current;
-            smoothedAngleRef.current = smoothed;
-            statsRef.current.raw = pose.angle;
-            statsRef.current.smoothed = smoothed;
-            const elbowBent = pose.elbowAngle !== null && pose.elbowAngle < ELBOW_BEND_LIMIT;
-            const bentNow = recordFrame(session, { angle: smoothed, elbowBent, now: Date.now() });
-            let repCompleted = false;
-            if (!session.finished && !bentNow) {
-              const counted = updateRepCounter(counterRef.current, smoothed);
-              counterRef.current = counted.state;
-              repCompleted = counted.repCompleted;
-              if (repCompleted && counted.state.reps >= targetRepsRef.current) {
-                session.finished = true;
-                onCompleteRef.current?.({ ...summarize(session, counted.state.reps, Date.now()), mock: false });
-              }
-            }
-            let formMessage = "Raise your arm toward the target";
-            if (session.finished) formMessage = "Session complete — well done!";
-            else if (bentNow) formMessage = "Keep your elbow straight — rep paused";
-            else if (repCompleted) formMessage = "Rep completed — nice work!";
-            onMetricsRef.current?.({
-              angle: smoothed,
-              reps: counterRef.current.reps,
-              maxAngle: session.maxAngle,
-              formMessage,
-            });
-            if (repCompleted) speakCue("Rep completed");
-            else if (bentNow) speakCue("Keep your elbow straight");
-          } else if (positionTracker.activeKey && positionTracker.activeKey !== "not_visible") {
-            setTrackerStatus("Pose partly visible · follow the positioning guide");
-          }
-        }
-        if (shouldInferPose) {
-          statsRef.current.width = video.videoWidth;
-          statsRef.current.height = video.videoHeight;
-          const finishedAt = performance.now();
-          addSample(statsRef.current.stats, { now: finishedAt, processMs: finishedAt - frameTimestamp });
-        }
-      } catch (error) {
-        console.error("PoseTracker tracking failed:", error?.name, error?.message);
-        stopMediaStream(streamRef.current, video);
-        streamRef.current = null;
-        landmarker.close();
-        landmarkerRef.current = null;
-        clearCanvas(canvas);
-        setCameraError(errorDetails(error));
-        setTrackerStatus("Pose tracking unavailable");
-        updateCameraStatus("error");
-        cancelVoiceCues();
-        return;
-      }
-      frameId = requestAnimationFrame(trackFrame);
-      animationFrameRef.current = frameId;
-    };
-
-    frameId = requestAnimationFrame(trackFrame);
-    animationFrameRef.current = frameId;
-    return () => {
-      active = false;
-      cancelAnimationFrame(frameId);
-      if (animationFrameRef.current === frameId) animationFrameRef.current = null;
-      clearCanvas(canvasRef.current);
-      poseCacheRef.current = { landmarks: null, timestamp: 0, guidance: null };
-      setPositioningAlertActive(false);
-      if (positionBannerDimTimerRef.current) window.clearTimeout(positionBannerDimTimerRef.current);
-    };
-  }, [cameraStatus, mockMode, updateCameraStatus]);
+  useEffect(() => () => {
+    window.clearTimeout(positionBannerDimTimerRef.current);
+    setPositioningAlertActive(false);
+    cancelVoiceCues();
+  }, []);
 
   useEffect(() => {
     if (!mockMode) return undefined;
@@ -693,13 +415,8 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
             className={`mock-toggle ${mockMode ? "selected" : ""}`}
             type="button"
             onClick={() => {
-              if (mockMode) {
-                setMockMode(false);
-                setCameraEnabled(true);
-                setCameraRetry((retry) => retry + 1);
-              } else {
-                setMockMode(true);
-              }
+              if (mockMode) setCameraEnabled(true);
+              setMockMode(!mockMode);
             }}
           >
             {mockMode ? "Use camera" : "Try mock mode"}
@@ -709,37 +426,9 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
               className="mock-toggle camera-action-button"
               type="button"
               onClick={() => {
-                if (cameraStatus === "ready" || cameraStatus === "loading") {
-                  cameraRequestIdRef.current += 1;
-                  const video = videoRef.current;
-                  stopMediaStream(streamRef.current, video);
-                  if (video) video.srcObject = null;
-                  streamRef.current = null;
-                  if (animationFrameRef.current !== null) {
-                    cancelAnimationFrame(animationFrameRef.current);
-                    animationFrameRef.current = null;
-                  }
-                  clearCanvas(canvasRef.current);
-                  poseCacheRef.current = { landmarks: null, timestamp: 0, guidance: null };
-                  positionTrackerRef.current = createPositionTracker();
-                  updateCameraStatus("off");
-                  setCameraEnabled(false);
-                  positionStatusRef.current = null;
-                  setPositionStatus(null);
-                  setPositionBannerDimmed(false);
-                  setTrackerStatus("Start the camera or try mock mode to begin.");
-                  onMetricsRef.current?.({
-                    angle: 0,
-                    reps: 0,
-                    maxAngle: 0,
-                    formMessage: "Start the camera or try mock mode to begin.",
-                  });
-                  setPositioningAlertActive(false);
-                  cancelVoiceCues();
-                } else {
-                  setCameraEnabled(true);
-                  setCameraRetry((retry) => retry + 1);
-                }
+                if (cameraStatus === "ready" || cameraStatus === "loading") setCameraEnabled(false);
+                else if (cameraStatus === "error") tracking.restart();
+                else setCameraEnabled(true);
               }}
             >
               {cameraStatus === "ready" || cameraStatus === "loading"
