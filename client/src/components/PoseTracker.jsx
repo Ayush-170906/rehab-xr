@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FilesetResolver, HandLandmarker, PoseLandmarker } from "@mediapipe/tasks-vision";
+import { FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
 import { createRepCounter, jointAngle, shoulderFlexion, updateRepCounter } from "../utils/angleMath.js";
 import { cancelVoiceCues, setPositioningAlertActive, speakCue } from "../utils/voiceCues.js";
 import { createSession, recordFrame, summarize } from "../utils/sessionSummary.js";
@@ -8,7 +8,6 @@ import DebugPanel from "./DebugPanel.jsx";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
-const HAND_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 const VISIBILITY_THRESHOLD = 0.45;
 const SKELETON_VISIBILITY_THRESHOLD = 0.2;
 const SHOULDER_VISIBILITY_THRESHOLD = 0.35;
@@ -18,9 +17,7 @@ const DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
 const POSITION_EMA_ALPHA = 0.15;
 const POSITION_SETTLE_MS = 1000;
 const SHOULDERS_MISSING_MS = 1200;
-const HAND_INFERENCE_INTERVAL_MS = 66;
 const POSE_INFERENCE_INTERVAL_MS = 46;
-const HAND_FRESHNESS_MS = 180;
 const POSE_FRESHNESS_MS = 140;
 const ELBOW_BEND_LIMIT = 160;
 const ANGLE_SMOOTHING_ALPHA = 0.25;
@@ -184,52 +181,6 @@ function prepareCanvas(canvas, video) {
   return true;
 }
 
-function drawHands(canvas, video, hands, connections) {
-  if (!canvas || !video?.videoWidth || !Array.isArray(hands) || !Array.isArray(connections)) return;
-  const context = canvas.getContext("2d");
-  if (!context) return;
-
-  context.save();
-  context.strokeStyle = "#24e8cb";
-  context.fillStyle = "#bafff1";
-  context.shadowColor = "#16c9a8";
-  context.shadowBlur = 12;
-  context.lineWidth = Math.max(2.5, canvas.width / 280);
-
-  for (const hand of hands) {
-    if (!Array.isArray(hand)) continue;
-    for (const connection of connections) {
-      const startIndex = Array.isArray(connection) ? connection[0] : connection?.start;
-      const endIndex = Array.isArray(connection) ? connection[1] : connection?.end;
-      const start = hand[startIndex];
-      const end = hand[endIndex];
-      if (!start || !end || !Number.isFinite(start.x) || !Number.isFinite(start.y)
-        || !Number.isFinite(end.x) || !Number.isFinite(end.y)) continue;
-
-      context.beginPath();
-      context.moveTo(start.x * canvas.width, start.y * canvas.height);
-      context.lineTo(end.x * canvas.width, end.y * canvas.height);
-      context.stroke();
-    }
-
-    for (const index of [4, 8, 12, 16, 20]) {
-      const fingertip = hand[index];
-      if (!fingertip || !Number.isFinite(fingertip.x) || !Number.isFinite(fingertip.y)) continue;
-      context.beginPath();
-      context.arc(
-        fingertip.x * canvas.width,
-        fingertip.y * canvas.height,
-        Math.max(5, canvas.width / 90),
-        0,
-        Math.PI * 2,
-      );
-      context.fill();
-      context.stroke();
-    }
-  }
-  context.restore();
-}
-
 function errorDetails(error) {
   const name = typeof error?.name === "string" ? error.name : "Error";
   const message = typeof error?.message === "string" ? error.message : String(error);
@@ -250,9 +201,7 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
   const cameraStatusRef = useRef("off");
   const animationFrameRef = useRef(null);
   const landmarkerRef = useRef(null);
-  const handLandmarkerRef = useRef(null);
   const poseCacheRef = useRef({ landmarks: null, timestamp: 0, guidance: null });
-  const handCacheRef = useRef({ landmarks: [], timestamp: 0 });
   const counterRef = useRef(createRepCounter({ targetAngle }));
   const sessionRef = useRef(createSession());
   const smoothedAngleRef = useRef(null);
@@ -277,7 +226,6 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
     if (status !== "ready") {
       clearCanvas(canvasRef.current);
       poseCacheRef.current = { landmarks: null, timestamp: 0, guidance: null };
-      handCacheRef.current = { landmarks: [], timestamp: 0 };
       positionTrackerRef.current = createPositionTracker();
       positionStatusRef.current = null;
       setPositionStatus(null);
@@ -340,7 +288,6 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
     const isCurrentRequest = () => active && cameraRequestIdRef.current === requestId;
     let stream;
     let poseTask;
-    let handTask;
     let handlePlaying;
     let handlePause;
     const video = videoRef.current;
@@ -401,35 +348,21 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
             numPoses: 1,
           });
         });
-        handTask = await HandLandmarker.createFromOptions(vision, {
-          baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: "GPU" },
-          runningMode: "VIDEO",
-          numHands: 2,
-          minHandDetectionConfidence: 0.4,
-        }).catch(() => HandLandmarker.createFromOptions(vision, {
-          baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: "CPU" },
-          runningMode: "VIDEO",
-          numHands: 2,
-          minHandDetectionConfidence: 0.4,
-        }));
 
         if (!isCurrentRequest()) {
           poseTask.close();
-          handTask.close();
           stopMediaStream(stream, video);
           if (streamRef.current === stream) streamRef.current = null;
           return;
         }
         landmarkerRef.current = poseTask;
         statsRef.current = { ...statsRef.current, stats: createStats(), delegate };
-        handLandmarkerRef.current = handTask;
         handlePlaying = () => {
           if (
             isCurrentRequest()
             && (cameraStatusRef.current === "loading" || cameraStatusRef.current === "ready")
             && stream.active
             && landmarkerRef.current === poseTask
-            && handLandmarkerRef.current === handTask
           ) {
             updateCameraStatus("ready");
             setCameraError("");
@@ -459,10 +392,8 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
           updateCameraStatus("error");
         }
         poseTask?.close();
-        handTask?.close();
         if (landmarkerRef.current === poseTask) landmarkerRef.current = null;
-        if (handLandmarkerRef.current === handTask) handLandmarkerRef.current = null;
-        stopMediaStream(stream, video);
+                stopMediaStream(stream, video);
         if (streamRef.current === stream) streamRef.current = null;
       }
     }
@@ -477,7 +408,6 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
       }
       clearCanvas(canvasRef.current);
       poseCacheRef.current = { landmarks: null, timestamp: 0, guidance: null };
-      handCacheRef.current = { landmarks: [], timestamp: 0 };
       positionTrackerRef.current = createPositionTracker();
       positionStatusRef.current = null;
       if (positionBannerDimTimerRef.current) window.clearTimeout(positionBannerDimTimerRef.current);
@@ -489,8 +419,6 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
       if (streamRef.current === stream) streamRef.current = null;
       landmarkerRef.current?.close();
       landmarkerRef.current = null;
-      handLandmarkerRef.current?.close();
-      handLandmarkerRef.current = null;
       setPositioningAlertActive(false);
       cancelVoiceCues();
     };
@@ -501,7 +429,6 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
     smoothedAngleRef.current = null;
     clearCanvas(canvasRef.current);
     poseCacheRef.current = { landmarks: null, timestamp: 0, guidance: null };
-    handCacheRef.current = { landmarks: [], timestamp: 0 };
     positionTrackerRef.current = createPositionTracker();
     positionStatusRef.current = null;
     setPositionStatus(null);
@@ -528,7 +455,6 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
     let active = true;
     let frameId;
     let lastPoseInference = Number.NEGATIVE_INFINITY;
-    let lastHandInference = Number.NEGATIVE_INFINITY;
     const positionTracker = positionTrackerRef.current;
 
     const updatePositionBanner = (key) => {
@@ -557,16 +483,13 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
       const video = videoRef.current;
       const canvas = canvasRef.current;
       const landmarker = landmarkerRef.current;
-      const handLandmarker = handLandmarkerRef.current;
-      if (!video || !canvas || !landmarker || !handLandmarker) {
+      if (!video || !canvas || !landmarker) {
         positionStatusRef.current = null;
         setPositionStatus(null);
         stopMediaStream(streamRef.current, video);
         streamRef.current = null;
         landmarker?.close();
         landmarkerRef.current = null;
-        handLandmarker?.close();
-        handLandmarkerRef.current = null;
         setCameraEnabled(false);
         updateCameraStatus("off");
         return;
@@ -583,15 +506,6 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
 
       try {
         const frameTimestamp = performance.now();
-        if (frameTimestamp - lastHandInference >= HAND_INFERENCE_INTERVAL_MS) {
-          lastHandInference = frameTimestamp;
-          const handResult = handLandmarker.detectForVideo(video, frameTimestamp);
-          handCacheRef.current = {
-            landmarks: handResult?.landmarks ?? [],
-            timestamp: frameTimestamp,
-          };
-        }
-
         const shouldInferPose = frameTimestamp - lastPoseInference >= POSE_INFERENCE_INTERVAL_MS;
         if (shouldInferPose) {
           lastPoseInference = frameTimestamp;
@@ -611,11 +525,8 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
         }
 
         const poseCache = poseCacheRef.current;
-        const handCache = handCacheRef.current;
         const poseFresh = Array.isArray(poseCache.landmarks)
           && frameTimestamp - poseCache.timestamp <= POSE_FRESHNESS_MS;
-        const handFresh = Array.isArray(handCache.landmarks)
-          && frameTimestamp - handCache.timestamp <= HAND_FRESHNESS_MS;
         if (prepareCanvas(canvas, video)) {
           if (poseFresh && poseCache.landmarks) {
             const bodyTone = positionTracker.activeKey === "perfect"
@@ -625,7 +536,6 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
                 : "amber";
             drawPose(canvas, video, poseCache.landmarks, bodyTone);
           }
-          if (handFresh) drawHands(canvas, video, handCache.landmarks, HandLandmarker.HAND_CONNECTIONS);
         }
 
         if (shouldInferPose && poseFresh && poseCache.world) {
@@ -680,8 +590,6 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
         streamRef.current = null;
         landmarker.close();
         landmarkerRef.current = null;
-        handLandmarker.close();
-        handLandmarkerRef.current = null;
         clearCanvas(canvas);
         setCameraError(errorDetails(error));
         setTrackerStatus("Pose tracking unavailable");
@@ -701,7 +609,6 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
       if (animationFrameRef.current === frameId) animationFrameRef.current = null;
       clearCanvas(canvasRef.current);
       poseCacheRef.current = { landmarks: null, timestamp: 0, guidance: null };
-      handCacheRef.current = { landmarks: [], timestamp: 0 };
       setPositioningAlertActive(false);
       if (positionBannerDimTimerRef.current) window.clearTimeout(positionBannerDimTimerRef.current);
     };
@@ -814,7 +721,6 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
                   }
                   clearCanvas(canvasRef.current);
                   poseCacheRef.current = { landmarks: null, timestamp: 0, guidance: null };
-                  handCacheRef.current = { landmarks: [], timestamp: 0 };
                   positionTrackerRef.current = createPositionTracker();
                   updateCameraStatus("off");
                   setCameraEnabled(false);
