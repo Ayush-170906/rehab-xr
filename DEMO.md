@@ -16,6 +16,9 @@
 
 **Honest wording for today:** "Working webcam prototype. Live tracking is being tuned; the AR overlay is next." Don't claim headset support, clinical accuracy or legal compliance.
 
+## Slides
+[docs/slides/RehabXR-pitch.pptx](docs/slides/RehabXR-pitch.pptx): 9 slides with speaker notes and timings. To change them for good, edit `docs/slides/build_deck.py` and run it (needs `python-pptx`). Add the team name on slide 1 if the rules ask for it.
+
 ## Final pitch, 5 minutes (adjust to the official limit)
 | Time | On screen | Say |
 |---|---|---|
@@ -25,11 +28,26 @@
 | 1:20 | **A judge does 3 reps** | "The target is drawn around your own shoulder. Bend your elbow and see what happens." |
 | 2:40 | Finish; **ask before ticking "Save movement replay"**; save | "Pain, reach and form. No video was stored." |
 | 3:00 | Dashboard, Play, "Open report" | "Dr. Priya sees it now, and can replay the movement. These are joint positions; no video exists." |
-| 3:40 | Accuracy table | "This is our measured error, on this laptop." |
+| 3:40 | Slide 8, what we checked | The measured error if row D of TEST-PLAN is done; otherwise "not yet measured" |
 | 4:10 | Business | "Clinics subscribe; patients use the laptop they already have." |
 | 4:40 | Next step | "A pilot with one clinic, comparing against a goniometer." |
 
 Ask the judge first: "Any shoulder or arm pain? Please stop whenever you like." If yes, a team member does the reps.
+
+## Backup video, 90 seconds
+Record the screen with sound (Windows: Win+Alt+R in the browser), 1920×1080, notifications off. Sample patients only; ask anyone who appears on camera first.
+
+| Seconds | Show | Say |
+|---|---|---|
+| 0–10 | Slide 1 | "Physiotherapy at home that the therapist can see." |
+| 10–20 | Therapist list | "Meena needs attention: pain rose, reach dropped." |
+| 20–30 | Ramesh's plan | "Target 120°, safe limit 135°." |
+| 30–55 | Camera exercise, 3 reps, then one with a bent elbow | "The target is on my own shoulder." |
+| 55–65 | Finish: pain, tick the replay box, save | "No video is stored." |
+| 65–80 | Ramesh: Play, then Open report | "The therapist can replay and print it." |
+| 80–90 | Hand exercise, two grips | "The same for a hand." |
+
+Copy the file to the laptop **and** a USB stick, and play it once from the stick.
 
 ## Likely questions
 | Question | Answer |
@@ -45,13 +63,14 @@ Ask the judge first: "Any shoulder or arm pain? Please stop whenever you like." 
 Reset on the **morning of the demo**. The sample dates count back from the reset; two days later all three patients show "No session for 3 days".
 
 ```powershell
-npm --prefix server run seed
+npm run reset
 ```
 Puts Ramesh, Meena and Arjun back to their starting history. Then reload the page. It touches only those three, and also deletes the movement the last judge saved. If no judge agrees to a recording, play one of Meena's sample sessions and say it is a sample.
 
 ## Stage kit
 - Laptop and charger, external webcam, tape for the standing spot, plain background
 - Notifications off, Windows updates paused, browser zoom at 100%
-- App started and camera allowed **before** going on stage
-- Start each exercise once beforehand, the hand one too: the models download on first use (the hand model took over a minute on a slow connection)
+- Double-click `start-demo.cmd`; the app opens at http://127.0.0.1:5000. Keep its window open
+- Allow the camera **before** going on stage: the address is new, so the browser asks once
+- Start each exercise once beforehand. Nothing is downloaded: Wi-Fi may be off
 - If tracking fails for 10 seconds: switch to mock mode and say so. If the laptop fails: play the video from the USB stick
