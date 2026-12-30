@@ -5,6 +5,8 @@ import { EXERCISES, exerciseReading } from "../utils/exercises.js";
 import { mockFrame } from "../utils/mockFrame.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
+import { armArc, createArcSmoother } from "../utils/overlayMath.js";
+import ArcOverlay from "./ArcOverlay.jsx";
 import { armMetrics, torsoTilt } from "../utils/poseMetrics.js";
 import { blockingKey, createPositionTracker, guidanceFor, stabilizePosition } from "../utils/positionGuide.js";
 import DebugPanel from "./DebugPanel.jsx";
@@ -24,13 +26,13 @@ function isVisible(point, threshold = SKELETON_VISIBILITY_THRESHOLD) {
   return Boolean(point && (point.visibility ?? 0) >= threshold);
 }
 
-function drawPose(canvas, { landmarks, mock }, tone) {
+function drawPose(canvas, { landmarks, mock }, over) {
   const context = canvas.getContext("2d");
   if (!context) return;
-  context.lineWidth = Math.max(3, canvas.width / 220);
-  const color = tone === "green" ? "#35ed9b" : tone === "red" ? "#ff4d5e" : "#ffb547";
-  context.strokeStyle = color;
-  context.fillStyle = "#ffffff";
+  // Thin and quiet, so the arc stands out.
+  context.lineWidth = Math.max(2, canvas.width / 320);
+  context.strokeStyle = over ? "#ef4444" : "rgba(255, 255, 255, 0.6)";
+  context.fillStyle = "rgba(255, 255, 255, 0.8)";
   const toCanvas = (point) => ({
     x: point.x * canvas.width,
     y: point.y * canvas.height,
@@ -79,7 +81,9 @@ function prepareCanvas(canvas, { width, height }) {
   return true;
 }
 
-export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKey = 0, plan }) {
+const EMPTY_VIEW = { angle: 0, reps: 0, maxAngle: 0, formMessage: "Start the camera or try mock mode to begin.", tone: "normal" };
+
+export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
@@ -88,10 +92,13 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
   const mockRef = useRef(false);
   const overRef = useRef(false);
   const statsRef = useRef({ stats: createStats(), width: 0, height: 0, delegate: null, raw: null, smoothed: null });
-  const onMetricsRef = useRef(onMetrics);
   const onCompleteRef = useRef(onComplete);
   const publisherRef = useRef(null);
-  publisherRef.current ??= createPublisher((metrics) => onMetricsRef.current?.(metrics));
+  const [view, setView] = useState(EMPTY_VIEW);
+  publisherRef.current ??= createPublisher(setView);
+  const arcRef = useRef(null);
+  const smootherRef = useRef(null);
+  smootherRef.current ??= createArcSmoother();
   const positionTrackerRef = useRef(createPositionTracker());
   const positionStatusRef = useRef(null);
   const positionBannerDimTimerRef = useRef(null);
@@ -157,7 +164,6 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
 
   function publishStep(step, now) {
     showOverWarning(step.tone === "over" ? step.message : "");
-    if (angleRef) angleRef.current = step.value;
     publisherRef.current({
       angle: step.value,
       reps: step.reps,
@@ -172,7 +178,6 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
   // Keeps the rep count on screen while nothing is being measured.
   function publishIdle(formMessage) {
     showOverWarning("");
-    if (angleRef) angleRef.current = 0;
     const { counter, stats } = engineRef.current;
     publisherRef.current(
       { angle: 0, reps: counter.reps, maxAngle: stats.maxAngle, formMessage, tone: "normal" },
@@ -190,6 +195,7 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
     }
     // Standing wrong gives wrong angles, so nothing is shown, counted or saved.
     const blocked = blockingKey(positionTrackerRef.current);
+    if (blocked) arcRef.current = null;
     if (blocked === "settling") return;
     if (blocked) {
       setPartlyVisible(false);
@@ -204,6 +210,17 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
     statsRef.current.raw = exerciseReading(exercise, pose)?.value;
     statsRef.current.smoothed = step.value;
     publishStep(step, now);
+    const arc = armArc(frame, planRef.current);
+    if (arc) {
+      arcRef.current = {
+        arc: smootherRef.current(arc, now),
+        video: { width: frame.width, height: frame.height },
+        value: step.value,
+        tone: step.tone,
+        plan: planRef.current,
+        seenAt: now,
+      };
+    }
   }
 
   function handleFrame(frame) {
@@ -217,12 +234,7 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
     if (position.changed) updatePositionBanner(position.key);
     if (landmarks) measure(frame);
     else if (overRef.current) showOverWarning("");
-    if (prepareCanvas(canvas, frame) && landmarks) {
-      const { activeKey } = positionTracker;
-      let tone = activeKey ? guidanceFor(activeKey, planRef.current.side).tone : "amber";
-      if (overRef.current) tone = "red";
-      drawPose(canvas, frame, tone);
-    }
+    if (prepareCanvas(canvas, frame) && landmarks) drawPose(canvas, frame, overRef.current);
     if (frame.mock) return;
     statsRef.current.width = width;
     statsRef.current.height = height;
@@ -232,7 +244,6 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
     addSample(statsRef.current.stats, { now: finishedAt, processMs: finishedAt - startedAt, latencyMs });
   }
 
-  useEffect(() => { onMetricsRef.current = onMetrics; }, [onMetrics]);
   useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
   useEffect(() => { mockRef.current = mockMode; }, [mockMode]);
   // A new exercise session: asked for, plan changed, or switched between mock and camera,
@@ -240,6 +251,10 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
   useEffect(() => {
     planRef.current = plan;
     engineRef.current = createExerciseSession(plan);
+    arcRef.current = null;
+    smootherRef.current = createArcSmoother();
+    publisherRef.current = createPublisher(setView);
+    setView(EMPTY_VIEW);
   }, [sessionKey, planKey, mockMode]);
   useEffect(() => {
     positionTrackerRef.current = createPositionTracker();
@@ -260,13 +275,9 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
     window.clearTimeout(positionBannerDimTimerRef.current);
     setPositioningAlertActive(false);
     cancelVoiceCues();
-    publisherRef.current = createPublisher((metrics) => onMetricsRef.current?.(metrics));
-
-    if (!mockMode) publishIdle("Start the camera or try mock mode to begin.");
-    else {
-      if (angleRef) angleRef.current = 0;
-      showOverWarning("");
-    }
+    publisherRef.current = createPublisher(setView);
+    arcRef.current = null;
+    publishIdle(mockMode ? "" : EMPTY_VIEW.formMessage);
   }, [cameraStatus, mockMode]);
 
   useEffect(() => () => {
@@ -311,6 +322,11 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
           className="pose-canvas"
           aria-hidden="true"
         />
+        <ArcOverlay arcRef={arcRef} />
+        <div className="hud">
+          {(cameraStatus === "ready" || cameraStatus === "mock") && <div className="hud-angle">{Math.round(view.angle)}°</div>}
+          <div className="hud-reps">{view.reps} of {plan.targetReps} reps</div>
+        </div>
         {cameraStatus !== "ready" && !mockMode && <div className="camera-placeholder"><span className="camera-icon">◎</span><span>Camera preview appears here</span></div>}
         {(cameraStatus === "ready" || cameraStatus === "mock") && positionStatus && (
           <div className={`position-banner ${positionStatus.tone} ${positionBannerDimmed ? "dimmed" : ""}`} role="status" aria-live="polite">
@@ -326,6 +342,7 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
           {cameraStatus === "mock" ? "MOCK MODE" : cameraStatus === "ready" ? "CAMERA ON" : cameraStatus === "loading" ? "CAMERA LOADING" : "CAMERA OFF"}
         </div>
       </div>
+      <p className={`cue-text ${view.tone}`}>{view.formMessage}</p>
       {cameraError && !mockMode && <p className="camera-error" role="alert">{cameraError}</p>}
       <div className="tracker-controls">
         <span className="tracker-status">{trackerStatus}{mockMode && ` · Goal ${plan.targetAngle}° / ${plan.targetReps} reps`}</span>

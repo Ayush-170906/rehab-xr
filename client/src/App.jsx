@@ -1,14 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Navbar from "./components/Navbar.jsx";
 import PoseTracker from "./components/PoseTracker.jsx";
 import SessionSummary from "./components/SessionSummary.jsx";
 import TherapistDash from "./components/TherapistDash.jsx";
-import XRScene from "./components/XRScene.jsx";
 import { completePlan, EXERCISES } from "./utils/exercises.js";
 import { DEFAULT_EXERCISE, PATIENT_ID } from "./utils/patient.js";
 import { suggestedTarget } from "./utils/suggestion.js";
 
-const emptyMetrics = { angle: 0, reps: 0, maxAngle: 0, formMessage: "Raise your arm toward the target" };
 const idleSave = { status: "idle", message: "" };
 
 async function postJson(url, payload) {
@@ -24,13 +22,11 @@ async function postJson(url, payload) {
 
 export default function App() {
   const [mode, setMode] = useState("patient");
-  const [metrics, setMetrics] = useState(emptyMetrics);
   const [plan, setPlan] = useState(() => completePlan({ exercise: DEFAULT_EXERCISE }));
   const [sessionKey, setSessionKey] = useState(0);
   const [summary, setSummary] = useState(null);
   const [saveState, setSaveState] = useState(idleSave);
   const [suggestion, setSuggestion] = useState(null);
-  const angleRef = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -41,7 +37,6 @@ export default function App() {
     return () => { active = false; };
   }, []);
 
-  const handleMetrics = useCallback((nextMetrics) => setMetrics(nextMetrics), []);
   const handleComplete = useCallback((result) => {
     setSummary(result);
     setSaveState(idleSave);
@@ -84,7 +79,6 @@ export default function App() {
     setSummary(null);
     setSaveState(idleSave);
     setSuggestion(null);
-    setMetrics(emptyMetrics);
     setSessionKey((key) => key + 1);
   }
 
@@ -98,12 +92,12 @@ export default function App() {
               <div>
                 <p className="eyebrow">YOUR MOVEMENT SESSION</p>
                 <h1 id="patient-title">Small moves. Strong progress.</h1>
-                <p className="muted">Reach toward the floating ring at a pace that feels comfortable.</p>
+                <p className="muted">Raise your arm to the ring at a pace that feels comfortable.</p>
               </div>
               <div className="session-pill"><span className="status-dot" /> Session ready</div>
             </div>
 
-            <div className="patient-grid">
+            <div className="patient-stage">
               <div className="panel tracking-panel">
                 <div className="panel-heading">
                   <div>
@@ -116,27 +110,10 @@ export default function App() {
                   <span className="live-tag">LIVE</span>
                 </div>
                 <PoseTracker
-                  onMetrics={handleMetrics}
-                  angleRef={angleRef}
                   onComplete={handleComplete}
                   sessionKey={sessionKey}
                   plan={plan}
                 />
-              </div>
-              <div className="panel scene-panel">
-                <div className="panel-heading">
-                  <div>
-                    <p className="eyebrow">YOUR TARGET</p>
-                    <h2>Reach &amp; return</h2>
-                  </div>
-                  <span className="metric-chip">{Math.round(metrics.angle)}°</span>
-                </div>
-                <XRScene angle={metrics.angle} angleRef={angleRef} targetAngle={plan.targetAngle} />
-                <div className="session-stats">
-                  <div><span>Repetitions</span><strong>{metrics.reps} <small>/ {plan.targetReps}</small></strong></div>
-                  <div><span>Best reach</span><strong>{Math.round(metrics.maxAngle)}°</strong></div>
-                </div>
-                <p className={`cue-text ${metrics.tone ?? ""}`}>{metrics.formMessage}</p>
               </div>
             </div>
             {summary && (

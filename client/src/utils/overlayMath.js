@@ -1,5 +1,6 @@
 // Where the arc belongs on the body, in video pixels, and where that is on screen.
 import { EXERCISES } from "./exercises.js";
+import { createOneEuro } from "./oneEuro.js";
 import { ARMS, isSeen } from "./poseMetrics.js";
 
 const HIDDEN_WRIST = 1.9; // arm length as a multiple of the upper arm
@@ -63,4 +64,17 @@ export function placeArc({ x, y, length, rest, forward }, video, box) {
   const pivot = videoToOverlay({ x, y }, video, box);
   const along = videoToOverlay({ x: x + Math.cos(rest), y: y + Math.sin(rest) }, video, box);
   return { x: pivot.x, y: pivot.y, length: length * scale, rotation: direction(pivot, along), flip: forward };
+}
+
+// Steadies the joint, reach and direction. The direction is smoothed as a point on a circle,
+// so passing from +180 to -180 degrees doesn't spin the arc.
+export function createArcSmoother() {
+  const [x, y, length, cos, sin] = Array.from({ length: 5 }, () => createOneEuro());
+  return (arc, now) => ({
+    x: x(arc.x, now),
+    y: y(arc.y, now),
+    length: length(arc.length, now),
+    rest: Math.atan2(sin(Math.sin(arc.rest), now), cos(Math.cos(arc.rest), now)),
+    forward: arc.forward,
+  });
 }

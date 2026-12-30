@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { completePlan, EXERCISES } from "./exercises.js";
 import { mockFrame } from "./mockFrame.js";
-import { armArc, placeArc, pointOnArc, videoToOverlay } from "./overlayMath.js";
+import { armArc, createArcSmoother, placeArc, pointOnArc, videoToOverlay } from "./overlayMath.js";
 import { ARMS } from "./poseMetrics.js";
 
 const VIDEO = { width: 640, height: 480 };
@@ -65,4 +65,13 @@ test("a hidden wrist uses 1.9 times the upper arm; a hidden elbow gives no arc",
   assert.ok(Math.abs(armArc(frame, plan).length - 1.9 * 90) < 0.01);
   frame.landmarks[ARMS.right.elbow].visibility = 0;
   assert.equal(armArc(frame, plan), null);
+});
+
+test("smoothing does not spin the arc when the direction wraps around", () => {
+  const smooth = createArcSmoother();
+  const at = (rest) => ({ x: 10, y: 10, length: 100, rest, forward: 1 });
+  smooth(at(3.13), 0);
+  const next = smooth(at(-3.13), 33);
+  assert.ok(Math.abs(Math.abs(next.rest) - Math.PI) < 0.05);
+  assert.equal(next.forward, 1);
 });
