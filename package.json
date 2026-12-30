@@ -1,0 +1,9 @@
+{
+  "name": "rehabxr",
+  "private": true,
+  "scripts": {
+    "demo": "npm --prefix client run build && npm --prefix server start",
+    "reset": "npm --prefix server run seed",
+    "test": "npm --prefix client test && npm --prefix server test"
+  }
+}

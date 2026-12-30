@@ -1,17 +1,23 @@
 import "dotenv/config";
-import cors from "cors";
+import { exec } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import express from "express";
 import mongoose from "mongoose";
 import apiRoutes from "./routes/api.js";
+import { localOnly } from "./localOnly.js";
 
 const app = express();
 const port = Number(process.env.PORT) || 5000;
+// The database on this laptop, unless server/.env names another. The same default as seed.js.
+const database = process.env.MONGO_URI || "mongodb://127.0.0.1:27017/rehabxr";
 
-app.use(cors());
+app.use(localOnly); // no CORS headers either, so other websites can't read anything
 // Only a movement replay may be large. The first parser that matches is the one that counts.
 app.use("/api/sessions/:id/replay", express.json({ limit: "1mb" }));
 app.use(express.json({ limit: "32kb" }));
 app.use("/api", apiRoutes);
+// The built app, so one process is the whole product. In development Vite serves it instead.
+app.use(express.static(fileURLToPath(new URL("../client/dist", import.meta.url))));
 
 app.use((error, _req, res, _next) => {
   if (error instanceof SyntaxError && "body" in error) {
@@ -27,19 +33,24 @@ app.use((error, _req, res, _next) => {
   res.status(500).json({ error: "Internal server error" });
 });
 
-const server = app.listen(port, () => {
-  console.log(`RehabXR API listening on http://localhost:${port}`);
-  if (!process.env.MONGO_URI) {
-    console.warn("MONGO_URI is not set; API health and data endpoints will report the database as unavailable.");
-  }
+// Never the whole network: only this laptop can connect.
+const server = app.listen(port, "127.0.0.1", () => {
+  console.log(`RehabXR is running at http://127.0.0.1:${port}`);
+  if (process.env.OPEN_BROWSER) exec(`start "" http://127.0.0.1:${port}`); // Windows, from start-demo.cmd
+});
+server.on("error", (error) => {
+  console.error(error.code === "EADDRINUSE" ? `Port ${port} is in use. Is the app already running?` : error.message);
+  process.exit(1);
 });
 
-if (process.env.MONGO_URI) {
-  mongoose.connect(process.env.MONGO_URI).catch((error) => {
-    console.error("MongoDB connection failed:", error.message);
-    server.close(() => process.exit(1));
+// Without the database the app still opens, with sample data labelled as sample.
+function connect() {
+  mongoose.connect(database, { serverSelectionTimeoutMS: 5000 }).catch((error) => {
+    console.error("MongoDB connection failed, trying again in 5 s:", error.message);
+    setTimeout(connect, 5000);
   });
 }
+connect();
 
 function shutdown() {
   server.close(() => {

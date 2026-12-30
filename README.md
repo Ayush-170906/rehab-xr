@@ -1,71 +1,53 @@
 # RehabXR
 
-RehabXR is a no-headset upper-limb physiotherapy prototype for the Realms 2.0 XR Hackathon (MED-01). A patient uses a webcam (or a built-in mock mode) to track shoulder movement and interact with a floating 3D target. Therapists can review range-of-motion (ROM) progress and configure exercise goals.
+RehabXR is a no-headset arm and hand physiotherapy prototype for the Realms 2.0 XR Hackathon (MED-01). A webcam draws the target on the patient's own body, counts repetitions and warns at a safe limit. A therapist sets the plan, sees who needs attention, prints a report and replays a movement.
 
-> **Prototype notice:** Webcam pose estimates and the sample ROM series are for demonstration only. They are not medical advice or a substitute for clinical assessment.
+> **Prototype notice:** Webcam measurements and the sample patients are for demonstration only. They are not medical advice or a substitute for clinical assessment.
 
 ## Stack
 
 - **Client:** React, Vite, Tailwind CSS, MediaPipe Tasks Vision, Three.js / React Three Fiber, Recharts
 - **API:** Node.js, Express, Mongoose, MongoDB
 
-## Local setup
+## Run it
 
-Requirements: Node.js 20.19+ and npm. MongoDB is optional for the client demo, but required to persist protocols and sessions.
+Needs Node.js 20.19 or newer and MongoDB on this computer (without MongoDB the app opens with labelled sample data).
 
-1. Install dependencies:
-
-   ```powershell
-   cd client
-   npm install
-   cd ..\server
-   npm install
-   ```
-
-2. Configure MongoDB (skip this step to try the client with sample data):
-
-   ```powershell
-   cd server
-   Copy-Item .env.example .env
-   # Edit .env and set MONGO_URI to your MongoDB connection string.
-   ```
-
-To load the three sample patients (and to reset them later):
-
-   ```powershell
-   cd server
-   npm run seed
-   ```
-
-3. Run the API in one terminal:
-
-   ```powershell
-   cd server
-   npm run dev
-   ```
-
-4. Run the client in a second terminal:
-
-   ```powershell
-   cd client
-   npm run dev
-   ```
-
-   Open the Vite URL printed in the terminal (normally `http://localhost:5173`). Camera access requires localhost or HTTPS and browser permission. MediaPipe downloads its model and WASM assets on first use.
-
-### Exact commands from the repository root
+Once, with internet:
 
 ```powershell
-# Terminal 1
-cd server
-npm run dev
-
-# Terminal 2
-cd client
-npm run dev
+npm --prefix client ci
 ```
 
-For production builds, run `npm run build` in `client/`; start the API with `npm start` in `server/`.
+```powershell
+npm --prefix server ci
+```
+
+```powershell
+npm run reset
+```
+
+Then, with or without internet, double-click `start-demo.cmd`, or:
+
+```powershell
+npm run demo
+```
+
+Open `http://127.0.0.1:5000`. The app answers this computer only. `npm run reset` puts the three sample patients back to their starting history; starting the app never resets them.
+
+A database elsewhere on this computer can be named in `server/.env` (`MONGO_URI`, see `server/.env.example`).
+
+### While developing
+
+```powershell
+npm --prefix server run dev
+```
+
+```powershell
+npm --prefix client run dev
+```
+
+Open `http://127.0.0.1:5173`. Tests: `npm test`.
 
 ## Team branch workflow
 
@@ -79,16 +61,9 @@ Keep work isolated by feature so four contributors can work in parallel:
 
 ## Project layout
 
-- `client/src/components/` — patient navigation, pose tracking, target scene, therapist dashboard
-- `client/src/utils/` — angle calculation, rep state machine, speech cues
-- `server/models/` and `server/routes/` — persistence schemas and REST API
+- `client/src/components/` – patient and therapist screens
+- `client/src/utils/` – angles, rep counting, safety and alert rules, with tests
+- `client/public/models/` – the body and hand tracking models (Apache-2.0, see DEPENDENCIES.md)
+- `server/` – API, database models and the sample-patient reset
 
-## API
-
-- `GET /api/health` — API and MongoDB status
-- `GET /api/protocol?patientId=demo-patient&exercise=shoulder-flexion`
-- `POST /api/protocol` — upsert a patient's exercise protocol
-- `GET /api/sessions?patientId=demo-patient&exercise=shoulder-flexion`
-- `POST /api/sessions` — save a completed session
-
-The therapist dashboard uses realistic sample ROM values (75° to 120° across six weeks) when the API is unavailable or has no sessions yet.
+No login: keep it on the laptop, with sample people only. Design notes are in [PRD.md](PRD.md) and [ARCHITECTURE.md](ARCHITECTURE.md).
