@@ -3,6 +3,7 @@ import { createRepCounter, jointAngle, shoulderFlexion, updateRepCounter } from 
 import { cancelVoiceCues, setPositioningAlertActive, speakCue } from "../utils/voiceCues.js";
 import { createSession, recordFrame, summarize } from "../utils/sessionSummary.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
+import { createPublisher } from "../utils/publisher.js";
 import DebugPanel from "./DebugPanel.jsx";
 import usePoseTracking from "../hooks/usePoseTracking.js";
 
@@ -134,8 +135,6 @@ function drawPose(canvas, video, landmarks, tone) {
   const color = tone === "green" ? "#35ed9b" : tone === "red" ? "#ff4d5e" : "#ffb547";
   context.strokeStyle = color;
   context.fillStyle = "#ffffff";
-  context.shadowColor = color;
-  context.shadowBlur = 14;
   const toCanvas = (point) => ({
     x: point.x * canvas.width,
     y: point.y * canvas.height,
@@ -177,7 +176,9 @@ function prepareCanvas(canvas, video) {
   return true;
 }
 
-export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, targetAngle = 120, targetReps = 8 }) {
+export default function PoseTracker({
+  onMetrics, onComplete, angleRef, sessionKey = 0, targetAngle = 120, targetReps = 8,
+}) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const counterRef = useRef(createRepCounter({ targetAngle }));
@@ -187,6 +188,8 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
   const onMetricsRef = useRef(onMetrics);
   const onCompleteRef = useRef(onComplete);
   const targetRepsRef = useRef(targetReps);
+  const publisherRef = useRef(null);
+  publisherRef.current ??= createPublisher((metrics) => onMetricsRef.current?.(metrics));
   const positionTrackerRef = useRef(createPositionTracker());
   const positionStatusRef = useRef(null);
   const positionBannerDimTimerRef = useRef(null);
@@ -262,12 +265,13 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
     if (session.finished) formMessage = "Session complete — well done!";
     else if (bentNow) formMessage = "Keep your elbow straight — rep paused";
     else if (repCompleted) formMessage = "Rep completed — nice work!";
-    onMetricsRef.current?.({
+    if (angleRef) angleRef.current = smoothed;
+    publisherRef.current({
       angle: smoothed,
       reps: counterRef.current.reps,
       maxAngle: session.maxAngle,
       formMessage,
-    });
+    }, performance.now());
     if (repCompleted) speakCue("Rep completed");
     else if (bentNow) speakCue("Keep your elbow straight");
   }
@@ -321,6 +325,8 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
     window.clearTimeout(positionBannerDimTimerRef.current);
     setPositioningAlertActive(false);
     cancelVoiceCues();
+    publisherRef.current = createPublisher((metrics) => onMetricsRef.current?.(metrics));
+    if (angleRef) angleRef.current = 0;
 
     if (!mockMode) {
       onMetricsRef.current?.({
@@ -359,6 +365,7 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
       let formMessage = "Mock movement · follow the ring";
       if (session.finished) formMessage = "Mock session complete";
       else if (counted.repCompleted) formMessage = "Rep completed — nice work!";
+      if (angleRef) angleRef.current = angle;
       onMetricsRef.current?.({
         angle,
         reps: counted.state.reps,

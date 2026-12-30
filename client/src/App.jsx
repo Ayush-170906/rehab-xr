@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Navbar from "./components/Navbar.jsx";
 import PoseTracker from "./components/PoseTracker.jsx";
 import SessionSummary from "./components/SessionSummary.jsx";
@@ -30,6 +30,7 @@ export default function App() {
   const [summary, setSummary] = useState(null);
   const [saveState, setSaveState] = useState(idleSave);
   const [suggestion, setSuggestion] = useState(null);
+  const angleRef = useRef(0);
 
   useEffect(() => {
     let active = true;
@@ -125,6 +126,7 @@ export default function App() {
                 </div>
                 <PoseTracker
                   onMetrics={handleMetrics}
+                  angleRef={angleRef}
                   onComplete={handleComplete}
                   sessionKey={sessionKey}
                   targetAngle={protocol.targetAngle}
@@ -139,7 +141,7 @@ export default function App() {
                   </div>
                   <span className="metric-chip">{Math.round(metrics.angle)}°</span>
                 </div>
-                <XRScene angle={metrics.angle} targetAngle={protocol.targetAngle} />
+                <XRScene angle={metrics.angle} angleRef={angleRef} targetAngle={protocol.targetAngle} />
                 <div className="session-stats">
                   <div><span>Repetitions</span><strong>{metrics.reps} <small>/ {protocol.targetReps}</small></strong></div>
                   <div><span>Best reach</span><strong>{Math.round(metrics.maxAngle)}°</strong></div>
