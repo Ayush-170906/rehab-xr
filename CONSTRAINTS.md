@@ -13,7 +13,7 @@ These are instructions, not enforcement: check every diff.
 
 ## Privacy logic
 - Camera frames, images and audio are never stored, uploaded or logged. No analytics SDK.
-- The API receives numeric session results, the plan and, **only when the patient ticks "Save movement replay"**, positions of 8 upper-body joints, each with the angle and the form mark the screen showed. No face or hand landmarks. Until the patient decides, positions stay in the browser's memory; leaving the finish screen drops them.
+- The API receives numeric session results, the plan, the therapist's notes and message, the patient's optional one-line comment and, **only when the patient ticks "Save movement replay"**, positions of 8 upper-body joints, each with the angle and the form mark the screen showed. No face or hand landmarks. Until the patient decides, positions stay in the browser's memory; leaving the finish screen drops them.
 - The API and database stay on the laptop. No cloud services.
 - No real patient data until authentication, consent and retention controls exist. Sample patients only. The "practice patients" a therapist can add are made-up people too: marked as sample, removable, and the form says not to enter real details.
 

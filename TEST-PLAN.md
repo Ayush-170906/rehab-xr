@@ -60,6 +60,8 @@ Healthy person only, safe limit well inside their comfortable range. Run `npm ru
 |---|---|---|---|
 | 23 | One arm exercise with the demonstration shown, then hidden | Feels equally quick | |
 | 24 | Someone new copies the figure, arm and hand | Right arm, right way to stand, no explanation | |
+| 25 | Two exercises in a row with a real camera: finish, save, press "Next" | The second starts with its own target and limit | |
+| 26 | After row 25, open the therapist's list and that patient | "2 of 2 done today"; both sessions in History | |
 
 ## 1. Tracking speed (Phase 1)
 Same laptop, plugged in, same room and light. 30 seconds each, from the developer panel (R-27).

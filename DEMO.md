@@ -24,7 +24,7 @@
 |---|---|---|
 | 0:00 | One sentence | "Between two physio visits, nobody knows whether the exercise was done, or done right." |
 | 0:30 | Therapist list | "Dr. Priya opens her day. Meena needs attention, and here is why." |
-| 1:00 | Ramesh's plan | "Target 120°, never past 135°. Saved." |
+| 1:00 | Ramesh, Plan tab | "Two exercises, in her order. Target 120°, never past 135°. Saved." |
 | 1:20 | **A judge does 3 reps** | "The target is drawn around your own shoulder. Bend your elbow and see what happens." |
 | 2:40 | Finish; **ask before ticking "Save movement replay"**; save | "Pain, reach and form. No video was stored." |
 | 3:00 | Dashboard, Play, "Open report" | "Dr. Priya sees it now, and can replay the movement. These are joint positions; no video exists." |
@@ -41,7 +41,7 @@ Record the screen with sound (Windows: Win+Alt+R in the browser), 1920×1080, no
 |---|---|---|
 | 0–10 | Slide 1 | "Physiotherapy at home that the therapist can see." |
 | 10–20 | Therapist list | "Meena needs attention: pain rose, reach dropped." |
-| 20–30 | Ramesh's plan | "Target 120°, safe limit 135°." |
+| 20–30 | Ramesh, Plan tab | "Two exercises. Target 120°, safe limit 135°." |
 | 30–55 | Camera exercise with the demonstration beside it, 3 reps, then one with a bent elbow | "She shows it; the target is on my own shoulder." |
 | 55–65 | Finish: pain, tick the replay box, save | "No video is stored." |
 | 65–80 | Ramesh: Play, then Open report | "The therapist can replay and print it." |

@@ -69,7 +69,7 @@ server/
   localOnly.js              refuses any host name but this laptop's
   routes/api.js             endpoints and validation
   seed.js                   `npm run seed` (from the root: `npm run reset`): reset the sample patients
-  models/Patient.js, Protocol.js, Replay.js, Session.js
+  models/Change.js, Patient.js, Protocol.js, Replay.js, Session.js
 ```
 
 ## Component contracts
@@ -79,10 +79,14 @@ server/
 | `PoseTracker` | `onComplete(summary)`, `onBack`, `sessionKey`, `plan`, `best`, `startInMock`, `rangeFirst` |
 | `ArcOverlay` | `arcRef` ({arc, video, value, reps, tone, plan, best, fix, seenAt} or null) |
 | `PatientList` | `people` ({patients, connected}), `onOpen(patientId)` |
-| `TherapistDash` | `patient`, `connected`, `onBack`, `onPlanSaved(plan)` |
-| `TodayScreen` | `patient`, `plan`, `best`, `onStart(mock, painBefore, rangeFirst)`, `onSkip(pain)` (a promise) |
-| `FinishScreen` | `summary` (with `frames`), `painBefore`, `saveState` (`replay`: saving, saved, failed or undefined), `suggestion`, `onSave(painAfter, keepReplay)`, `onRetryReplay`, `onDone`, `onRestart` |
-| `HistoryTable` | `sessions`, `caption`, `onPlay(session, buttonId)` (without it, no replay column) |
+| `TherapistDash` | `patient`, `connected`, `onBack`, `onPatientChanged(patient)`, `onRemoved(patientId)` |
+| `PlanTab` | `patient`, `connected`, `sessions`, `onPatientChanged(patient)` |
+| `AlertReview` | `patient`, `flags`, `upTo`, `connected`, `onPatientChanged(patient)` |
+| `Tabs` | `label`, `tabs` ([id, name]), `chosen`, `onChoose(id)`; panels are `panel-<id>` |
+| `MyProgress` | `sessions` (null while loading), `exercises` (plans), `onBack` |
+| `TodayScreen` | `patient`, `plan`, `best`, `progress`, `today` (from `todayState`), `days`, `picked`, `carriedPain`, `onPick(exercise)`, `onStart(mock, painBefore, rangeFirst)`, `onSkip(pain)` (a promise), `onProgress` |
+| `FinishScreen` | `summary` (with `frames`), `painBefore`, `saveState` (`replay`: saving, saved, failed or undefined), `suggestion`, `next` (plan or null), `onSave(painAfter, keepReplay, comment)`, `onRetryReplay`, `onDone`, `onRestart`, `onNext(painAfter, exercise)` |
+| `HistoryTable` | `sessions`, `caption`, `onPlay(session, buttonId)` (without it, no replay column), `comments` (show the patient's) |
 | `Report` | `patient`, `connected`, `sessions`, `plan` (saved, or null), `exercise`, `side`, `onBack` |
 | `ReplayView` | `session`, `name`, `onBack` |
 | `PainScale` | `legend`, `value`, `onChange(score)`, `disabled` |
@@ -116,7 +120,11 @@ server/
 
 Records saved before Phase 2 lack the optional fields and still load.
 
-**Patient:** `patientId` (unique), `name`, `age`, `condition`, `sample`, and optional `notes`, `notesAt`. Sessions may carry `sample: true`, set only by the reset command.
+**Patient:** `patientId` (unique), `name`, `age`, `condition`, `sample`, and optional `notes`, `notesAt`, `message` (≤ 300), `messageAt`, `programme` (`order` exercise ids, `days` 0–6 with 0 Sunday, `paused`, `resumedAt`), `review` (`upTo`, `note` ≤ 200, `at`). A record without `programme` means the exercise saved last, every day.
+
+**Change:** `patientId`, `kind` (`plan`, `order`, `days`, `paused`), `exercise` (for a plan), `before`, `after`, `createdAt`.
+
+Sessions may also carry `comment` (≤ 200), and `sample: true`, set only by the reset command.
 
 **Replay:** `sessionId` (unique), `frames` (see TRD section 5). The reset command deletes the replays of the sample patients' sessions.
 
@@ -124,15 +132,18 @@ Records saved before Phase 2 lack the optional fields and still load.
 | Method | Path | Body / query | Returns |
 |---|---|---|---|
 | GET | `/api/health` | | 200 ok, or 503 without DB |
-| GET | `/api/patients` | | `{ patients }` |
+| GET | `/api/patients` | | `{ patients }`, each `programme` sent as `{ exercises: [plan], days, paused, resumedAt? }` |
 | POST | `/api/patients` | `name, age, condition` | 201 `{ patient }` (a practice patient) |
 | DELETE | `/api/patients/:id` | | practice patients only; 403 otherwise |
 | PUT | `/api/patients/:id/notes` | `notes` | `{ patient }` |
-| GET | `/api/protocol/active` | `?patientId` | the most recently saved plan, with defaults filled in |
+| PUT | `/api/patients/:id/message` | `message` | `{ patient }` |
+| PUT | `/api/patients/:id/programme` | `order, days, paused` | `{ patient }`; 400 for an exercise without a saved plan |
+| POST | `/api/patients/:id/review` | `upTo[, note]` | `{ patient }` |
+| GET | `/api/patients/:id/changes` | | `{ changes }`, newest first, max 50 |
 | GET | `/api/protocol` | `?patientId&exercise` | `{ protocol }` (null if none) |
-| POST | `/api/protocol` | `patientId, exercise, targetAngle, targetReps[, side, maxSafeAngle]` | `{ protocol }` (upsert); 400 if the target is above the limit |
+| POST | `/api/protocol` | `patientId, exercise, targetAngle, targetReps[, side, maxSafeAngle]` | `{ protocol, patient }` (upsert, and adds the exercise to the programme); 400 if the target is above the limit |
 | GET | `/api/sessions` | `?patientId[&exercise]` | `{ sessions }`, newest first, max 100, each with `hasReplay` |
-| POST | `/api/sessions` | `patientId, exercise, maxAngle, repsCompleted, accuracy, durationSec[, formErrors]` | 201 `{ session }` |
+| POST | `/api/sessions` | `patientId, exercise, maxAngle, repsCompleted, accuracy, durationSec[, formErrors, comment]` | 201 `{ session }` |
 | GET | `/api/sessions/:id/replay` | | `{ replay }`, or 404 |
 | POST | `/api/sessions/:id/replay` | `frames` (max 1 MB) | 201 `{ saved: true }`; 404 without the session; a second one is ignored |
 

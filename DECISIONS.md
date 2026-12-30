@@ -138,3 +138,15 @@ Add an entry when picking a library or pattern: what, why, what was rejected.
 | D-261 | No PIN or login | Owner | The app answers only this laptop |
 | D-262 | Added patients are practice patients: sample, removable | Plan | No real people without login and consent |
 | D-263 | A lower reach is never pointed out to the patient | Plan | That is for the therapist |
+
+## Phase 10, 2026-12-30
+| ID | Decision | By | Why |
+|---|---|---|---|
+| D-264 | Phone means phone-size screens on the laptop, not a real phone | Owner | No login or certificate to build before the final |
+| D-265 | The patient's page has tabs: Overview, Plan, History, Notes | Owner | The one long page was 2,760 px on a phone |
+| D-266 | A pause blocks exercising; a rest day only advises | Owner | A demo is never stuck on a rest day |
+| D-267 | Pain is asked once first, then after each exercise | Owner | One question fewer per exercise |
+| D-268 | The programme (order, days, pause) is on the patient record; settings stay in Protocol | Plan | No data to move |
+| D-269 | Comments and messages are text, a change to "numbers only" in CONSTRAINTS | Owner | Asked for both directions |
+| D-270 | A review clears the list only, never the report or the block on +5° | Plan | Seeing an alert doesn't make it safe |
+| D-271 | A session with no reps leaves the exercise to do | Plan | Stopping at once is not doing it |

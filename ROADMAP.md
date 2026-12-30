@@ -131,6 +131,20 @@ Status: `[ ]` todo, `[~]` partly done, `[x]` done. FR numbers refer to [PRD.md](
 
 **Gate (open):** a person copies the figure without help, with a real camera.
 
+## Phase 10 — Dashboards and programme (added by the owner, 2026-12-30)
+Branch `dashboards`. Feature stop 12 Jan; unfinished steps are dropped so Phase 8 keeps its days.
+
+| | ID | Task | FR | Done when |
+|---|---|---|---|---|
+| [x] | R-62 | Several exercises, exercise days, pause; therapist tabs | 37 | Therapist sets it, patient follows it |
+| [x] | R-63 | Today's list, next exercise, pain carried over | 37, 38 | Two exercises in one go |
+| [x] | R-64 | Reviewed alerts, change history, today's state in the list | 39, 40 | Alert clears and comes back with a new session |
+| [x] | R-65 | Message, comment, My progress | 41 to 43 | Both directions shown |
+| [x] | R-66 | Phone-size screens | 44 | Checked at 360, 375, 768 and 1366 px |
+| [ ] | R-67 | Real camera: two exercises in a row (TEST-PLAN rows 25 and 26) | 37 | Owner's check, before merging |
+
+**Gate (open):** R-67.
+
 ## Final (17 – 18 Jan)
 Tag the rehearsed version first (`git tag final-ready`). Then fix only what breaks the demo, and rehearse.
 

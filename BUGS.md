@@ -6,6 +6,8 @@
 | ID | Sev | Bug | Where | Evidence | Fix |
 |---|---|---|---|---|---|
 | B-011 | High | Camera mode is laggy or gives wrong readings | `PoseTracker.jsx` | Reported by the owner: lag, wrong angle, missed reps, while facing the camera | Phase 1 fixes built, awaiting a camera check |
+| B-024 | Low | A session stopped with no reps and saved raises "Best reach 0°, … below the last 3 sessions" | `redFlags.js` | Reproduced with a pretend camera | Not changed: it is the existing range rule |
+| B-025 | Low | A report with 10 long lines of therapist notes runs onto a second page | `Report.jsx` | Measured with the print rules applied | Not changed |
 | B-010 | High before real data | No login: anyone using this laptop can read everything. Since Phase 8 the app answers only this laptop and no other website can read it | `server/` | Code reading | Login and consent before real patients |
 
 ## Fixed

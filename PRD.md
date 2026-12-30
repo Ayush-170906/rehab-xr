@@ -29,7 +29,9 @@ One product serves all three through the same settings: arm, exercise, target, m
 ## 4. Scope
 **In:** four exercises, target drawn over the live camera, form checks, pain and safe-angle checks, demo patients, dashboard, alerts, printable report, 3D replay, English voice and text, everything running on one laptop.
 
-**Out for the final:** accounts and login, real patient data, hosting, phones, other languages, native headset apps, diagnosis or treatment advice.
+Phone-size screens (360–430 px) are in scope since Phase 10; the app still runs only on the laptop.
+
+**Out for the final:** accounts and login, real patient data, hosting, use from a real phone, other languages, native headset apps, diagnosis or treatment advice.
 
 **Stretch:** WebXR view, tested only in an emulator because no headset is available.
 
@@ -85,6 +87,14 @@ Status: Done / Part / New.
 | FR-34 | Therapist notes | Saved per patient and printed on the report; never shown to the patient | Should | Built |
 | FR-35 | Practice patients | Add and remove made-up patients for demonstrations; never real people | Could | Built |
 | FR-36 | Patient progress | Two short sentences on the Today screen; a lower reach is not pointed out | Should | Built |
+| FR-37 | Programme | Up to four exercises in the therapist's order, exercise days, pause; the patient sees today's list and is offered the next | Should | Built; camera check needed |
+| FR-38 | Pain between exercises | The score after one exercise is the score before the next; at 7 or more the app advises stopping | Should | Built |
+| FR-39 | Reviewed alerts | "Mark as reviewed" clears the list until a newer session raises an alert; the report still shows the alert | Should | Built |
+| FR-40 | Change history | Each plan, order, day and pause change with date, old and new value; not who, as there is no login | Could | Built |
+| FR-41 | Message to the patient | Shown on Today; separate from the private notes | Should | Built |
+| FR-42 | Comment after exercise | One optional line, shown in the therapist's history | Could | Built |
+| FR-43 | My progress | The patient's own chart, last 7 days and past sessions; no alerts, no lower reach pointed out | Could | Built |
+| FR-44 | Phone-size screens | No sideways scrolling and controls at least 44 px at 360 to 430 px | Should | Built |
 | FR-32 | WebXR view | Opens in an emulator without breaking webcam mode | Could | Dropped (owner, Phase 7) |
 
 ## 7. Quality targets
@@ -108,13 +118,14 @@ These thresholds are **starting values proposed by the team, not clinical guidan
 | Pain rises | By 3 or more, or 7 or more after | Red flag |
 | Over safe limit | Above the maximum safe angle | Immediate warning, no credit, event stored |
 | Range drops | Best reach 10° or more below the average of the previous 3 sessions | Red flag |
-| Sessions missed | None for 3 days | Reminder flag |
+| Sessions missed | None on the last 3 exercise days; none while paused | Reminder flag |
 
 The app can warn a person; it can't physically stop a movement. It also can't warn while the person stands the wrong way, because it can't measure then. Never describe the safe limit as protection. Keep the prototype notice visible.
 
 How the alerts work (Phase 5, owner's decisions of 2026-12-30):
 - A patient who chooses "Not today" because of pain is saved as a skipped day and shown under "Needs attention".
 - Passing the safe limit even once puts the patient under "Needs attention".
+- "Mark as reviewed" hides alerts from sessions already on screen, and restarts the missed count. It never unblocks the +5° suggestion.
 - Alerts look at every record of the patient's latest day, so a later, easier exercise can't hide a bad one. Missing pain never raises an alert.
 - Days are calendar days. A skipped day does not count as a session.
 - No higher target is suggested while a red flag is open, and only sessions at the current target, exercise and arm count.
@@ -122,6 +133,7 @@ How the alerts work (Phase 5, owner's decisions of 2026-12-30):
 ## 9. Privacy
 - No video or images are stored or sent.
 - The 3D replay stores joint positions only, for 8 upper-body points (with the angle and form mark shown at that moment), and only when "Save movement replay" is on. A saved replay stays until its patient is reset; there is no button yet to delete one.
+- Comments and messages are free text typed about made-up people. Don't type a real person's details.
 - Everything stays in the database on the laptop.
 - Demo and sample people only. Real patients need login, consent, deletion and a legal review first. Don't claim "DPDP compliant".
 

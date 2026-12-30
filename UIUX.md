@@ -57,7 +57,7 @@ Sentence case everywhere. Remove today's small all-capitals labels above heading
 - Text is left-aligned; only the live angle is centred on its joint.
 - Buttons: 48px high on every screen, 64px on the exercise screen. One primary button per screen.
 - Visible focus ring: 3px `--brand` with a 2px gap.
-- Design for 1366×768 and 1920×1080. It must still work at 768px wide.
+- Design for 1366×768 and 1920×1080. It must still work at 768px wide, and at 360 to 430px (Phase 10): one column, controls at least 44px, history as cards, Start kept in reach once it can be pressed. Phone rules go in `@media screen`, so printing is unchanged.
 
 ## 5. Screens
 
@@ -157,6 +157,12 @@ Name, condition, period; the plan; chart; table of the last 10 sessions; alerts;
 
 ### 5.7 Replay
 Skeleton on a plain background with play, pause, scrub and speed (0.5×, 1×). The angle and any form errors appear on the timeline. A slider turns the view. Form errors are triangles, passed limits squares. Label: "Joint positions only. No video was recorded.", or "Sample movement, not a recording." for sample sessions.
+
+### 5.8 Phase 10: programme, tabs and progress
+- **Therapist, one patient:** alerts and "Mark as reviewed" on top, then tabs Overview, Plan, History, Notes. Plan: exercises in order (Edit, Up, Down, Remove, Add), exercise days, Pause, changes. Notes: the message to the patient, marked "the patient sees this", above the private notes.
+- **Patient, Today:** greeting and "My progress", the therapist's message, today's exercises as a row (✓ done, → now, ○ to do), then as before. Paused and rest days say so in words.
+- **Finish:** an optional comment; after saving, "Next: <exercise>" unless pain is 7 or more.
+- **My progress:** last 7 days, reach and target chart (no safe limit), past sessions.
 
 ## 6. Empty and error states
 | Situation | Text | Action |
