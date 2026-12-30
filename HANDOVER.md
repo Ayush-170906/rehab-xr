@@ -3,12 +3,12 @@
 Rewrite "Now" after every approved change. Keep it short.
 
 ## Now (2026-12-30)
-- **Code:** branch `gaurav`. Phase 7 is pushed. Phase 8 commits are local, not pushed. `main` is still `ee40e2c`.
-- **Built in Phase 8:** tracking files served from the laptop; one start command (`start-demo.cmd` or `npm run demo`, http://127.0.0.1:5000); app answers this laptop only; lost-camera message; pitch slides in `docs/slides/`; video shot list in DEMO.md.
-- **Verified:** 203 client and 2 server tests; a fresh clone starts with one command; both real models load with every outside address blocked; demo story twice in a row, and recovery and safety checks, with a pretend camera.
+- **Code:** branch `gaurav`. Phase 8 is pushed. The five-finger overlay commits are local, not pushed. `main` is still `ee40e2c`.
+- **Built:** Phase 8 (offline files, one start command, slides), then `main`'s cyan five-finger hand overlay with a tick per finger in the hand exercise. 10 slides.
+- **Verified:** 214 client and 2 server tests; a fresh clone starts with one command; both real models load with every outside address blocked; demo story twice, hand and finger checks with a pretend camera. The owner has tried the hand exercise once with a real camera (before the finger ticks).
 - **Real camera (owner, 2026-12-30, before Phase 4):** raise arm forward twice and elbow bend once, 8 of 8 reps each.
-- **Not verified:** anything with a real camera since Phase 4; Wi-Fi actually off; start after a restart; double-clicking `start-demo.cmd`; voice by ear.
-- **Next (owner):** TEST-PLAN.md section 0b (30 minutes), then the video, five rehearsals, and `git tag final-ready`. No new features.
+- **Not verified:** finger ticks on a real hand; Wi-Fi actually off; start after a restart; double-clicking `start-demo.cmd`; voice by ear.
+- **Next (owner):** TEST-PLAN.md rows 20 to 22, then section 0b (30 minutes), the video, five rehearsals, and `git tag final-ready`.
 - **Deadline:** Round 1 is 30 Dec 2026; the final is 17–18 Jan 2027.
 
 ## Open questions

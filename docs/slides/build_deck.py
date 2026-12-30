@@ -117,9 +117,24 @@ for y, head, body in [
 picture(page, "exercise", 4.6, 1.7, 8.1, 4.8, "Exercise screen in mock mode: an arc from the shoulder with the target at 120 degrees and the safe limit at 135 degrees")
 text(page, 4.6, 6.4, 8.1, 0.4, ["Shown in mock mode, with a pretend patient"], size=12, colour=MUTED)
 
-# 4. Live demo
+# 4. Large movements and fingers
+page = slide("From the shoulder to the fingertips",
+             "1:15 to 1:30\nThe same app for a large shoulder movement and for the fingers: it checks each finger "
+             "while the hand opens. Don't call it a measure of dexterity.")
+for x, name, head, body, described in [
+    (0.7, "arm", "Arm", "Reach against the therapist's target, in degrees",
+     "Mock mode: an arc from the shoulder filled up to the 120 degree target"),
+    (6.9, "hand", "Hand", "Each of five fingers ticks as it reaches the target",
+     "Mock mode: a cyan hand with a tick on each of the five fingertips"),
+]:
+    text(page, x, 1.6, 5.7, 0.5, [head], size=26, colour=BRAND, bold=True)
+    text(page, x, 2.15, 5.7, 0.4, [body], size=18)
+    picture(page, name, x, 2.75, 5.7, 3.9, described)
+text(page, 0.7, 6.8, 11.9, 0.4, ["Both shown in mock mode, with a pretend patient"], size=12, colour=MUTED)
+
+# 5. Live demo
 page = slide("Live demo",
-             "1:15 to 3:30\nAsk the judge first: any shoulder or arm pain? Please stop whenever you like. If yes, a team "
+             "1:30 to 3:40\nAsk the judge first: any shoulder or arm pain? Please stop whenever you like. If yes, a team "
              "member does the reps. Ask before ticking 'Save movement replay'. If tracking fails for 10 seconds, switch "
              "to mock mode and say so. If the laptop fails, play the video.", background=BRAND, colour=WHITE)
 for index, step in enumerate([
@@ -133,23 +148,23 @@ for index, step in enumerate([
     text(page, 0.7, y, 0.7, 0.6, [str(index + 1)], size=30, colour=TINT, bold=True)
     text(page, 1.5, y + 0.05, 10.8, 0.6, [step], size=26, colour=WHITE)
 
-# 5. The therapist's list
+# 6. The therapist's list
 page = slide("The therapist sees who needs attention, and why",
-             "3:30 to 3:45\nIf the demo worked, pass quickly. Meena is on top because pain rose and reach dropped. "
+             "3:40 to 3:50\nIf the demo worked, pass quickly. Meena is on top because pain rose and reach dropped. "
              "These are sample patients.")
 picture(page, "list", 0.9, 1.65, 11.5, 5.2, "Patient list: Meena under Needs attention with her reasons, Ramesh and Arjun on track")
 
-# 6. Report and replay
+# 7. Report and replay
 page = slide("One page to print, and the movement to replay",
-             "3:45 to 4:00\nOne A4 page for the file. The replay is joint positions only: no video exists. It is saved "
+             "3:50 to 4:05\nOne A4 page for the file. The replay is joint positions only: no video exists. It is saved "
              "only when the patient agrees. The movement shown here is a sample.")
 picture(page, "report", 0.7, 1.65, 4.2, 5.3, "A one-page report: alerts, plan, a chart of best reach, the last sessions and space for notes")
 picture(page, "replay", 5.3, 1.65, 7.4, 4.6, "Replay screen: a moving skeleton with a timeline of the angle")
 text(page, 5.3, 6.4, 7.4, 0.5, ["Sample patient and sample movement, not a recording"], size=12, colour=MUTED)
 
-# 7. Safety and privacy
+# 8. Safety and privacy
 page = slide("Safety and privacy",
-             "4:00 to 4:20\nThe safe limit warns; it cannot stop a movement. It supports a therapist and does not "
+             "4:05 to 4:20\nThe safe limit warns; it cannot stop a movement. It supports a therapist and does not "
              "replace one. There is no login yet, which is why we use sample patients only.")
 for x, head, lines in [
     (0.7, "Safety", [
@@ -169,27 +184,28 @@ for x, head, lines in [
     text(page, x + 0.35, 2.1, 5.2, 0.6, [head], size=26, colour=BRAND, bold=True)
     text(page, x + 0.35, 2.95, 5.2, 3.4, lines, size=20, gap=18)
 
-# 8. Measured and not
+# 9. Measured and not
 page = slide("What we have checked, and what we haven't",
              "4:20 to 4:40\nSay it plainly. When the accuracy readings exist, put the measured error and the number of "
              "readings here; until then it stays 'not yet measured'.")
 text(page, 0.7, 1.7, 5.8, 0.5, ["Checked"], size=26, colour=BRAND, bold=True)
 text(page, 0.7, 2.45, 5.8, 4.4, [
-    "205 automated tests pass",
+    "216 automated tests pass",
     "Runs with the internet blocked",
     "Safety rules, saving and recovery, with a simulated camera",
-    "Early build, one person, real camera: 8 of 8 repetitions in each of 3 sessions",
+    "Early build, one person, real camera: 8 of 8 arm repetitions in each of 3 sessions",
+    "One person has tried the hand exercise with a real camera: 8 of 8 repetitions, one session",
 ], size=20, gap=20)
 text(page, 6.9, 1.7, 5.8, 0.5, ["Not yet"], size=26, colour=RED, bold=True)
 text(page, 6.9, 2.45, 5.8, 4.4, [
     "Angle accuracy against a goniometer: not yet measured",
     "Bad-form and short repetitions with a real camera",
-    "The hand exercise with a real hand",
+    "Finger ticks and the finger scale with a real hand",
     "A physiotherapist's review",
     "Any use with patients",
 ], size=20, gap=20)
 
-# 9. Next
+# 10. Next
 page = slide("What comes next",
              "4:40 to 5:00\nEnd on the pilot.\n\nLikely questions\nIs this XR? The arc and target are fixed to the body in "
              "live video, so it is camera-based AR. Headsets are a later option.\nCan it hurt someone? It never raises a "

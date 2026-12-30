@@ -59,6 +59,7 @@ One file, `client/src/utils/exercises.js`, describes each exercise as data. Comp
 - **Lean:** the hip-to-shoulder line tilts more than 15° from where it was at the start.
 - **Hand opening (as built, Phase 7):** average wrist-to-fingertip distance of four fingers, divided by palm length (wrist to middle knuckle), from 1.0 (fist, 0%) to 1.8 (flat, 100%). One scale for everybody, so days can be compared; the two ends are estimates until a camera check (`utils/handGrip.js`). `?debug=1` shows the ratio.
 - **Palm check:** the order of the knuckles around the wrist. The back of the other hand passes it; known limit.
+- **Per finger (`fingerOpenings`):** each finger has its own flat value (index 1.85, middle 1.95, ring 1.85, little 1.55 palm lengths; thumb 0.5 to 1.2 from the little finger's knuckle). A finger gets a tick at the target and loses it 5 below. Ticks are shown live only: not saved or sent, and a rep still counts on the four-finger average. All values are estimates until a camera check.
 - **Hand grip has** no safe limit (its plan stores 100), no form score, no "+5" suggestion and no movement replay. The hand model loads only for this exercise.
 - **Range check (`utils/rangeCheck.js`):** the same engine with a target of rest + 15 and three reps; a reach with bad form or past the limit doesn't count. The exercise starts 4 seconds later; limit warnings from the check are added to the session.
 - Defaults are starting values for the demo, not prescriptions.

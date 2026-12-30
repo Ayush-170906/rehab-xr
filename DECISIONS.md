@@ -120,3 +120,11 @@ Add an entry when picking a library or pattern: what, why, what was rejected.
 | D-251 | Starting never resets the sample patients | Owner | A restart on demo day loses nothing |
 | D-252 | Without `server/.env` the server uses the local database | Proposed while building | This laptop has no `.env`; the start command would have shown sample data only |
 | D-253 | No figure for home-exercise adherence on the slides | Plan rule | The sources could not be opened |
+
+## Five-finger overlay, 2026-12-30
+| ID | Decision | By | Why |
+|---|---|---|---|
+| D-254 | Port the look of `main`'s hand overlay by hand, no merge; no second mirroring in code | Owner | `main` is the first commit; video and drawing share one CSS flip |
+| D-255 | A tick per finger, shown live only; reps still count on the average | Owner / Plan | A lagging finger must not block a rep; no finger data is stored |
+| D-256 | Overlay only in the hand exercise | Owner | Two models at once was a likely cause of the lag |
+| D-257 | A new feature after "no new features" | Owner | To pitch large movements and fingers |

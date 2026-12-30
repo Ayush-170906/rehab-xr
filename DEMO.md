@@ -17,7 +17,7 @@
 **Honest wording for today:** "Working webcam prototype. Live tracking is being tuned; the AR overlay is next." Don't claim headset support, clinical accuracy or legal compliance.
 
 ## Slides
-[docs/slides/RehabXR-pitch.pptx](docs/slides/RehabXR-pitch.pptx): 9 slides with speaker notes and timings. To change them for good, edit `docs/slides/build_deck.py` and run it (needs `python-pptx`). Add the team name on slide 1 if the rules ask for it.
+[docs/slides/RehabXR-pitch.pptx](docs/slides/RehabXR-pitch.pptx): 10 slides with speaker notes and timings. To change them for good, edit `docs/slides/build_deck.py` and run it (needs `python-pptx`). Add the team name on slide 1 if the rules ask for it.
 
 ## Final pitch, 5 minutes (adjust to the official limit)
 | Time | On screen | Say |
@@ -28,7 +28,7 @@
 | 1:20 | **A judge does 3 reps** | "The target is drawn around your own shoulder. Bend your elbow and see what happens." |
 | 2:40 | Finish; **ask before ticking "Save movement replay"**; save | "Pain, reach and form. No video was stored." |
 | 3:00 | Dashboard, Play, "Open report" | "Dr. Priya sees it now, and can replay the movement. These are joint positions; no video exists." |
-| 3:40 | Slide 8, what we checked | The measured error if row D of TEST-PLAN is done; otherwise "not yet measured" |
+| 3:40 | Slide 9, what we checked | The measured error if row D of TEST-PLAN is done; otherwise "not yet measured" |
 | 4:10 | Business | "Clinics subscribe; patients use the laptop they already have." |
 | 4:40 | Next step | "A pilot with one clinic, comparing against a goniometer." |
 
@@ -45,7 +45,7 @@ Record the screen with sound (Windows: Win+Alt+R in the browser), 1920×1080, no
 | 30–55 | Camera exercise, 3 reps, then one with a bent elbow | "The target is on my own shoulder." |
 | 55–65 | Finish: pain, tick the replay box, save | "No video is stored." |
 | 65–80 | Ramesh: Play, then Open report | "The therapist can replay and print it." |
-| 80–90 | Hand exercise, two grips | "The same for a hand." |
+| 80–90 | Hand exercise: open with one finger bent, then all of them | "It checks each finger while the hand opens." |
 
 Copy the file to the laptop **and** a USB stick, and play it once from the stick.
 

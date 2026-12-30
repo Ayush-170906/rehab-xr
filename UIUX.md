@@ -77,7 +77,7 @@ No pain                      Worst pain
 [ Start exercise ]      [ Check my range first ]
 ```
 - **Range check:** "Range check", "2 of 3 reaches", no target ring or ghost arm, the safe limit stays. Then "Your best today is 96°. Now the exercise." and it starts by itself.
-- **Hand grip:** "6 reps to 80% open.", a drawn hand, and on the camera an arc where the fingertips should reach. No safe limit anywhere.
+- **Hand grip:** "6 reps to 80% open.", a drawn hand, and on the camera a cyan hand with five fingertips and a curve showing where the four fingers should reach. A fingertip that gets there turns green, grows and shows a tick. No safe limit anywhere.
 - Start stays off until pain is chosen; helper text says "Choose a pain score to start." Mock mode needs no score.
 - "Not today" saves the day, then says "Saved. Your therapist can see this. Rest today." If saving fails: "Not saved. Please contact your physiotherapist yourself."
 - At 7 or more: "Your pain is high today. Consider resting and contacting your physiotherapist." Buttons: "Not today" (primary) and "Continue anyway".

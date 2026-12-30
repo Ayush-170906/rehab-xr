@@ -27,6 +27,8 @@ Healthy person only, safe limit well inside their comfortable range. Run `npm ru
 | Raise arm forward | 8/8 | 134° | 97% | 7 | 0 |
 | Bend elbow | 8/8 | 144° | 100% | 0 | 7 |
 
+**Owner's hand try, 2026-12-30 18:46** (real camera, before the finger ticks): "Open and close hand", right hand, 8 of 8 reps, 100% open, 30 s.
+
 | # | Do | Pass | Result |
 |---|---|---|---|
 | 1 | 30 s of slow raises side-on, press "Copy row" | 25 or more poses per second | |
@@ -48,6 +50,9 @@ Healthy person only, safe limit well inside their comfortable range. Run `npm ru
 | 17 | Open `?debug=1`; note the hand ratio for a flat hand and a fist | Flat about 1.8 or more, fist about 1.0 or less | |
 | 18 | Show the other hand, then the back of the hand | It asks for the right one and counts nothing | |
 | 19 | "Check my range first" with an arm exercise | Best of 3 shown, then the exercise starts by itself | |
+| 20 | Hand exercise, `?debug=1`: note the five finger numbers for a flat hand and a fist | Flat: about 1.2, 1.85, 1.95, 1.85, 1.55 or more; fist: about 0.5, 1.0, 1.0, 1.0, 1.0 or less | |
+| 21 | Open the hand with one finger bent | That finger stays without a tick; the others tick | |
+| 22 | Move the hand left, then right | The drawing moves with it and stays on the fingers | |
 
 ## 1. Tracking speed (Phase 1)
 Same laptop, plugged in, same room and light. 30 seconds each, from the developer panel (R-27).

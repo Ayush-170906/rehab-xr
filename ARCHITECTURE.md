@@ -39,7 +39,8 @@ client/src/
     progress.js             the key numbers on a patient's page
     report.js               what the report and the chart show
     replay.js               records, checks and reads movement replays (the server imports it too)
-    handGrip.js             how open a hand is, which hand, where the target arc goes
+    handGrip.js             how open a hand and each finger is, which hand, where the target curve goes
+    drawHand.js             the cyan hand, fingertips and ticks on the camera
     mockHand.js             the pretend hand (mock mode and drawings)
     rangeCheck.js           three comfortable reaches before the exercise
     sampleReplay.js         a made-up movement for sample sessions
