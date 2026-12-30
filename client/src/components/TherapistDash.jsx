@@ -29,7 +29,7 @@ function Dot({ cx, cy, payload }) {
 }
 
 // Mounted again for each patient (App gives it a key), so nothing carries over.
-export default function TherapistDash({ patient, connected, onPlanSaved }) {
+export default function TherapistDash({ patient, connected, onBack, onPlanSaved }) {
   const { patientId } = patient;
   const [exercise, setExercise] = useState(null);
   const [draft, setDraft] = useState(null);
@@ -105,6 +105,7 @@ export default function TherapistDash({ patient, connected, onPlanSaved }) {
 
   return (
     <section aria-labelledby="dashboard-title">
+      <button type="button" className="secondary-button back-button" onClick={onBack}>Patients</button>
       <div className="page-heading">
         <div>
           <h1 id="dashboard-title">{patient.name}'s progress</h1>

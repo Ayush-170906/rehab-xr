@@ -4,6 +4,7 @@ import PoseTracker from "./components/PoseTracker.jsx";
 import FinishScreen from "./components/FinishScreen.jsx";
 import TodayScreen from "./components/TodayScreen.jsx";
 import TherapistDash from "./components/TherapistDash.jsx";
+import PatientList from "./components/PatientList.jsx";
 import { completePlan } from "./utils/exercises.js";
 import { DEFAULT_EXERCISE, PATIENT_KEY } from "./utils/patient.js";
 import { loadPatients, loadPlan, loadSessions, postJson, samplePlan } from "./utils/api.js";
@@ -18,9 +19,11 @@ export default function App() {
   const [startInMock, setStartInMock] = useState(false);
   const [painBefore, setPainBefore] = useState(undefined); // asked on Today, saved with the session
   const [people, setPeople] = useState({ patients: [], connected: true });
+  const [openId, setOpenId] = useState(null); // the therapist's open patient; null shows the list
   const [chosenId, setChosenId] = useState(() => localStorage.getItem(PATIENT_KEY));
   const patient = people.patients.find((person) => person.patientId === chosenId) ?? people.patients[0] ?? null;
   const patientId = patient?.patientId;
+  const openPatient = people.patients.find((person) => person.patientId === openId);
   const [plan, setPlan] = useState(() => completePlan({ exercise: DEFAULT_EXERCISE }));
   const [sessionKey, setSessionKey] = useState(0);
   const [summary, setSummary] = useState(null);
@@ -114,6 +117,7 @@ export default function App() {
 
   function changeMode(nextMode) {
     leaveExercise();
+    setOpenId(null);
     setMode(nextMode);
   }
 
@@ -155,8 +159,17 @@ export default function App() {
               best={best}
             />
           </section>
+        ) : openPatient ? (
+          <TherapistDash
+            key={openId}
+            patient={openPatient}
+            connected={people.connected}
+            onBack={() => setOpenId(null)}
+            // The patient screen holds the chosen patient's plan; another patient's must not land there.
+            onPlanSaved={openId === patientId ? setPlan : undefined}
+          />
         ) : (
-          <TherapistDash key={patientId} patient={patient} connected={people.connected} onPlanSaved={setPlan} />
+          <PatientList people={people} onOpen={setOpenId} />
         )}
       </main>
       <footer className="app-footer">RehabXR prototype. Movement data stays on this device during pose tracking.</footer>

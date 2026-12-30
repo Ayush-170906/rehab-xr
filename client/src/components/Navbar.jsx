@@ -22,7 +22,7 @@ export default function Navbar({ mode, onModeChange, patients, patient, onPatien
           Therapist
         </button>
       </nav>
-      {patient && (
+      {mode === "patient" && patient && (
         <label className="patient-picker">
           Patient
           <select value={patient.patientId} onChange={(event) => onPatientChange(event.target.value)}>

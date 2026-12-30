@@ -48,15 +48,31 @@ export async function loadPlan(patientId, exercise) {
   }
 }
 
-// Newest first. Without `exercise`, every exercise.
-export async function loadSessions(patientId, exercise) {
+// Newest first. Without `exercise`, every exercise. Throws when the API doesn't answer.
+export async function fetchSessions(patientId, exercise) {
   const only = exercise ? `&exercise=${exercise}` : "";
+  const { sessions } = await getJson(`/api/sessions?patientId=${encodeURIComponent(patientId)}${only}`);
+  return sessions;
+}
+
+const sampleSessions = (patientId, exercise) => sample.sessions
+  .filter((session) => session.patientId === patientId && (!exercise || session.exercise === exercise))
+  .reverse();
+
+// Like fetchSessions, with the sample history when there is no API.
+export async function loadSessions(patientId, exercise) {
   try {
-    const { sessions } = await getJson(`/api/sessions?patientId=${encodeURIComponent(patientId)}${only}`);
-    return sessions;
+    return await fetchSessions(patientId, exercise);
   } catch {
-    return sample.sessions
-      .filter((session) => session.patientId === patientId && (!exercise || session.exercise === exercise))
-      .reverse();
+    return sampleSessions(patientId, exercise);
   }
+}
+
+// Every patient's sessions for the therapist's list. A failed load is null, never an empty history.
+export async function loadAllSessions({ patients, connected }) {
+  const entries = await Promise.all(patients.map(async ({ patientId }) => [
+    patientId,
+    connected ? await fetchSessions(patientId).catch(() => null) : sampleSessions(patientId),
+  ]));
+  return Object.fromEntries(entries);
 }

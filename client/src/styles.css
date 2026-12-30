@@ -159,6 +159,15 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .plan-hint { font-size: 14px; color: var(--near-text); }
 .protocol-footnote { margin-top: var(--s4); font-size: 14px; color: var(--muted); }
 
+/* Therapist: patient list */
+.patient-group { margin-top: var(--s5); }
+.patient-list { display: flex; flex-direction: column; gap: var(--s2); margin: var(--s3) 0 0; padding: 0; list-style: none; }
+.patient-list li { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(0, 2fr) auto; align-items: center; gap: var(--s4); padding: var(--s4) var(--s5); border-radius: var(--r2); background: var(--surface); }
+.patient-list.attention li { border-left: 4px solid var(--fix); }
+.patient-list h3 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+.patient-note { margin-top: var(--s4); font-size: 14px; }
+.back-button { margin-bottom: var(--s4); }
+
 /* Developer panel (?debug=1) */
 .debug-panel { margin-top: var(--s4); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r2); background: var(--page); font-size: 14px; }
 .debug-panel dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--s2); margin: 0 0 var(--s3); }
@@ -172,6 +181,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   .page-heading { flex-direction: column; align-items: flex-start; }
   .patient-chip { align-items: flex-start; }
   .dashboard-grid { grid-template-columns: 1fr; }
+  .patient-list li { grid-template-columns: 1fr; justify-items: start; }
 }
 
 .chart-key { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); margin-top: var(--s2); font-size: 14px; color: var(--muted); }
