@@ -17,6 +17,7 @@ const shoulder = {
   overCue: "Lower your arm",
   checksLean: true,
   needsWrist: false,
+  pivot: "shoulder",
   read: straightElbowRaise,
 };
 
@@ -39,6 +40,7 @@ export const EXERCISES = {
     startCue: "Bend your elbow",
     checksLean: false,
     needsWrist: true,
+    pivot: "elbow",
     read: ({ angle, elbowAngle }) => (
       angle === null || elbowAngle === null ? null : { value: 180 - elbowAngle, formOk: angle <= UPPER_ARM_STILL }
     ),

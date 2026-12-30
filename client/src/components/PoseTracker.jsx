@@ -103,6 +103,7 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
   const [positionStatus, setPositionStatus] = useState(null);
   const [positionBannerDimmed, setPositionBannerDimmed] = useState(false);
   const [overMessage, setOverMessage] = useState("");
+  const [aspect, setAspect] = useState(4 / 3);
   const planKey = [plan.exercise, plan.side, plan.targetAngle, plan.targetReps, plan.maxSafeAngle].join("|");
 
   const tracking = usePoseTracking({ videoRef, enabled: !mockMode && cameraEnabled, onFrame: handleFrame });
@@ -209,6 +210,8 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
     const { landmarks, width, height, now, startedAt, captureTime } = frame;
     const canvas = canvasRef.current;
     const positionTracker = positionTrackerRef.current;
+    // The box takes the camera's own shape, so no part of the picture is cut off.
+    if (width && height) setAspect(width / height);
     const { stand, needsWrist } = EXERCISES[planRef.current.exercise];
     const position = stabilizePosition(frame, planRef.current.side, now, positionTracker, stand, needsWrist);
     if (position.changed) updatePositionBanner(position.key);
@@ -294,7 +297,7 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
 
   return (
     <div className="pose-tracker">
-      <div className={`camera-frame ${mockMode ? "mock-frame" : ""}`}>
+      <div className={`camera-frame ${mockMode ? "mock-frame" : ""}`} style={{ "--camera-aspect": aspect }}>
         <video
           ref={videoRef}
           className={`camera-video ${mockMode ? "camera-video-hidden" : ""}`}
