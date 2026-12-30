@@ -25,6 +25,8 @@ client/src/
     ReachChart.jsx          best reach, target and limit; used by the page and the report
     Report.jsx              one A4 page to print or save as PDF
     ReplayView.jsx          plays one session as a moving skeleton
+    Demonstration.jsx       the male or female figure beside the camera picture
+    AddPatient.jsx          the practice patient form
     PainScale.jsx           pain 0 to 10
     TodayScreen.jsx         what to do today, before the camera starts
     FinishScreen.jsx        result, advice, save or don't save
@@ -36,6 +38,8 @@ client/src/
     exerciseSession.js      rep, form, lean and safe-limit rules for one session
     redFlags.js             who needs attention, and why
     patientRows.js          order and wording of the patient list
+    patientProgress.js      what the patient reads about their progress
+    demoPose.js, humanRig.js  where the demonstration's arms point, and turning its bones
     progress.js             the key numbers on a patient's page
     report.js               what the report and the chart show
     replay.js               records, checks and reads movement replays (the server imports it too)
@@ -112,7 +116,7 @@ server/
 
 Records saved before Phase 2 lack the optional fields and still load.
 
-**Patient:** `patientId` (unique), `name`, `age`, `condition`, `sample`. Sessions may carry `sample: true`, set only by the reset command.
+**Patient:** `patientId` (unique), `name`, `age`, `condition`, `sample`, and optional `notes`, `notesAt`. Sessions may carry `sample: true`, set only by the reset command.
 
 **Replay:** `sessionId` (unique), `frames` (see TRD section 5). The reset command deletes the replays of the sample patients' sessions.
 
@@ -121,6 +125,9 @@ Records saved before Phase 2 lack the optional fields and still load.
 |---|---|---|---|
 | GET | `/api/health` | | 200 ok, or 503 without DB |
 | GET | `/api/patients` | | `{ patients }` |
+| POST | `/api/patients` | `name, age, condition` | 201 `{ patient }` (a practice patient) |
+| DELETE | `/api/patients/:id` | | practice patients only; 403 otherwise |
+| PUT | `/api/patients/:id/notes` | `notes` | `{ patient }` |
 | GET | `/api/protocol/active` | `?patientId` | the most recently saved plan, with defaults filled in |
 | GET | `/api/protocol` | `?patientId&exercise` | `{ protocol }` (null if none) |
 | POST | `/api/protocol` | `patientId, exercise, targetAngle, targetReps[, side, maxSafeAngle]` | `{ protocol }` (upsert); 400 if the target is above the limit |

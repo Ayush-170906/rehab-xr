@@ -64,6 +64,7 @@ Keep work isolated by feature so four contributors can work in parallel:
 - `client/src/components/` – patient and therapist screens
 - `client/src/utils/` – angles, rep counting, safety and alert rules, with tests
 - `client/public/models/` – the body and hand tracking models (Apache-2.0, see DEPENDENCIES.md)
+- `client/public/avatars/` – the male and female demonstration figures (Microsoft Rocketbox, MIT)
 - `server/` – API, database models and the sample-patient reset
 
 No login: keep it on the laptop, with sample people only. Design notes are in [PRD.md](PRD.md) and [ARCHITECTURE.md](ARCHITECTURE.md).

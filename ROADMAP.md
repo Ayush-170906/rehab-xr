@@ -121,6 +121,16 @@ Status: `[ ]` todo, `[~]` partly done, `[x]` done. FR numbers refer to [PRD.md](
 
 **Gate:** two full demos in a row without touching the code.
 
+## Phase 9 — Demonstration and everyday use (added by the owner, 2026-12-30)
+| | ID | Task | FR | Done when |
+|---|---|---|---|---|
+| [x] | R-58 | Male and female demonstration beside the patient | 33 | All four exercises shown, mirrored, hidden on request |
+| [x] | R-59 | Therapist notes | 34 | Saved, printed, still one page |
+| [x] | R-60 | Add and remove practice patients | 35 | Nothing of theirs left after removing |
+| [x] | R-61 | Progress on the Today screen | 36 | Right sentences, fits 1366×768 |
+
+**Gate (open):** a person copies the figure without help, with a real camera.
+
 ## Final (17 – 18 Jan)
 Tag the rehearsed version first (`git tag final-ready`). Then fix only what breaks the demo, and rehearse.
 

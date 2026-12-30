@@ -169,3 +169,9 @@ None beyond [DEPENDENCIES.md](DEPENDENCIES.md). `cors` was removed in Phase 8.
 **As built:** the server listens on `127.0.0.1` only, sends no CORS headers and refuses other host names. There is still no login: anyone using the laptop can read everything.
 
 No login, by decision. That is acceptable only on the laptop with sample people. Before the final, bind the API to `127.0.0.1` and remove open CORS, so nobody on the venue Wi-Fi can reach it.
+
+## 13. Phase 9
+- **Demonstration:** `components/Demonstration.jsx` loads a Rocketbox character; `utils/demoPose.js` says where the arms point, `utils/humanRig.js` turns the bones. Same clock as the ghost arm, never past the target, at most 30 pictures a second, mirrored like the camera picture. Hidden during a range check. The body is chosen on screen and remembered per patient in the browser. Measured with the real body model: 6 ms per camera frame with and without it.
+- **Notes:** `PUT /api/patients/:id/notes`, at most 600 characters and 10 lines (so the report stays one page).
+- **Practice patients:** `POST /api/patients` (name, age 18–100, condition; at most 20) and `DELETE /api/patients/:id`, which removes their plans, sessions and replays. Only `practice-…` ids can be removed.
+- **Progress:** `utils/patientProgress.js`.

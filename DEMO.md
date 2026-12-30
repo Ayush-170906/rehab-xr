@@ -42,7 +42,7 @@ Record the screen with sound (Windows: Win+Alt+R in the browser), 1920×1080, no
 | 0–10 | Slide 1 | "Physiotherapy at home that the therapist can see." |
 | 10–20 | Therapist list | "Meena needs attention: pain rose, reach dropped." |
 | 20–30 | Ramesh's plan | "Target 120°, safe limit 135°." |
-| 30–55 | Camera exercise, 3 reps, then one with a bent elbow | "The target is on my own shoulder." |
+| 30–55 | Camera exercise with the demonstration beside it, 3 reps, then one with a bent elbow | "She shows it; the target is on my own shoulder." |
 | 55–65 | Finish: pain, tick the replay box, save | "No video is stored." |
 | 65–80 | Ramesh: Play, then Open report | "The therapist can replay and print it." |
 | 80–90 | Hand exercise: open with one finger bent, then all of them | "It checks each finger while the hand opens." |
@@ -71,6 +71,7 @@ Puts Ramesh, Meena and Arjun back to their starting history. Then reload the pag
 - Laptop and charger, external webcam, tape for the standing spot, plain background
 - Notifications off, Windows updates paused, browser zoom at 100%
 - Double-click `start-demo.cmd`; the app opens at http://127.0.0.1:5000. Keep its window open
+- Choose Female or Male under the demonstration for each sample patient beforehand
 - Allow the camera **before** going on stage: the address is new, so the browser asks once
 - Start each exercise once beforehand. Nothing is downloaded: Wi-Fi may be off
 - If tracking fails for 10 seconds: switch to mock mode and say so. If the laptop fails: play the video from the USB stick

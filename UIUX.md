@@ -180,3 +180,8 @@ Things move because the patient moves. The one set piece is the ring closing whe
 - [ ] Pain scale is a labelled radio group
 - [ ] Chart has a table with the same data
 - [ ] Usable with one hand
+
+## 10. Demonstration, notes and practice patients (Phase 9)
+- **Exercise:** a person in the left column, labelled "Demonstration", "Go at your own pace.", Female / Male. "Hide demonstration" gives the camera its full width back.
+- **Today:** one tinted line of progress under the plan.
+- **Therapist:** a Notes box under the plan ("only for the therapist"); "Add practice patient" above the list; "Remove patient" asks once more, by name.

@@ -81,6 +81,10 @@ Status: Done / Part / New.
 |---|---|---|---|---|
 | FR-30 | Works with Wi-Fi off | Full camera session, save, dashboard and report with no network | Must | Built; Wi-Fi-off check by the owner still to do |
 | FR-31 | Mock mode | Demo continues without a camera; mock results are never saved | Must | Done |
+| FR-33 | Demonstration | A male or female figure shows the exercise beside the camera picture; it can be hidden; it does not watch the patient | Should | Built |
+| FR-34 | Therapist notes | Saved per patient and printed on the report; never shown to the patient | Should | Built |
+| FR-35 | Practice patients | Add and remove made-up patients for demonstrations; never real people | Could | Built |
+| FR-36 | Patient progress | Two short sentences on the Today screen; a lower reach is not pointed out | Should | Built |
 | FR-32 | WebXR view | Opens in an emulator without breaking webcam mode | Could | Dropped (owner, Phase 7) |
 
 ## 7. Quality targets

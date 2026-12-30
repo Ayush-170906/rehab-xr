@@ -106,15 +106,15 @@ text(page, 0.7, 6.75, 11.9, 0.4, ["Source: World Health Organization (details on
 # 3. How it works
 page = slide("The target is drawn on the patient's own body",
              "0:50 to 1:15\nThe camera finds the arm or the hand. The target and the safe limit are drawn around the "
-             "patient's own shoulder, so there is nothing to read while moving. This picture is mock mode.")
+             "patient's own shoulder. A person beside the picture shows the movement, male or female as the patient chooses. This is mock mode.")
 for y, head, body in [
     (1.85, "Finds the arm or hand", "An ordinary webcam. Nothing to wear."),
     (3.25, "Draws where to go", "The target and the safe limit, on the body."),
-    (4.65, "Counts and coaches", "Reps, form and warnings, on screen and by voice."),
+    (4.65, "Shows and coaches", "A person demonstrates beside you. Reps and warnings, by voice too."),
 ]:
     text(page, 0.7, y, 3.6, 0.5, [head], size=22, colour=BRAND, bold=True)
     text(page, 0.7, y + 0.5, 3.6, 0.8, [body], size=18)
-picture(page, "exercise", 4.6, 1.7, 8.1, 4.8, "Exercise screen in mock mode: an arc from the shoulder with the target at 120 degrees and the safe limit at 135 degrees")
+picture(page, "exercise", 4.6, 1.7, 8.1, 4.8, "Exercise screen in mock mode: a demonstration figure on the left, and an arc from the shoulder with the target and the safe limit")
 text(page, 4.6, 6.4, 8.1, 0.4, ["Shown in mock mode, with a pretend patient"], size=12, colour=MUTED)
 
 # 4. Large movements and fingers
@@ -190,17 +190,16 @@ page = slide("What we have checked, and what we haven't",
              "readings here; until then it stays 'not yet measured'.")
 text(page, 0.7, 1.7, 5.8, 0.5, ["Checked"], size=26, colour=BRAND, bold=True)
 text(page, 0.7, 2.45, 5.8, 4.4, [
-    "216 automated tests pass",
+    "229 automated tests pass",
     "Runs with the internet blocked",
     "Safety rules, saving and recovery, with a simulated camera",
-    "Early build, one person, real camera: 8 of 8 arm repetitions in each of 3 sessions",
-    "One person has tried the hand exercise with a real camera: 8 of 8 repetitions, one session",
+    "One person tried all four exercises and the finger ticks with a real camera, checked by eye",
 ], size=20, gap=20)
 text(page, 6.9, 1.7, 5.8, 0.5, ["Not yet"], size=26, colour=RED, bold=True)
 text(page, 6.9, 2.45, 5.8, 4.4, [
     "Angle accuracy against a goniometer: not yet measured",
-    "Bad-form and short repetitions with a real camera",
-    "Finger ticks and the finger scale with a real hand",
+    "Counted results for wrong and short repetitions",
+    "Finger scale set from measurements",
     "A physiotherapist's review",
     "Any use with patients",
 ], size=20, gap=20)

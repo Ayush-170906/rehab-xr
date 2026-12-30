@@ -54,6 +54,13 @@ Healthy person only, safe limit well inside their comfortable range. Run `npm ru
 | 21 | Open the hand with one finger bent | That finger stays without a tick; the others tick | |
 | 22 | Move the hand left, then right | The drawing moves with it and stays on the fingers | |
 
+**Owner's check, 2026-12-30:** all four exercises and the finger ticks tried with a real camera and "work properly", judged by eye. No numbers were recorded, so every table cell below stays empty until measured. This was before the Phase 9 screens.
+
+| # | Do (Phase 9) | Pass | Result |
+|---|---|---|---|
+| 23 | One arm exercise with the demonstration shown, then hidden | Feels equally quick | |
+| 24 | Someone new copies the figure, arm and hand | Right arm, right way to stand, no explanation | |
+
 ## 1. Tracking speed (Phase 1)
 Same laptop, plugged in, same room and light. 30 seconds each, from the developer panel (R-27).
 

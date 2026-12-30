@@ -14,3 +14,4 @@ Fill in when a change is approved. Write "unknown" rather than guessing.
 | 2026-12-30 | Phase 4: plan; code | Claude Opus 5.6; Claude Sonnet 5.6 (Claude Code) | Ganu0310 | Real camera not tested |
 | 2026-12-30 | Phases 5 to 7: plans; code | Claude Opus 5.6; Claude Sonnet 5.6 (Claude Code) | Ganu0310 | Real camera not tested |
 | 2026-12-30 | Phase 8: plan; code and slides | Claude Sonnet 5.6 (Claude Code) | Ganu0310 | Real camera not tested |
+| 2026-12-30 | Five-finger overlay and Phase 9 | Claude Opus 5.6 and Sonnet 5.6 (Claude Code) | Ganu0310 | 3D people are from Microsoft Rocketbox, not generated |

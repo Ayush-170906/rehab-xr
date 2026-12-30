@@ -128,3 +128,13 @@ Add an entry when picking a library or pattern: what, why, what was rejected.
 | D-255 | A tick per finger, shown live only; reps still count on the average | Owner / Plan | A lagging finger must not block a rep; no finger data is stored |
 | D-256 | Overlay only in the hand exercise | Owner | Two models at once was a likely cause of the lag |
 | D-257 | A new feature after "no new features" | Owner | To pitch large movements and fingers |
+
+## Phase 9, 2026-12-30
+| ID | Decision | By | Why |
+|---|---|---|---|
+| D-258 | Realistic male and female figures (Microsoft Rocketbox) instead of a stick figure | Owner | Easier to copy |
+| D-259 | The body is chosen on screen, starting with female; never guessed from a name | Owner / Plan | A name does not say it |
+| D-260 | The figure is on screen the whole exercise, hidden during a range check | Owner / Plan | A figure reaching the target would set a goal there |
+| D-261 | No PIN or login | Owner | The app answers only this laptop |
+| D-262 | Added patients are practice patients: sample, removable | Plan | No real people without login and consent |
+| D-263 | A lower reach is never pointed out to the patient | Plan | That is for the therapist |

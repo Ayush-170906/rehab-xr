@@ -3,12 +3,12 @@
 Rewrite "Now" after every approved change. Keep it short.
 
 ## Now (2026-12-30)
-- **Code:** branch `gaurav`. Phase 8 is pushed. The five-finger overlay commits are local, not pushed. `main` is still `ee40e2c`.
-- **Built:** Phase 8 (offline files, one start command, slides), then `main`'s cyan five-finger hand overlay with a tick per finger in the hand exercise. 10 slides.
-- **Verified:** 214 client and 2 server tests; a fresh clone starts with one command; both real models load with every outside address blocked; demo story twice, hand and finger checks with a pretend camera. The owner has tried the hand exercise once with a real camera (before the finger ticks).
+- **Code:** branch `gaurav`. Phase 8 and the five-finger overlay are pushed. Phase 9 commits are local, not pushed. `main` is still `ee40e2c`.
+- **Built:** everything through Phase 8, the five-finger overlay, and Phase 9: male and female demonstration beside the patient, therapist notes, practice patients, patient progress.
+- **Verified:** 227 client and 2 server tests; browser checks with a pretend camera; real models load with outside addresses blocked. The owner checked all four exercises and the finger ticks with a real camera by eye (before Phase 9).
 - **Real camera (owner, 2026-12-30, before Phase 4):** raise arm forward twice and elbow bend once, 8 of 8 reps each.
-- **Not verified:** finger ticks on a real hand; Wi-Fi actually off; start after a restart; double-clicking `start-demo.cmd`; voice by ear.
-- **Next (owner):** TEST-PLAN.md rows 20 to 22, then section 0b (30 minutes), the video, five rehearsals, and `git tag final-ready`.
+- **Not verified:** the Phase 9 screens with a real camera; accuracy figures; Wi-Fi actually off; start after a restart.
+- **Next (owner):** TEST-PLAN.md rows 23 and 24, section 0b, the video, five rehearsals, `git tag final-ready`.
 - **Deadline:** Round 1 is 30 Dec 2026; the final is 17–18 Jan 2027.
 
 ## Open questions

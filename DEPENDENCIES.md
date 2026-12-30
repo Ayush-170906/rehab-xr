@@ -32,6 +32,9 @@ Downloaded 2026-12-30 from `storage.googleapis.com/mediapipe-models`, approved b
 
 The tracking engine (WASM) is copied from the installed `@mediapipe/tasks-vision` into `client/public/wasm/` before each build.
 
+## Demonstration figures (committed, `client/public/avatars/`)
+`Male_Adult_01` and `Female_Adult_01` from [Microsoft Rocketbox](https://github.com/microsoft/Microsoft-Rocketbox), downloaded 2026-12-30 with the owner's approval. MIT licence, copy kept in `client/public/avatars/LICENSE-Rocketbox.md`. The FBX files are unchanged (521,472 and 609,152 bytes); the colour textures were shrunk from TGA to JPG/PNG. Loaded with `FBXLoader`, which is part of `three`.
+
 ## For documents only, not part of the app
 `python-pptx` 1.0.2 builds `docs/slides/RehabXR-pitch.pptx` (approved with the Phase 8 plan; installed in a temporary environment).
 
