@@ -30,6 +30,7 @@ const sessionSchema = new mongoose.Schema({
   painBefore: { type: Number, min: 0, max: 10 },
   painAfter: { type: Number, min: 0, max: 10 },
   skipped: { type: Boolean },
+  comment: { type: String, maxlength: 200 }, // the patient's own words about this session
   sample: { type: Boolean }, // set only by the reset command; the API ignores it
 }, { timestamps: { createdAt: true, updatedAt: false } });
 

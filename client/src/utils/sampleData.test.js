@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { planErrors } from "./exercises.js";
+import { programmeErrors } from "./programme.js";
 import { redFlags } from "./redFlags.js";
 import { isLocalDatabase, sampleData } from "./sampleData.js";
 import { suggestedTarget } from "./suggestion.js";
@@ -8,10 +9,11 @@ import { suggestedTarget } from "./suggestion.js";
 const today = new Date("2027-01-15T10:00:00Z");
 const { patients, protocols, sessions } = sampleData(today);
 
-test("three sample patients, one plan each, eight sessions each", () => {
+test("three sample patients, their plans and eight sessions each", () => {
   assert.deepEqual(patients.map((p) => p.name), ["Ramesh", "Meena", "Arjun"]);
   assert.ok(patients.every((p) => p.sample && p.patientId.startsWith("sample-")));
-  assert.equal(protocols.length, 3);
+  assert.equal(protocols.length, 4);
+  for (const patient of patients) assert.deepEqual(programmeErrors(patient.programme), {}, patient.name);
   for (const patient of patients) {
     assert.equal(sessions.filter((s) => s.patientId === patient.patientId).length, 8);
   }

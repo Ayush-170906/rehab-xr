@@ -1,6 +1,10 @@
 // The therapist's list: who needs attention, and why.
 import { amount, EXERCISES } from "./exercises.js";
+import { stateText, todayState } from "./programme.js";
 import { calendarDaysAgo, redFlags } from "./redFlags.js";
+
+// What a patient's record says about which alerts still count.
+export const alertOptions = ({ review, programme }) => ({ review, days: programme?.days, paused: programme?.paused, resumedAt: programme?.resumedAt });
 
 const GAIN = 5; // degrees; a smaller change over a week isn't worth a line
 
@@ -29,7 +33,8 @@ export function patientRows(patients, sessionsById, now) {
   return patients.map((patient) => {
     const sessions = sessionsById[patient.patientId];
     if (!sessions) return { patient, flags: [], reason: "Couldn't load sessions", needsAttention: true };
-    const flags = redFlags(sessions, now);
-    return { patient, flags, reason: flags[0]?.text ?? progressLine(sessions), needsAttention: flags.length > 0 };
+    const flags = redFlags(sessions, now, alertOptions(patient));
+    const today = patient.programme?.exercises?.length ? stateText(todayState(patient.programme, sessions, now)) : null;
+    return { patient, flags, today, reason: flags[0]?.text ?? progressLine(sessions), needsAttention: flags.length > 0 };
   }).sort((a, b) => rank(a) - rank(b) || b.flags.length - a.flags.length);
 }

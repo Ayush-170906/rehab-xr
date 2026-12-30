@@ -27,16 +27,32 @@ function rangeDrop(session, older) {
   return earlier.reduce((sum, other) => sum + other.maxAngle, 0) / EARLIER - session.maxAngle;
 }
 
+// Exercise days after `date`, up to today; stops counting once it is enough to flag.
+function exerciseDaysSince(date, now, days) {
+  const day = new Date(midnight(date));
+  let count = 0;
+  while (day.getTime() < midnight(now) && count < MISSED_DAYS) {
+    day.setDate(day.getDate() + 1);
+    if (days.includes(day.getDay())) count += 1;
+  }
+  return count;
+}
+
+const EVERY_DAY = [0, 1, 2, 3, 4, 5, 6];
+
 // `sessions`: newest first, every exercise. Every record of the latest day is looked at, so a
-// later, easier exercise can't hide a bad one.
-export function redFlags(sessions, now) {
+// later, easier exercise can't hide a bad one. `review` ({ upTo, at }) clears what the therapist
+// has seen; `days`, `paused` and `resumedAt` come from the programme.
+export function redFlags(sessions, now, { review, days = EVERY_DAY, paused = false, resumedAt } = {}) {
   const flags = [];
   const red = (rule, text) => flags.push({ level: "red", rule, text });
 
   if (sessions.length) {
     const ago = calendarDaysAgo(sessions[0].createdAt, now);
     const when = ago === 0 ? "today" : ago === 1 ? "yesterday" : `on ${shortDate(sessions[0].createdAt)}`;
-    const latest = sessions.filter((session) => calendarDaysAgo(session.createdAt, now) === ago);
+    const seen = review?.upTo ? new Date(review.upTo).getTime() : 0;
+    const latest = sessions.filter((session) => calendarDaysAgo(session.createdAt, now) === ago
+      && (!seen || new Date(session.createdAt).getTime() > seen));
     const done = latest.filter((session) => !session.skipped);
 
     const sore = done.find((session) => painWorse(session.painBefore, session.painAfter));
@@ -60,7 +76,12 @@ export function redFlags(sessions, now) {
   }
 
   const last = sessions.find((session) => !session.skipped);
-  const idle = last ? calendarDaysAgo(last.createdAt, now) : 0;
-  if (idle >= MISSED_DAYS) flags.push({ level: "reminder", rule: "missed", text: `No session for ${idle} days` });
+  if (last && !paused) {
+    // Days before a pause ended or a review don't count again.
+    const from = Math.max(...[last.createdAt, review?.at, resumedAt].filter(Boolean).map((date) => new Date(date).getTime()));
+    if (exerciseDaysSince(from, now, days) >= MISSED_DAYS) {
+      flags.push({ level: "reminder", rule: "missed", text: `No session for ${calendarDaysAgo(last.createdAt, now)} days` });
+    }
+  }
   return flags;
 }

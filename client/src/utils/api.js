@@ -1,5 +1,6 @@
 // Talking to the API. Without it, the three sample patients are shown instead.
 import { completePlan } from "./exercises.js";
+import { programmeFrom } from "./programme.js";
 import { sampleData } from "./sampleData.js";
 import { sampleReplay } from "./sampleReplay.js";
 
@@ -24,12 +25,18 @@ export async function sendJson(method, path, payload) {
   return body;
 }
 
+// The sample patients as the API would send them.
+const samplePatients = sample.patients.map((patient) => ({
+  ...patient,
+  programme: programmeFrom(patient.programme, sample.protocols.filter((plan) => plan.patientId === patient.patientId)),
+}));
+
 export async function loadPatients() {
   try {
     const { patients } = await getJson("/api/patients");
-    return { patients: patients.length ? patients : sample.patients, connected: true };
+    return { patients: patients.length ? patients : samplePatients, connected: true };
   } catch {
-    return { patients: sample.patients, connected: false };
+    return { patients: samplePatients, connected: false };
   }
 }
 

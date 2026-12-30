@@ -4,9 +4,11 @@ import Protocol from "../models/Protocol.js";
 import Session from "../models/Session.js";
 import Patient from "../models/Patient.js";
 import Replay from "../models/Replay.js";
+import Change from "../models/Change.js";
 // One set of exercise rules for the browser and the server.
 import { completePlan, EXERCISES, isExercise, planErrors } from "../../client/src/utils/exercises.js";
 import { replayError } from "../../client/src/utils/replay.js";
+import { planChanged, programmeErrors, programmeFrom } from "../../client/src/utils/programme.js";
 
 const router = Router();
 
@@ -33,6 +35,7 @@ const optionalChecks = {
   painBefore: (value) => validNumber(value, "painBefore", 0, 10, true),
   painAfter: (value) => validNumber(value, "painAfter", 0, 10, true),
   startingRange: (value) => validNumber(value, "startingRange", 0, 180),
+  comment: (value) => (typeof value === "string" && value.length <= 200 ? null : "comment must be text of at most 200 characters"),
 };
 
 function validNumber(value, field, min, max, integer = false) {
@@ -47,9 +50,19 @@ router.get("/health", (_req, res) => {
   res.status(connected ? 200 : 503).json({ status: connected ? "ok" : "database-unavailable", database: connected ? "connected" : "disconnected" });
 });
 
+// A patient as the app uses it: the programme carries each exercise's settings, in order.
+async function withProgrammes(patients) {
+  const protocols = await Protocol.find({ patientId: { $in: patients.map((patient) => patient.patientId) } }).lean();
+  return patients.map((patient) => ({
+    ...patient,
+    programme: programmeFrom(patient.programme, protocols.filter((plan) => plan.patientId === patient.patientId)),
+  }));
+}
+const oneWithProgramme = async (patient) => (await withProgrammes([patient]))[0];
+
 router.get("/patients", databaseRequired, async (_req, res, next) => {
   try {
-    const patients = await Patient.find().sort({ _id: 1 }).limit(50).lean();
+    const patients = await withProgrammes(await Patient.find().sort({ _id: 1 }).limit(50).lean());
     res.json({ patients });
   } catch (error) {
     next(error);
@@ -76,7 +89,7 @@ router.post("/patients", databaseRequired, async (req, res, next) => {
     }
     const patientId = `practice-${new mongoose.Types.ObjectId()}`;
     const patient = await Patient.create({ patientId, name: name.trim(), age, condition, sample: true });
-    res.status(201).json({ patient });
+    res.status(201).json({ patient: await oneWithProgramme(patient.toObject()) });
   } catch (error) {
     next(error);
   }
@@ -91,6 +104,7 @@ router.delete("/patients/:id", databaseRequired, async (req, res, next) => {
     await Replay.deleteMany({ sessionId: { $in: await Session.distinct("_id", { patientId }) } });
     await Session.deleteMany({ patientId });
     await Protocol.deleteMany({ patientId });
+    await Change.deleteMany({ patientId });
     await Patient.deleteOne({ patientId });
     res.json({ removed: true });
   } catch (error) {
@@ -98,18 +112,85 @@ router.delete("/patients/:id", databaseRequired, async (req, res, next) => {
   }
 });
 
-// The therapist's notes for one patient. Empty text clears them.
-router.put("/patients/:id/notes", databaseRequired, async (req, res, next) => {
-  try {
-    const { notes } = req.body;
-    if (typeof notes !== "string" || notes.length > 600 || notes.split("\n").length > 10) {
-      return res.status(400).json({ error: "notes must be text of at most 600 characters and 10 lines" });
+// Short text on a patient: the therapist's own notes, or the message the patient reads. Empty
+// text clears it.
+function patientText(field, length) {
+  return async (req, res, next) => {
+    try {
+      const value = req.body[field];
+      if (typeof value !== "string" || value.length > length || value.split("\n").length > 10) {
+        return res.status(400).json({ error: `${field} must be text of at most ${length} characters and 10 lines` });
+      }
+      const text = value.trim();
+      const change = text ? { $set: { [field]: text, [`${field}At`]: new Date() } } : { $unset: { [field]: 1, [`${field}At`]: 1 } };
+      const patient = await Patient.findOneAndUpdate({ patientId: req.params.id }, change, { new: true }).lean();
+      if (!patient) return res.status(404).json({ error: "Patient not found" });
+      res.json({ patient: await oneWithProgramme(patient) });
+    } catch (error) {
+      next(error);
     }
-    const text = notes.trim();
-    const change = text ? { $set: { notes: text, notesAt: new Date() } } : { $unset: { notes: 1, notesAt: 1 } };
-    const patient = await Patient.findOneAndUpdate({ patientId: req.params.id }, change, { new: true }).lean();
+  };
+}
+
+router.put("/patients/:id/notes", databaseRequired, patientText("notes", 600));
+router.put("/patients/:id/message", databaseRequired, patientText("message", 300));
+
+router.put("/patients/:id/programme", databaseRequired, async (req, res, next) => {
+  try {
+    const { order, days, paused } = req.body;
+    const errors = Object.values(programmeErrors({ order, days, paused }));
+    if (errors.length) return res.status(400).json({ error: errors.join(" ") });
+    const patientId = req.params.id;
+    const patient = await Patient.findOne({ patientId }).lean();
     if (!patient) return res.status(404).json({ error: "Patient not found" });
-    res.json({ patient });
+    // Never an exercise the therapist has not set a target and limit for.
+    const protocols = await Protocol.find({ patientId }).lean();
+    if (!order.every((exercise) => protocols.some((plan) => plan.exercise === exercise))) {
+      return res.status(400).json({ error: "Save a plan for each exercise first" });
+    }
+    const before = programmeFrom(patient.programme, protocols);
+    const programme = {
+      order,
+      days: [...days].sort(),
+      paused,
+      resumedAt: before.paused && !paused ? new Date() : patient.programme?.resumedAt,
+    };
+    const saved = await Patient.findOneAndUpdate({ patientId }, { $set: { programme } }, { new: true, runValidators: true }).lean();
+    const changes = [
+      ["order", before.exercises.map((plan) => plan.exercise), order],
+      ["days", before.days, programme.days],
+      ["paused", before.paused, paused],
+    ].filter(([, was, is]) => JSON.stringify(was) !== JSON.stringify(is));
+    if (changes.length) await Change.insertMany(changes.map(([kind, was, is]) => ({ patientId, kind, before: was, after: is })));
+    res.json({ patient: await oneWithProgramme(saved) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// "I have seen these alerts": up to the newest session that was on the therapist's screen.
+router.post("/patients/:id/review", databaseRequired, async (req, res, next) => {
+  try {
+    const { upTo, note = "" } = req.body;
+    const when = typeof upTo === "string" ? Date.parse(upTo) : NaN;
+    const problems = [
+      Number.isNaN(when) || when > Date.now() + 60000 ? "upTo must be the date of a saved session" : null,
+      typeof note !== "string" || note.length > 200 ? "note must be text of at most 200 characters" : null,
+    ].filter(Boolean);
+    if (problems.length) return res.status(400).json({ error: problems.join("; ") });
+    const review = { upTo: new Date(when), at: new Date(), ...(note.trim() && { note: note.trim() }) };
+    const patient = await Patient.findOneAndUpdate({ patientId: req.params.id }, { $set: { review } }, { new: true }).lean();
+    if (!patient) return res.status(404).json({ error: "Patient not found" });
+    res.json({ patient: await oneWithProgramme(patient) });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/patients/:id/changes", databaseRequired, async (req, res, next) => {
+  try {
+    const changes = await Change.find({ patientId: req.params.id }).sort({ createdAt: -1, _id: -1 }).limit(50).lean();
+    res.json({ changes });
   } catch (error) {
     next(error);
   }
@@ -152,12 +233,36 @@ router.post("/protocol", databaseRequired, async (req, res, next) => {
     if (errors.length) return res.status(400).json({ error: errors.join("; ") });
 
     const complete = completePlan(plan);
+    const id = patientId.trim();
+    const patient = await Patient.findOne({ patientId: id }).lean();
+    const earlier = await Protocol.find({ patientId: id }).lean();
+    const found = earlier.find((other) => other.exercise === exercise);
     const protocol = await Protocol.findOneAndUpdate(
-      { patientId: patientId.trim(), exercise },
+      { patientId: id, exercise },
       { $set: { targetAngle, targetReps, side: complete.side, maxSafeAngle: complete.maxSafeAngle } },
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
     );
-    res.status(200).json({ protocol });
+    if (!patient) return res.status(200).json({ protocol });
+
+    // Saving a plan also puts its exercise in the programme.
+    const stored = programmeFrom(patient.programme, earlier);
+    const order = stored.exercises.map((each) => each.exercise);
+    const added = !order.includes(exercise);
+    const programme = {
+      order: added ? [...order, exercise] : order,
+      days: stored.days,
+      paused: stored.paused,
+      resumedAt: patient.programme?.resumedAt,
+    };
+    const saved = await Patient.findOneAndUpdate({ patientId: id }, { $set: { programme } }, { new: true }).lean();
+    const before = found ? completePlan(found) : null;
+    const changes = [
+      planChanged(before, complete) && { patientId: id, kind: "plan", exercise, before, after: complete },
+      // A plan that is new says "added" itself.
+      added && before && { patientId: id, kind: "order", before: order, after: programme.order },
+    ].filter(Boolean);
+    if (changes.length) await Change.insertMany(changes);
+    res.status(200).json({ protocol, patient: await oneWithProgramme(saved) });
   } catch (error) {
     next(error);
   }
@@ -223,6 +328,7 @@ router.post("/sessions", databaseRequired, async (req, res, next) => {
       durationSec,
       ...(scored && { accuracy, formErrors }), // dropped if sent for a hand
       ...Object.fromEntries(Object.keys(optionalChecks).map((field) => [field, req.body[field]])),
+      comment: req.body.comment?.trim() || undefined,
     });
     res.status(201).json({ session });
   } catch (error) {

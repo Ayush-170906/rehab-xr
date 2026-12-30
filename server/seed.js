@@ -2,6 +2,7 @@
 // Only records of those three are touched.
 import "dotenv/config";
 import mongoose from "mongoose";
+import Change from "./models/Change.js";
 import Patient from "./models/Patient.js";
 import Protocol from "./models/Protocol.js";
 import Replay from "./models/Replay.js";
@@ -14,18 +15,19 @@ if (!isLocalDatabase(uri)) {
   process.exit(1);
 }
 
-const { patients, protocols, sessions } = sampleData(new Date());
+const { patients, protocols, sessions, changes } = sampleData(new Date());
 const only = { patientId: { $in: patients.map((patient) => patient.patientId) } };
 
 await mongoose.connect(uri);
 try {
   // Replays only know their session, so they go first.
   await Replay.deleteMany({ sessionId: { $in: await Session.distinct("_id", only) } });
-  await Promise.all([Patient.deleteMany(only), Protocol.deleteMany(only), Session.deleteMany(only)]);
+  await Promise.all([Patient.deleteMany(only), Protocol.deleteMany(only), Session.deleteMany(only), Change.deleteMany(only)]);
   await Patient.insertMany(patients);
   await Protocol.insertMany(protocols);
   // Keep the sample dates instead of stamping them "now".
   await Session.insertMany(sessions, { timestamps: false });
+  await Change.insertMany(changes, { timestamps: false });
   console.log(`Sample patients reset: ${patients.length} patients, ${sessions.length} sessions.`);
 } finally {
   await mongoose.disconnect();
