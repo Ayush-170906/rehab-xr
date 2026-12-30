@@ -6,14 +6,15 @@
 | ID | Sev | Bug | Where | Evidence | Fix |
 |---|---|---|---|---|---|
 | B-011 | High | Camera mode is laggy or gives wrong readings | `PoseTracker.jsx` | Reported by the owner: lag, wrong angle, missed reps, while facing the camera | Phase 1 fixes built, awaiting a camera check |
-| B-012 | Med | The patient's summary has a button that raises the target | `SessionSummary.jsx` | Code reading | R-49 |
-| B-013 | Med | A safety voice cue is dropped if any cue played in the last 2.5 seconds | `voiceCues.js` `speakCue` | Code reading | R-36 |
-| B-014 | Low | Turning the camera off mid-session resets the rep count but keeps the session's best reach and accuracy | `PoseTracker.jsx` | Code reading | Reset both together |
 | B-010 | High before real data | No authentication; CORS allows any origin | `server/` | Code reading | Before real patients |
 
 ## Fixed
 | ID | Fix | Commit |
 |---|---|---|
+| B-012 | Patient summary has no button that changes the plan; suggestion stays under the limit | Phase 2 |
+| B-013 | Safety cues skip the gap between cues | Phase 2 |
+| B-014 | Camera off and on keeps the session | Phase 2 |
+| B-015 | Switching between mock and camera starts a new session, so mock results can't be saved as real | Phase 2 |
 | B-001 | Angles from `worldLandmarks` (not yet checked with a real camera) | c9461fc |
 | B-002 | Session summary posts to `/api/sessions` | c9461fc |
 | B-003 | Protocol loads on start | c9461fc |

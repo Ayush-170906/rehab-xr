@@ -55,3 +55,12 @@ Add an entry when picking a library or pattern: what, why, what was rejected.
 | D-214 | Angles use the 2D picture, corrected for its shape; `?method=3d` compares | Proposed, **unmeasured** | Side-on, 2D reads correctly by calculation; confirm with a protractor |
 | D-215 | While the patient stands wrong, 0° and the instruction are shown and nothing is recorded | Proposed | Wrong angles must not reach the saved session |
 | D-216 | The position guide lost its averaging and hysteresis; each message settles in 1 s | Proposed | Simpler and testable |
+
+## Phase 2, 2026-12-30
+| ID | Decision | By | Why |
+|---|---|---|---|
+| D-217 | One exercise table, imported by browser and server | Plan | One set of rules and messages |
+| D-218 | A plan without a safe limit gets target + 15° | Plan | Old plans keep working; a starting value, not guidance |
+| D-219 | The patient gets the most recently saved plan; no `active` flag | Plan | Nothing extra to keep in step |
+| D-220 | 3 readings in a row above the limit make an over-limit event; that rep earns nothing | Plan | One bad reading shouldn't raise an alarm |
+| D-221 | A lean of up to 15° is allowed, measured against the person's own upright | Plan | Nobody stands perfectly straight |

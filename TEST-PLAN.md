@@ -4,6 +4,19 @@ Write real numbers here, including bad ones. An empty cell means "not tested", n
 
 **2026-12-30:** the Phase 1 code is built, but no camera row has been measured. The "Starting point" can still be measured by running commit `6beb4f9`.
 
+## 0. Combined camera check (Phases 1 and 2, about 20 minutes)
+Healthy person only, safe limit well inside their comfortable range. Laptop plugged in, Chrome or Edge, http://127.0.0.1:4173/?debug=1. Change exercise in the Therapist Dashboard and press "Save plan".
+
+| # | Do | Pass | Result |
+|---|---|---|---|
+| 1 | 30 s of slow raises side-on, press "Copy row" | 25 or more poses per second | |
+| 2 | Phone slow-motion film of arm and screen | 150 ms or less | |
+| 3 | Hold 45°, 90°, 135° (elbow: 45°, 90°, 120°) with a protractor, per exercise ("Measure in 5 seconds") | Within 10° | |
+| 4 | 10 good reps of each exercise | 10 each | |
+| 5 | 5 bad-form and 5 short reps of each | 0 each | |
+| 6 | Limit 15° above target: 10 normal reps, then 2 past the limit | 0 false warnings, then 2 immediate ones | |
+| 7 | Lean on purpose; stop after 5 of 8 | "Stand tall"; saved as 5 of 8 | |
+
 ## 1. Tracking speed (Phase 1)
 Same laptop, plugged in, same room and light. 30 seconds each, from the developer panel (R-27).
 

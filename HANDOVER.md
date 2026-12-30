@@ -3,11 +3,11 @@
 Rewrite "Now" after every approved change. Keep it short.
 
 ## Now (2026-12-30)
-- **Code:** branch `gaurav`. Phase 1 commits (`6beb4f9` onward) are local, not pushed. `main` is still `ee40e2c`.
-- **Built in Phase 1:** developer panel, hand model removed, tracking hook, one pose per camera frame, fewer page updates, One Euro smoothing, arm choice, side-on guide.
-- **Verified:** 31 tests, build, and the camera code path with a fake camera and fake pose model.
-- **Not verified:** anything with a real camera: speed, delay, angle error, real reps, the position limits.
-- **Next:** camera checks in [docs/plans/phase-1-tracking.md](docs/plans/phase-1-tracking.md), then push.
+- **Code:** branch `gaurav`. Phase 2 commits are local, not pushed. `main` is still `ee40e2c`.
+- **Built in Phase 2:** three exercises, shared rule engine, safe limit with urgent voice cue, lean check, therapist plan form, Stop button.
+- **Verified:** 77 tests, build, API rules on a throwaway database, and each exercise end to end with a fake camera and fake pose model.
+- **Not verified:** anything with a real camera (Phases 1 and 2), voice out loud.
+- **Next:** the combined camera check, TEST-PLAN.md section 0. Then Phase 3 (AR arc).
 - **Deadline:** Round 1 is 30 Dec 2026; the final is 17–18 Jan 2027.
 
 ## Open questions

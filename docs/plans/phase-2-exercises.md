@@ -70,18 +70,18 @@ stepExerciseSession(session, { angle, elbowAngle, tilt }, nowMs)
 finishExerciseSession(session, nowMs, { early })  // summary for the finish screen
 // plan = { exercise, side, targetAngle, targetReps, maxSafeAngle }
 ```
-- [ ] Save this plan as `docs/plans/phase-2-exercises.md`.
-- [ ] Write failing tests that feed 30 readings a second, 2 s up and 2 s down: 10 reps to 125° (target 120°) count 10; 5 with a 130° elbow count 0; 5 to 100° count 0.
-- [ ] Implement by moving the filters, `recordFrame`, `updateRepCounter` and messages out of `measure()`. Reuse `createOneEuro` for both angles, and `sessionSummary.js`, renaming its `elbowBent` to `badForm`.
-- [ ] `PoseTracker` takes one `plan` prop in place of `targetAngle`, `targetReps` and `side`. Camera and mock both call `stepExerciseSession`.
-- [ ] A new engine session starts on: new session, plan change, **or switching between mock and camera** (B-015). Turning the camera off and on **keeps** the session (B-014).
-- [ ] Check in the browser: mock session finishes; mock, then camera, starts from 0.
-- [ ] Commit `refactor: run reps and form through one exercise engine`.
+- [x] Save this plan as `docs/plans/phase-2-exercises.md`.
+- [x] Write failing tests that feed 30 readings a second, 2 s up and 2 s down: 10 reps to 125° (target 120°) count 10; 5 with a 130° elbow count 0; 5 to 100° count 0.
+- [x] Implement by moving the filters, `recordFrame`, `updateRepCounter` and messages out of `measure()`. Reuse `createOneEuro` for both angles, and `sessionSummary.js`, renaming its `elbowBent` to `badForm`.
+- [x] `PoseTracker` takes one `plan` prop in place of `targetAngle`, `targetReps` and `side`. Camera and mock both call `stepExerciseSession`.
+- [x] A new engine session starts on: new session, plan change, **or switching between mock and camera** (B-015). Turning the camera off and on **keeps** the session (B-014).
+- [x] Check in the browser: mock session finishes; mock, then camera, starts from 0.
+- [x] Commit `refactor: run reps and form through one exercise engine`.
 
 ### Task 2: Safe limit and voice that is never held back (R-36)
 **Modify** `angleMath.js`, `exerciseSession.js`, `voiceCues.js`, `PoseTracker.jsx`, `App.jsx`, `styles.css`.
 
-- [ ] Write failing tests for the rep counter:
+- [x] Write failing tests for the rep counter:
 ```js
 // target 120, safe limit 135
 // 3 readings in a row above 135: over-limit starts, one event
@@ -90,22 +90,22 @@ finishExerciseSession(session, nowMs, { early })  // summary for the finish scre
 // bad form must not switch the check off: a bent elbow at 140 still raises the event
 // 10 reps peaking at 125: 10 reps, 0 events
 ```
-- [ ] Extend `createRepCounter({ …, maxSafeAngle = Infinity })` and `updateRepCounter(state, value, { formOk = true } = {})`, which also returns `overLimit` (true while over) and `overStarted`. Check the limit **before** form.
-- [ ] Write failing tests for `voiceCues.js` with a stand-in speech object: a `"safety"` cue plays 100 ms after another cue and interrupts any other cue, including "Step back"; the same cue still waits 5 s; ordinary cues keep the 2.5 s gap.
-- [ ] Add priority `safety: 3`. It skips the 2.5 s gap and interrupts lower priorities.
-- [ ] While over the limit: red panel over the camera with the over-limit cue in large text, red skeleton, same text beside the 3D ring. Message order: over limit, form, done, normal.
-- [ ] Mock movement peaks halfway between target and limit, at most 8° over the target, so it never triggers the warning.
-- [ ] Commit `feat: warn when the arm passes the safe limit`.
+- [x] Extend `createRepCounter({ …, maxSafeAngle = Infinity })` and `updateRepCounter(state, value, { formOk = true } = {})`, which also returns `overLimit` (true while over) and `overStarted`. Check the limit **before** form.
+- [x] Write failing tests for `voiceCues.js` with a stand-in speech object: a `"safety"` cue plays 100 ms after another cue and interrupts any other cue, including "Step back"; the same cue still waits 5 s; ordinary cues keep the 2.5 s gap.
+- [x] Add priority `safety: 3`. It skips the 2.5 s gap and interrupts lower priorities.
+- [x] While over the limit: red panel over the camera with the over-limit cue in large text, red skeleton, same text beside the 3D ring. Message order: over limit, form, done, normal.
+- [x] Mock movement peaks halfway between target and limit, at most 8° over the target, so it never triggers the warning.
+- [x] Commit `feat: warn when the arm passes the safe limit`.
 
 ### Task 3: Lean check (R-16)
 **Modify** `poseMetrics.js`, `exerciseSession.js`.
 
 **Produces:** `torsoTilt(frame, side): number | null`, the tilt of the hip-to-shoulder line in degrees, from the 2D picture.
 
-- [ ] Write failing tests: upright gives 0 ± 0.5; a 20° lean gives 20 ± 0.5 in a 1280×720 picture; a session leaning 20° during the raise earns no rep and says "Stand tall"; 8° still counts; a person who starts 10° tilted and stays there is not flagged.
-- [ ] Normal posture is the average tilt of the first 10 readings at rest, then stays fixed for the session. Leaning means more than 15° away from it. Smooth the tilt with `createOneEuro`.
-- [ ] If the elbow is bent too, show the elbow cue first.
-- [ ] Commit `feat: pause the rep when the patient leans`.
+- [x] Write failing tests: upright gives 0 ± 0.5; a 20° lean gives 20 ± 0.5 in a 1280×720 picture; a session leaning 20° during the raise earns no rep and says "Stand tall"; 8° still counts; a person who starts 10° tilted and stays there is not flagged.
+- [x] Normal posture is the average tilt of the first 10 readings at rest, then stays fixed for the session. Leaning means more than 15° away from it. Smooth the tilt with `createOneEuro`.
+- [x] If the elbow is bent too, show the elbow cue first.
+- [x] Commit `feat: pause the rep when the patient leans`.
 
 ### Task 4: The therapist's plan (R-35, plus R-10 brought forward from Phase 4)
 Bringing R-10 forward means the session format changes once, not twice.
@@ -117,38 +117,38 @@ Bringing R-10 forward means the session format changes once, not twice.
 | Protocol | `side`, `maxSafeAngle` |
 | Session (optional, so old ones load) | `side`, `targetAngle`, `targetReps`, `maxSafeAngle`, `overLimitCount`, `endedEarly` |
 
-- [ ] Write failing tests for `planErrors`: target 140 with limit 130 gives "The target can't be higher than the safe limit."; elbow target 160 is refused; unknown exercise and unknown side are refused; text instead of a number is refused; `{}` for a valid plan.
-- [ ] The server imports `planErrors`, `completePlan` and `EXERCISES` from `../../client/src/utils/exercises.js`, so both sides share one set of rules. It answers 400 with the same messages.
-- [ ] Add `GET /api/protocol/active?patientId=`: the patient's **most recently saved** plan, passed through `completePlan`. This replaces the `active` field in TRD.md: nothing extra to keep in step.
-- [ ] Validate every new session field for type and range.
-- [ ] Dashboard form: exercise, arm (Left, Right), target, safe limit, reps. Choosing an exercise loads its saved plan, or its defaults; **nothing reaches the patient until "Save plan"**. A slow reply for a previous choice must not overwrite the current one.
-- [ ] If the limit is less than 10° above the target, show: "Leave at least 10° to avoid false warnings." It informs, and doesn't block saving.
-- [ ] Chart, heading and history follow the chosen exercise. Without saved sessions, abduction and elbow show "No sessions yet. They appear here after the patient saves one." The sample chart stays for shoulder flexion and stays labelled.
-- [ ] Patient view: load the active plan; show name, arm, target and safe limit. Remove the "Which arm?" choice added in Phase 1.
-- [ ] The +5° suggestion never goes above the safe limit and loses its Apply button (B-012). It reads "Your therapist may raise the target to 125°." The therapist's button comes with R-49 in Phase 5.
-- [ ] Test the API on port 5055 with a separate database, `rehabxr_test`, and delete that database afterwards. Include an old plan without the new fields.
-- [ ] Commit `feat: set exercise, arm and safe limit in the plan`.
+- [x] Write failing tests for `planErrors`: target 140 with limit 130 gives "The target can't be higher than the safe limit."; elbow target 160 is refused; unknown exercise and unknown side are refused; text instead of a number is refused; `{}` for a valid plan.
+- [x] The server imports `planErrors`, `completePlan` and `EXERCISES` from `../../client/src/utils/exercises.js`, so both sides share one set of rules. It answers 400 with the same messages.
+- [x] Add `GET /api/protocol/active?patientId=`: the patient's **most recently saved** plan, passed through `completePlan`. This replaces the `active` field in TRD.md: nothing extra to keep in step.
+- [x] Validate every new session field for type and range.
+- [x] Dashboard form: exercise, arm (Left, Right), target, safe limit, reps. Choosing an exercise loads its saved plan, or its defaults; **nothing reaches the patient until "Save plan"**. A slow reply for a previous choice must not overwrite the current one.
+- [x] If the limit is less than 10° above the target, show: "Leave at least 10° to avoid false warnings." It informs, and doesn't block saving.
+- [x] Chart, heading and history follow the chosen exercise. Without saved sessions, abduction and elbow show "No sessions yet. They appear here after the patient saves one." The sample chart stays for shoulder flexion and stays labelled.
+- [x] Patient view: load the active plan; show name, arm, target and safe limit. Remove the "Which arm?" choice added in Phase 1.
+- [x] The +5° suggestion never goes above the safe limit and loses its Apply button (B-012). It reads "Your therapist may raise the target to 125°." The therapist's button comes with R-49 in Phase 5.
+- [x] Test the API on port 5055 with a separate database, `rehabxr_test`, and delete that database afterwards. Include an old plan without the new fields.
+- [x] Commit `feat: set exercise, arm and safe limit in the plan`.
 
 ### Task 5: Sideways raise and elbow bend (R-17)
 **Modify** `exercises.js`, `positionGuide.js`, `PoseTracker.jsx`, `DebugPanel.jsx`.
 
-- [ ] Write failing tests: the Task 1 simulation for both exercises (10 good give 10, 5 bad form give 0, 5 short give 0, 5 over the limit give 0 and 5 events). For elbow flexion, bad form is the upper arm 40° from the body, and a hidden wrist gives no reading.
-- [ ] `stabilizePosition(frame, side, now, tracker, stand)`, with `stand` `"side" | "front"`. New key `turn_front`, "Turn to face the camera.", when the shoulder ratio is 0.45 or less. `blockingKey` also stops measuring on it. Test: facing passes for abduction and is refused for the other two.
-- [ ] For elbow flexion, "Step back" also covers a hidden wrist.
-- [ ] Mock mode works for all three exercises, using each one's own rest and target.
-- [ ] Commit `feat: add sideways raise and elbow bend`.
+- [x] Write failing tests: the Task 1 simulation for both exercises (10 good give 10, 5 bad form give 0, 5 short give 0, 5 over the limit give 0 and 5 events). For elbow flexion, bad form is the upper arm 40° from the body, and a hidden wrist gives no reading.
+- [x] `stabilizePosition(frame, side, now, tracker, stand)`, with `stand` `"side" | "front"`. New key `turn_front`, "Turn to face the camera.", when the shoulder ratio is 0.45 or less. `blockingKey` also stops measuring on it. Test: facing passes for abduction and is refused for the other two.
+- [x] For elbow flexion, "Step back" also covers a hidden wrist.
+- [x] Mock mode works for all three exercises, using each one's own rest and target.
+- [x] Commit `feat: add sideways raise and elbow bend`.
 
 ### Task 6: Stop button (R-37)
-- [ ] Large "Stop" button (64px) over the camera while a session is running, in camera and mock mode.
-- [ ] It calls `finishExerciseSession(…, { early: true })` and opens the summary: "You completed 5 of 8 reps." No blame. "Save & finish" stores `endedEarly: true` and the finished reps.
-- [ ] Stopping before any rep shows "No reps completed." with "Start again" and no save button.
-- [ ] A rep half done when Stop is pressed doesn't count. Pressing twice opens one summary. Test both on the engine.
-- [ ] An early session under 90% of its reps doesn't count toward the +5° suggestion.
-- [ ] Commit `feat: stop a session early and keep the finished reps`.
+- [x] Large "Stop" button (64px) over the camera while a session is running, in camera and mock mode.
+- [x] It calls `finishExerciseSession(…, { early: true })` and opens the summary: "You completed 5 of 8 reps." No blame. "Save & finish" stores `endedEarly: true` and the finished reps.
+- [x] Stopping before any rep shows "No reps completed." with "Start again" and no save button.
+- [x] A rep half done when Stop is pressed doesn't count. Pressing twice opens one summary. Test both on the engine.
+- [x] An early session under 90% of its reps doesn't count toward the +5° suggestion.
+- [x] Commit `feat: stop a session early and keep the finished reps`.
 
 ### Task 7: Check, document, combined camera check
-- [ ] Browser run with the fake camera and fake pose model from Phase 1, for each exercise: 1 good rep, bad form, lean, over limit, Stop, save, chart. Use `rehabxr_test` for saves.
-- [ ] Update ARCHITECTURE, FLOW, TRD, PRD status, BUGS, DECISIONS, ROADMAP, HANDOVER, TEST-PLAN, DIFFS, MODELS. Commit.
+- [x] Browser run with the fake camera and fake pose model from Phase 1, for each exercise: 1 good rep, bad form, lean, over limit, Stop, save, chart. Use `rehabxr_test` for saves.
+- [x] Update ARCHITECTURE, FLOW, TRD, PRD status, BUGS, DECISIONS, ROADMAP, HANDOVER, TEST-PLAN, DIFFS, MODELS. Commit.
 - [ ] **Your combined camera check** (about 20 minutes, one sitting, helper needed for the angles). I'll give you a short numbered sheet:
 
 | # | Do | Pass |

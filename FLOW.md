@@ -14,7 +14,7 @@ flowchart LR
   API --> DB[(MongoDB)]
   DB --> API
   API -->|GET protocol + sessions| TD
-  TD -->|onProtocolChange| App
+  TD -->|onPlanSaved| App
 ```
 
 Also: `App` loads the protocol on start, and the session summary posts to `POST /api/sessions` (mock sessions are not saved).

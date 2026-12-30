@@ -52,13 +52,13 @@ Status: Done / Part / New.
 | FR-01 | Smooth, correct tracking | Meets the targets in section 7 on the demo laptop | Must | Part: owner reports lag and wrong readings |
 | FR-02 | Position guide per exercise | Tells the patient to face the camera or stand side-on, and starts only when the needed joints are visible | Must | Part |
 | FR-03 | Choose the arm | Only the chosen arm is measured, even if the other one moves | Must | Done, not camera-tested |
-| FR-04 | Shoulder flexion, shoulder abduction, elbow flexion | Each has its own angle, form rule, limits and instructions | Must | Part: flexion only |
+| FR-04 | Shoulder flexion, shoulder abduction, elbow flexion | Each has its own angle, form rule, limits and instructions | Must | Done, not camera-tested |
 | FR-05 | Angle arc, target ring and ghost arm over the camera image | They stay attached to the joint while the patient moves | Must | New |
-| FR-06 | Form check | Bent elbow or leaning marks the joint, says the fix and pauses the rep | Must | Part: elbow only |
+| FR-06 | Form check | Bent elbow or leaning marks the joint, says the fix and pauses the rep | Must | Done, not camera-tested |
 | FR-07 | Rep counting and automatic finish | 10 correct reps count as 10; 5 bad reps count as 0 | Must | Done in mock mode |
-| FR-08 | Stop at any time | One large button ends the session and offers to save what was done | Must | New |
+| FR-08 | Stop at any time | One large button ends the session and offers to save what was done | Must | Done, not camera-tested |
 | FR-09 | Pain check | 0–10 before and after; both are stored | Must | New |
-| FR-10 | Maximum safe angle | Passing it gives an immediate red state and "Lower your arm"; the rep doesn't count and the event is stored | Must | New |
+| FR-10 | Maximum safe angle | Passing it gives an immediate red state and "Lower your arm"; the rep doesn't count and the event is stored | Must | Done, not camera-tested |
 | FR-11 | Session summary and save | Shows reps, best reach, form accuracy, errors, time, pain | Must | Part |
 | FR-12 | Quiet encouragement | Personal-best mark on the arc and completed-rep marks; no timer, combo or score race | Should | New |
 | FR-13 | Starting-range check | Three comfortable reaches show today's best range; the therapist still sets the target | Should | New |
@@ -68,11 +68,11 @@ Status: Done / Part / New.
 | ID | Requirement | Accepted when | Priority | Status |
 |---|---|---|---|---|
 | FR-20 | Demo patient list | Three sample patients, one per condition, clearly marked as sample | Must | New |
-| FR-21 | Set the exercise plan | Exercise, arm, target, safe limit, reps; a target above the safe limit can't be saved | Must | Part |
+| FR-21 | Set the exercise plan | Exercise, arm, target, safe limit, reps; a target above the safe limit can't be saved | Must | Done, not camera-tested |
 | FR-22 | Progress chart and history | Best reach against target per session, plus a session table | Must | Part |
 | FR-23 | Key numbers | Current reach, average form accuracy, sessions this week | Must | New |
 | FR-24 | Red-flag alerts | Rules in section 8; each alert shows the numbers behind it | Must | New |
-| FR-25 | +5° suggestion | After two sessions at 90% or better; never above the safe limit; a person accepts it | Should | Part: ignores the safe limit |
+| FR-25 | +5° suggestion | After two sessions at 90% or better; never above the safe limit; a person accepts it | Should | Done, not camera-tested |
 | FR-26 | Progress report | One click opens a one-page report to print or save as PDF | Should | New |
 | FR-27 | 3D replay | Plays a session as a moving skeleton with play, pause and scrub; no video exists | Should | New |
 
@@ -106,7 +106,7 @@ These thresholds are **starting values proposed by the team, not clinical guidan
 | Range drops | Best reach 10° or more below the average of the previous 3 sessions | Red flag |
 | Sessions missed | None for 3 days | Reminder flag |
 
-The app can warn a person; it can't physically stop a movement. Never describe the safe limit as protection. Keep the prototype notice visible.
+The app can warn a person; it can't physically stop a movement. It also can't warn while the person stands the wrong way, because it can't measure then. Never describe the safe limit as protection. Keep the prototype notice visible.
 
 ## 9. Privacy
 - No video or images are stored or sent.

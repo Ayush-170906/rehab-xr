@@ -72,6 +72,8 @@ stateDiagram-v2
 ```
 Bad form pauses the machine until it is corrected. An over-limit event needs 3 poses in a row, so one bad reading doesn't raise a false alarm.
 
+**Built in Phase 2:** the table lives in `utils/exercises.js`; rules in `utils/exerciseSession.js`. Upright posture is learned from the first 10 readings at rest. The plan has no `active` field: the patient gets the most recently saved plan.
+
 ## 4. AR overlay (Phase 3)
 - One transparent React Three Fiber canvas exactly over the video, replacing the separate 3D panel.
 - Orthographic camera in video pixels. The overlay must copy the video's **mirroring and `object-fit: cover` crop**; one tested function, `videoToOverlay(point)`, does this for everything.

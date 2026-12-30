@@ -20,11 +20,14 @@ client/src/
     DebugPanel.jsx          tracking numbers, only with ?debug=1
     XRScene.jsx             3D target ring and reach ring
     TherapistDash.jsx       ROM chart, protocol form
-    SessionSummary.jsx      end-of-session modal, save, +5° suggestion
+    SessionSummary.jsx      finish or stop screen, save, suggestion text
   hooks/
     usePoseTracking.js      camera, pose model, one pose per camera frame
   utils/
-    poseMetrics.js          arm and elbow angle of the chosen arm (2D, or 3D with ?method=3d)
+    exercises.js            the exercise table and plan rules (the server imports it too)
+    exerciseSession.js      rep, form, lean and safe-limit rules for one session
+    suggestion.js           when to suggest a higher target
+    poseMetrics.js          arm, elbow and trunk angles of the chosen arm (2D, or 3D with ?method=3d)
     positionGuide.js        where to stand; what blocks measuring
     oneEuro.js              smoothing
     publisher.js            limits page updates
@@ -44,9 +47,9 @@ server/
 | Component | Props |
 |---|---|
 | `Navbar` | `mode`, `onModeChange(mode)` |
-| `PoseTracker` | `onMetrics({angle, reps, maxAngle, formMessage})`, `onComplete({reps, maxAngle, accuracy, formErrors, durationSec, mock})`, `angleRef`, `sessionKey`, `targetAngle`, `targetReps`, `side` |
+| `PoseTracker` | `onMetrics({angle, reps, maxAngle, formMessage})`, `onComplete({reps, maxAngle, accuracy, formErrors, durationSec, mock})`, `angleRef`, `sessionKey`, `plan` ({exercise, side, targetAngle, targetReps, maxSafeAngle}) |
 | `XRScene` | `angle` (label), `angleRef` (ring), `targetAngle` |
-| `TherapistDash` | `onProtocolChange({targetAngle, targetReps})` |
+| `TherapistDash` | `onPlanSaved(plan)` |
 
 ## DB schemas
 **Protocol** (unique on `patientId` + `exercise`)
@@ -55,6 +58,8 @@ server/
 | patientId, exercise | String | required, trimmed |
 | targetAngle | Number | 30–180 |
 | targetReps | Number | 1–100 |
+| side | String | `left` or `right` |
+| maxSafeAngle | Number | at least the target, within the exercise range |
 | updatedAt | Date | automatic |
 
 **Session** (index `patientId`, `exercise`, `createdAt` desc)
@@ -66,16 +71,19 @@ server/
 | accuracy | Number | 0–100 |
 | durationSec | Number | 0–86400 |
 | formErrors | Number | 0–10000, default 0 |
+| side, targetAngle, targetReps, maxSafeAngle | | copy of the plan; optional |
+| overLimitCount, endedEarly | Number, Boolean | optional |
 | createdAt | Date | automatic |
 
-The PDF also lists `targetReps` on Session. It doesn't exist yet.
+Records saved before Phase 2 lack the optional fields and still load.
 
 ## API
 | Method | Path | Body / query | Returns |
 |---|---|---|---|
 | GET | `/api/health` | | 200 ok, or 503 without DB |
+| GET | `/api/protocol/active` | `?patientId` | the most recently saved plan, with defaults filled in |
 | GET | `/api/protocol` | `?patientId&exercise` | `{ protocol }` (null if none) |
-| POST | `/api/protocol` | `patientId, exercise, targetAngle, targetReps` | `{ protocol }` (upsert) |
+| POST | `/api/protocol` | `patientId, exercise, targetAngle, targetReps[, side, maxSafeAngle]` | `{ protocol }` (upsert); 400 if the target is above the limit |
 | GET | `/api/sessions` | `?patientId[&exercise]` | `{ sessions }`, newest first, max 100 |
 | POST | `/api/sessions` | `patientId, exercise, maxAngle, repsCompleted, accuracy, durationSec[, formErrors]` | 201 `{ session }` |
 

@@ -48,14 +48,14 @@ Status: `[ ]` todo, `[~]` partly done, `[x]` done. FR numbers refer to [PRD.md](
 ## Phase 2 — Exercises and safety (3 – 4 Jan)
 | | ID | Task | FR | Done when |
 |---|---|---|---|---|
-| [ ] | R-34 | `utils/exercises.js`; move shoulder flexion into it | 04 | Tests pass, behaviour unchanged |
-| [ ] | R-17 | Add shoulder abduction, then elbow flexion | 04 | 10 real reps each count correctly |
-| [ ] | R-35 | Exercise, arm and safe limit in the plan (API and form) | 21 | Target above the limit is rejected on both sides |
-| [ ] | R-36 | Over-limit warning; safety voice cues are never held back (B-013) | 10 | Fires at once, no false alarm in 10 reps |
-| [ ] | R-16 | Lean check | 06 | Leaning pauses the rep |
-| [ ] | R-37 | Stop button with partial save | 08 | "5 of 8" is saved correctly |
+| [x] | R-34 | `utils/exercises.js`; move shoulder flexion into it | 04 | Tests pass, behaviour unchanged |
+| [~] | R-17 | Add shoulder abduction, then elbow flexion | 04 | 10 real reps each count correctly |
+| [x] | R-35 | Exercise, arm and safe limit in the plan (API and form) | 21 | Target above the limit is rejected on both sides |
+| [~] | R-36 | Over-limit warning; safety voice cues are never held back (B-013) | 10 | Fires at once, no false alarm in 10 reps |
+| [~] | R-16 | Lean check | 06 | Leaning pauses the rep |
+| [x] | R-37 | Stop button with partial save | 08 | "5 of 8" is saved correctly |
 
-**Gate:** all three exercises done live with the safe limit working.
+**Gate (open):** all three exercises done live with the safe limit working. Run the combined camera check in TEST-PLAN.md section 0.
 
 ## Phase 3 — AR arc (5 – 7 Jan)
 | | ID | Task | FR | Done when |
@@ -75,7 +75,7 @@ Status: `[ ]` todo, `[~]` partly done, `[x]` done. FR numbers refer to [PRD.md](
 | [ ] | R-42 | Colour, type and spacing variables; IBM Plex Sans (approve the package first) | — | Old colours gone; no purple |
 | [ ] | R-43 | Full-screen exercise view and finish screen | 11 | Match UIUX.md 5.2 and 5.3 |
 | [ ] | R-44 | Patients collection, seed script, patient switcher | 20 | Three sample patients, marked as sample |
-| [ ] | R-10 | Copy target, reps, arm and limit into each session | 11 | Old sessions still load |
+| [x] | R-10 | Copy target, reps, arm and limit into each session | 11 | Old sessions still load |
 | [ ] | R-45 | Patient "today" screen | 21 | Shows the active plan |
 
 **Gate:** the whole journey looks like one product at 1366×768.
@@ -87,7 +87,7 @@ Status: `[ ]` todo, `[~]` partly done, `[x]` done. FR numbers refer to [PRD.md](
 | [ ] | R-47 | `utils/redFlags.js` with tests | 24 | Each PRD rule has a passing and a failing test |
 | [ ] | R-48 | Patient list sorted by urgency | 24 | Meena appears first, with the reason |
 | [ ] | R-12 | Key numbers, history table, target and limit on the chart | 22, 23 | Text matches the data |
-| [ ] | R-49 | +5° suggestion moves to the therapist and respects the safe limit | 25 | The patient can't change the plan |
+| [~] | R-49 | +5° suggestion moves to the therapist and respects the safe limit | 25 | The patient can't change the plan |
 | [ ] | R-50 | Physiotherapist reviews thresholds and wording (optional) | — | Notes in DECISIONS.md |
 
 **Gate:** the therapist screen answers "who needs me today?" in 5 seconds.
