@@ -1,8 +1,14 @@
 import mongoose from "mongoose";
+import { EXERCISES } from "../../client/src/utils/exercises.js";
 
 // A skipped day ("Not today" because of pain) has no movement numbers.
 function moved() {
   return !this.skipped;
+}
+
+// A hand's form isn't judged, so it has no score.
+function scored() {
+  return !this.skipped && EXERCISES[this.exercise]?.scored !== false;
 }
 
 const sessionSchema = new mongoose.Schema({
@@ -10,9 +16,9 @@ const sessionSchema = new mongoose.Schema({
   exercise: { type: String, required: true, trim: true },
   maxAngle: { type: Number, required: moved, min: 0, max: 180 },
   repsCompleted: { type: Number, required: moved, min: 0, max: 1000 },
-  accuracy: { type: Number, required: moved, min: 0, max: 100 },
+  accuracy: { type: Number, required: scored, min: 0, max: 100 },
   durationSec: { type: Number, required: moved, min: 0, max: 86400 },
-  formErrors: { type: Number, default() { return this.skipped ? undefined : 0; }, min: 0, max: 10000 },
+  formErrors: { type: Number, default() { return scored.call(this) ? 0 : undefined; }, min: 0, max: 10000 },
   // The plan as it was, so history stays true after the plan changes. Optional for old records.
   side: { type: String, enum: ["left", "right"] },
   targetAngle: { type: Number, min: 30, max: 180 },

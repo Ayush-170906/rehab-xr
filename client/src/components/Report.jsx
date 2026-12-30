@@ -12,7 +12,7 @@ const show = (value, unit) => (value === null ? "–" : `${value}${unit}`);
 export default function Report({ patient, connected, sessions, plan, exercise, side, onBack }) {
   const now = new Date();
   const { rows, from, to, flags, numbers, chart } = reportData(sessions, { exercise, side }, now);
-  const name = `${EXERCISES[exercise].name}, ${side} arm`;
+  const name = `${EXERCISES[exercise].name}, ${side} ${EXERCISES[exercise].part}`;
   const heading = useRef(null);
 
   // The browser suggests the page title as the PDF's name.
@@ -48,7 +48,7 @@ export default function Report({ patient, connected, sessions, plan, exercise, s
         <h2>{name}</h2>
         <p>
           {plan
-            ? `Plan: target ${amount(exercise, plan.targetAngle)}, safe limit ${amount(exercise, plan.maxSafeAngle)}, ${plan.targetReps} reps per session.`
+            ? `Plan: target ${amount(exercise, plan.targetAngle)}, ${EXERCISES[exercise].limited ? `safe limit ${amount(exercise, plan.maxSafeAngle)}, ` : ""}${plan.targetReps} reps per session.`
             : "No saved plan for this exercise."}
         </p>
         <p>
@@ -56,7 +56,7 @@ export default function Report({ patient, connected, sessions, plan, exercise, s
           {" "}Sessions in the last 7 days, all exercises: <strong>{show(numbers.thisWeek, "")}</strong>.
         </p>
         {/* A fixed size: a chart that resizes itself is cut off when printing. */}
-        {chart.length ? <><ReachChart data={chart} unit={EXERCISES[exercise].unit} width={700} height={190} /><ChartKey /></> : <p>No sessions for this exercise and arm in this period.</p>}
+        {chart.length ? <><ReachChart data={chart} exercise={exercise} width={700} height={190} /><ChartKey exercise={exercise} /></> : <p>No sessions for this exercise and arm in this period.</p>}
 
         {rows.length > 0 && <HistoryTable sessions={rows} caption={rows.length === 1 ? "Last session" : `Last ${rows.length} sessions`} />}
 

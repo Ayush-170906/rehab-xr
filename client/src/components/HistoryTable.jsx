@@ -30,13 +30,13 @@ export default function HistoryTable({ sessions, caption = "History", onPlay }) 
                     {session.overLimitCount > 0 && <span className="over-note">, passed limit {times(session.overLimitCount)}</span>}
                   </td>
                   <td>{session.targetReps ? `${session.repsCompleted}/${session.targetReps}` : session.repsCompleted}</td>
-                  <td>{session.accuracy}%</td>
+                  <td>{session.accuracy == null ? "–" : `${session.accuracy}%`}</td>
                 </>
               )}
               <td>{pain(session)}</td>
               {onPlay && (
                 <td>
-                  {!session.skipped && (session.sample || session.hasReplay) ? (
+                  {!session.skipped && EXERCISES[session.exercise]?.part !== "hand" && (session.sample || session.hasReplay) ? (
                     <button type="button" id={`play-${index}`} className="play-button" onClick={() => onPlay(session, `play-${index}`)} aria-label={`Play ${shortDate(session.createdAt)}, ${EXERCISES[session.exercise]?.name ?? session.exercise}`}>Play</button>
                   ) : "–"}
                 </td>

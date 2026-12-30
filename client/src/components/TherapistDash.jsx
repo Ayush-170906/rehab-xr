@@ -102,7 +102,9 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
   const flags = redFlags(all, now);
   const suggestion = saved && draft?.side === saved.side ? suggestedTarget(all, saved, now) : null;
   const chartData = chartRows(all, chosen);
-  const name = EXERCISES[exercise ?? DEFAULT_EXERCISE].name;
+  const shown = exercise ?? DEFAULT_EXERCISE;
+  const { name, part, limited, unit } = EXERCISES[shown];
+  const hand = part === "hand";
   const show = (value, unit) => (value === null ? "–" : `${value}${unit}`);
 
   if (view === "report") {
@@ -131,24 +133,24 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
         </ul>
       )}
       <dl className="finish-numbers key-numbers">
-        <div><dt>Current reach</dt><dd>{show(numbers.current, EXERCISES[exercise ?? DEFAULT_EXERCISE].unit)}</dd></div>
+        <div><dt>Current reach</dt><dd>{show(numbers.current, unit)}</dd></div>
         <div><dt>Average form</dt><dd>{show(numbers.averageForm, "%")}</dd></div>
         <div><dt>Sessions in the last 7 days</dt><dd>{show(numbers.thisWeek, "")}</dd></div>
       </dl>
 
       <div className="dashboard-grid">
         <div className="panel chart-panel">
-          <h2>{name}{draft && `, ${draft.side} arm`}: best reach</h2>
+          <h2>{name}{draft && `, ${draft.side} ${part}`}: best reach</h2>
           <div className="chart-area">
             {!chartData.length ? (
               <p className="chart-empty">{sessions === undefined ? "Loading…" : "No sessions for this exercise and arm yet."}</p>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <ReachChart data={chartData} unit={EXERCISES[exercise ?? DEFAULT_EXERCISE].unit} />
+                <ReachChart data={chartData} exercise={shown} />
               </ResponsiveContainer>
             )}
           </div>
-          {chartData.length > 0 && <ChartKey />}
+          {chartData.length > 0 && <ChartKey exercise={shown} />}
         </div>
 
         <aside className="panel protocol-panel">
@@ -163,7 +165,7 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
             {draft ? (
               <>
                 <div>
-                  <label id="arm-label">Arm</label>
+                  <label id="arm-label">{hand ? "Hand" : "Arm"}</label>
                   <fieldset className="arm-buttons" aria-labelledby="arm-label">
                     {[["left", "Left"], ["right", "Right"]].map(([value, label]) => (
                       <label key={value}>
@@ -174,17 +176,17 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
                   </fieldset>
                 </div>
                 {[
-                  ["targetAngle", "Target angle", "degrees", "°"],
-                  ["maxSafeAngle", "Safe limit", "warn above", "°"],
+                  hand ? ["targetAngle", "Target opening", "percent", unit] : ["targetAngle", "Target angle", "degrees", unit],
+                  limited && ["maxSafeAngle", "Safe limit", "warn above", unit],
                   ["targetReps", "Repetitions", "per session", "reps"],
-                ].map(([field, label, help, unit]) => (
+                ].filter(Boolean).map(([field, label, help, unit]) => (
                   <div key={field}>
                     <label htmlFor={field}>{label} <span>{help}</span></label>
                     <div className="input-with-unit"><input id={field} name={field} type="number" value={draft[field]} onChange={updateField} /><span>{unit}</span></div>
                     {errors[field] && <p className="field-error" role="alert">{errors[field]}</p>}
                   </div>
                 ))}
-                {tightLimit && <p className="plan-hint">Leave at least 10° to avoid false warnings.</p>}
+                {tightLimit && limited && <p className="plan-hint">Leave at least 10° to avoid false warnings.</p>}
                 {suggestion && (
                   <div className="suggestion-banner">
                     <p>Two sessions at 90% or better. Suggestion: {amount(exercise, suggestion)}.</p>
@@ -198,7 +200,7 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
             <button type="submit" className="primary-button" disabled={saving || !valid}>{saving ? "Saving…" : "Save plan"}</button>
           </form>
           {notice && <p className="form-notice" role="status">{notice}</p>}
-          <p className="protocol-footnote">The safe limit gives a warning. It cannot stop a movement.</p>
+          {limited && <p className="protocol-footnote">The safe limit gives a warning. It cannot stop a movement.</p>}
         </aside>
       </div>
 

@@ -141,14 +141,15 @@ router.post("/sessions", databaseRequired, async (req, res, next) => {
       const session = await Session.create({ patientId: patientId.trim(), exercise, painBefore, skipped });
       return res.status(201).json({ session });
     }
+    if (!isExercise(exercise)) return res.status(400).json({ error: "exercise is not known" });
+    const { scored, unit } = EXERCISES[exercise];
     const errors = [
       requiredText(patientId, "patientId"),
-      isExercise(exercise) ? null : "exercise is not known",
-      validNumber(maxAngle, "maxAngle", 0, 180),
+      validNumber(maxAngle, "maxAngle", 0, unit === "%" ? 100 : 180), // a percentage for a hand
       validNumber(repsCompleted, "repsCompleted", 0, 1000, true),
-      validNumber(accuracy, "accuracy", 0, 100),
+      scored ? validNumber(accuracy, "accuracy", 0, 100) : null,
       validNumber(durationSec, "durationSec", 0, 86400),
-      validNumber(formErrors, "formErrors", 0, 10000, true),
+      scored ? validNumber(formErrors, "formErrors", 0, 10000, true) : null,
       ...Object.entries(optionalChecks).map(([field, check]) => (req.body[field] === undefined ? null : check(req.body[field]))),
     ].filter(Boolean);
     if (errors.length) return res.status(400).json({ error: errors.join("; ") });
@@ -158,9 +159,8 @@ router.post("/sessions", databaseRequired, async (req, res, next) => {
       exercise: exercise.trim(),
       maxAngle,
       repsCompleted,
-      accuracy,
       durationSec,
-      formErrors,
+      ...(scored && { accuracy, formErrors }), // dropped if sent for a hand
       ...Object.fromEntries(Object.keys(optionalChecks).map((field) => [field, req.body[field]])),
     });
     res.status(201).json({ session });
@@ -188,6 +188,8 @@ router.post("/sessions/:id/replay", databaseRequired, async (req, res, next) => 
     const session = await Session.findById(req.params.id).lean();
     if (!session) return res.status(404).json({ error: "Session not found" });
     if (session.skipped) return res.status(400).json({ error: "A skipped day has no movement" });
+    // Finger positions are never stored.
+    if (EXERCISES[session.exercise]?.part === "hand") return res.status(400).json({ error: "A hand session has no movement replay" });
     // The first one stays, so sending it again after a lost answer is safe.
     await Replay.updateOne({ sessionId: session._id }, { $setOnInsert: { frames } }, { upsert: true });
     res.status(201).json({ saved: true });

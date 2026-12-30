@@ -1,3 +1,4 @@
+import { EXERCISES } from "./exercises.js";
 import { redFlags } from "./redFlags.js";
 
 const RAISE_STEP = 5;
@@ -7,6 +8,7 @@ const ENOUGH_REPS = 0.9;
 // A higher target to offer the therapist after two good sessions at the current one, or null.
 // `sessions`: newest first, every exercise. Never above the safe limit, never while something is wrong.
 export function suggestedTarget(sessions, { exercise, side, targetAngle, targetReps, maxSafeAngle }, now = new Date()) {
+  if (!EXERCISES[exercise].scored) return null; // "two good sessions" means good form
   if (redFlags(sessions, now).some((flag) => flag.level === "red")) return null;
   const good = (session) => (
     session.targetAngle === targetAngle
