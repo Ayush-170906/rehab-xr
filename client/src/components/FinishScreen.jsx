@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import { advice } from "../utils/advice.js";
 import { amount, EXERCISES } from "../utils/exercises.js";
-import { painWorse } from "../utils/redFlags.js";
+import { nameOf } from "../utils/programme.js";
+import { HIGH_PAIN, painWorse } from "../utils/redFlags.js";
 import MoveFigure from "./MoveFigure.jsx";
 import PainScale from "./PainScale.jsx";
 
 const minutes = (seconds) => (seconds < 60 ? `${seconds} s` : `${Math.floor(seconds / 60)} min ${seconds % 60} s`);
 
 // The result of one session. Nothing is saved until the patient chooses to.
-export default function FinishScreen({ summary, painBefore, saveState, suggestion, onSave, onRetryReplay, onDone, onRestart }) {
+export default function FinishScreen({ summary, painBefore, saveState, suggestion, next, onSave, onRetryReplay, onDone, onRestart, onNext }) {
   // Focus the column, so Tab goes to the pain question first.
   const top = useRef(null);
   useEffect(() => { top.current?.focus(); }, []);
@@ -20,6 +21,9 @@ export default function FinishScreen({ summary, painBefore, saveState, suggestio
   const saving = saveState.status === "saving";
   const saved = saveState.status === "saved";
   const failed = saveState.status === "error";
+  // The next exercise of the day is offered once this one is saved, unless the pain is high.
+  const high = painAfter !== null && painAfter >= HIGH_PAIN;
+  const offerNext = saved && next && !high;
 
   return (
     <section className="today" aria-labelledby="finish-title">
@@ -56,7 +60,9 @@ export default function FinishScreen({ summary, painBefore, saveState, suggestio
             Save movement replay (joint positions, no video)
           </label>
         )}
+        {saved && next && high && <p className="pain-warning" role="alert">Your pain is high. Stop here for today or contact your physiotherapist.</p>}
         <div className="today-actions">
+          {offerNext && <button type="button" className="primary-button large" onClick={() => onNext(painAfter, next.exercise)}>Next: {nameOf(next.exercise)}</button>}
           {!mock && !saved && (
             <button type="button" className="primary-button large" onClick={() => onSave(painAfter, keepReplay)} disabled={painAfter === null || saving}>
               {saving ? "Saving…" : failed ? "Try again" : "Save session"}
@@ -65,7 +71,7 @@ export default function FinishScreen({ summary, painBefore, saveState, suggestio
           {saved && saveState.replay && saveState.replay !== "saved" && (
             <button type="button" className="secondary-button" onClick={onRetryReplay} disabled={saveState.replay === "saving"}>{saveState.replay === "saving" ? "Saving…" : "Try again"}</button>
           )}
-          {(saved || (mock && !nothingDone)) && <button type="button" className="primary-button large" onClick={onDone}>Done</button>}
+          {(saved || (mock && !nothingDone)) && <button type="button" className={offerNext ? "secondary-button" : "primary-button large"} onClick={onDone}>Done</button>}
           {nothingDone && !saved && <button type="button" className={mock ? "primary-button large" : "secondary-button"} onClick={onRestart} disabled={saving}>Start again</button>}
           {nothingDone && !saved && <button type="button" className="secondary-button" onClick={onDone} disabled={saving}>Back</button>}
           {!nothingDone && !mock && !saved && <button type="button" className="secondary-button" onClick={onDone} disabled={saving}>Don't save</button>}

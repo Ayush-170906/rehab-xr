@@ -11,8 +11,10 @@ import { loadPatients, loadSessions, postJson } from "./utils/api.js";
 import { suggestedTarget } from "./utils/suggestion.js";
 import { personalBest } from "./utils/personalBest.js";
 import { patientProgress } from "./utils/patientProgress.js";
+import { ALL_DAYS, painCarried, todayState } from "./utils/programme.js";
 
 const idleSave = { status: "idle", message: "" };
+const DEFAULT_PLAN = completePlan({ exercise: DEFAULT_EXERCISE });
 
 export default function App() {
   const [mode, setMode] = useState("patient");
@@ -26,14 +28,24 @@ export default function App() {
   const patient = people.patients.find((person) => person.patientId === chosenId) ?? people.patients[0] ?? null;
   const patientId = patient?.patientId;
   const openPatient = people.patients.find((person) => person.patientId === openId);
-  const plan = patient?.programme?.exercises[0] ?? completePlan({ exercise: DEFAULT_EXERCISE });
+  const [history, setHistory] = useState(null); // this patient's sessions, newest first; null while loading
+  const [picked, setPicked] = useState(null); // an exercise the patient chose; null: the next one
+  const stored = patient?.programme;
+  const programme = {
+    exercises: stored?.exercises?.length ? stored.exercises : [DEFAULT_PLAN],
+    days: stored?.days ?? ALL_DAYS,
+    paused: stored?.paused ?? false,
+  };
+  const now = new Date();
+  const today = todayState(programme, history ?? [], now);
+  const plan = programme.exercises.find((each) => each.exercise === picked) ?? today.next ?? programme.exercises[0];
+  const best = personalBest(history ?? [], plan);
+  const progressLines = history ? patientProgress(history, plan, now) : [];
+  const carriedPain = painCarried(history ?? [], now);
   const [sessionKey, setSessionKey] = useState(0);
   const [summary, setSummary] = useState(null);
   const [saveState, setSaveState] = useState(idleSave);
   const [suggestion, setSuggestion] = useState(null);
-  const [best, setBest] = useState(null);
-  const [savedCount, setSavedCount] = useState(0);
-  const [progressLines, setProgressLines] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -45,15 +57,10 @@ export default function App() {
   useEffect(() => {
     if (!patientId) return undefined;
     let active = true;
-    setBest(null);
-    setProgressLines([]);
-    loadSessions(patientId).then((sessions) => {
-      if (!active) return;
-      setBest(personalBest(sessions, plan));
-      setProgressLines(patientProgress(sessions, plan, new Date()));
-    });
+    setHistory(null);
+    loadSessions(patientId).then((sessions) => { if (active) setHistory(sessions); });
     return () => { active = false; };
-  }, [patientId, plan.exercise, plan.side, plan.maxSafeAngle, savedCount]);
+  }, [patientId]);
 
   const handleComplete = useCallback((result) => {
     setSummary(result);
@@ -102,7 +109,7 @@ export default function App() {
       });
       const replay = keepReplay ? await saveReplay(session._id) : undefined;
       setSaveState({ status: "saved", message: "", sessionId: session._id, replay });
-      setSavedCount((count) => count + 1);
+      setHistory((sessions) => [session, ...(sessions ?? [])]);
       // The patient only sees the suggestion; the therapist decides.
       setSuggestion(suggestedTarget(await loadSessions(patientId), plan));
     } catch (error) {
@@ -117,9 +124,13 @@ export default function App() {
     setSessionKey((key) => key + 1);
   }
 
-  const skipToday = (pain) => postJson("/api/sessions", { patientId, exercise: plan.exercise, painBefore: pain, skipped: true });
+  async function skipToday(pain) {
+    const { session } = await postJson("/api/sessions", { patientId, exercise: plan.exercise, painBefore: pain, skipped: true });
+    setHistory((sessions) => [session, ...(sessions ?? [])]);
+  }
 
-  function startExercise(mock, pain, range = false) {
+  function startExercise(mock, pain, range = false, exercise = plan.exercise) {
+    setPicked(exercise); // stays put while its session is saved
     setRangeFirst(range);
     setStartInMock(mock);
     setPainBefore(pain);
@@ -129,6 +140,7 @@ export default function App() {
 
   // Leaving the exercise, by any route, unmounts the camera and switches it off.
   function leaveExercise() {
+    setPicked(null);
     startNewSession();
     setPainBefore(undefined);
     setScreen("today");
@@ -154,7 +166,7 @@ export default function App() {
         {!patient ? (
           <p className="muted">Loading…</p>
         ) : mode === "patient" && screen === "today" ? (
-          <TodayScreen key={patientId} patient={patient} plan={plan} best={best} progress={progressLines} onStart={startExercise} onSkip={skipToday} />
+          <TodayScreen key={patientId} patient={patient} plan={plan} best={best} progress={progressLines} today={today} days={programme.days} picked={picked} carriedPain={carriedPain} onPick={setPicked} onStart={startExercise} onSkip={skipToday} />
         ) : mode === "patient" && screen === "finish" && summary ? (
           <FinishScreen
             summary={summary}
@@ -165,6 +177,8 @@ export default function App() {
             onRetryReplay={retryReplay}
             onDone={leaveExercise}
             onRestart={() => startExercise(summary.mock, painBefore)}
+            next={programme.paused ? null : today.items.find((item) => !item.session && item.plan.exercise !== summary.exercise)?.plan ?? null}
+            onNext={(painAfter, exercise) => startExercise(false, painAfter, false, exercise)}
           />
         ) : mode === "patient" ? (
           <section aria-label="Exercise">

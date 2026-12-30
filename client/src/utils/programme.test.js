@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { ALL_DAYS, changeText, nextExerciseDay, programmeErrors, programmeFrom, stateText, todayState } from "./programme.js";
+import { ALL_DAYS, changeText, nextExerciseDay, painCarried, programmeErrors, programmeFrom, stateText, todayState } from "./programme.js";
 import { redFlags } from "./redFlags.js";
 
 const now = new Date(2027, 0, 15, 10); // a Friday
@@ -53,6 +53,13 @@ test("no reps, a skipped day or the other arm leave the exercise to do", () => {
   for (const extra of [{ repsCompleted: 0 }, { skipped: true }, { side: "left" }]) {
     assert.equal(todayState(programme(), [session(0, extra)], now).done, 0, JSON.stringify(extra));
   }
+});
+
+test("pain is carried from the last session of today, not from a skip or yesterday", () => {
+  assert.equal(painCarried([session(0, { painAfter: 6 }), session(0, { painAfter: 2 })], now), 6);
+  assert.equal(painCarried([session(0, { skipped: true, painAfter: 6 })], now), undefined);
+  assert.equal(painCarried([session(1)], now), undefined);
+  assert.equal(painCarried([], now), undefined);
 });
 
 test("a rest day and a pause", () => {

@@ -295,6 +295,12 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 h1[tabindex="-1"]:focus { outline: none; }
 .today-plan { font-size: 32px; line-height: 40px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .today-progress { padding: var(--s1) var(--s3); border-radius: var(--r1); background: var(--tint); }
+.today-state { font-weight: 600; }
+.today-list { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); font-size: 16px; line-height: 24px; }
+.today-list ol { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.today-list button { min-height: 48px; padding: 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r1); background: var(--surface); }
+.today-list button.current { border-color: var(--brand); background: var(--tint); font-weight: 600; }
+.today-list small { margin-left: var(--s2); font-size: 14px; font-weight: 400; color: var(--muted); }
 .today-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s3); }
 .primary-button.large { min-height: 64px; padding: 0 var(--s7); font-size: 20px; }
 .move-figure { width: 100%; max-height: calc(100vh - 232px); padding: var(--s4); border-radius: var(--r2); background: var(--surface); }

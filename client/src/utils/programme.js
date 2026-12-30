@@ -49,6 +49,13 @@ export function todayState(programme, sessions, now) {
   return { status, items, next: left[0]?.plan ?? null, done: items.length - left.length };
 }
 
+// The pain after one exercise is the pain before the next one of the same day.
+export function painCarried(sessions, now) {
+  const [latest] = sessions;
+  if (!latest || latest.skipped || calendarDaysAgo(latest.createdAt, now) !== 0) return undefined;
+  return latest.painAfter;
+}
+
 // The same, in a few words for the therapist's list.
 export function stateText({ status, done, items }) {
   if (status === "paused") return "Paused";
