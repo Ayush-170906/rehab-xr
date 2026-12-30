@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { completePlan, EXERCISES } from "./exercises.js";
+import { mockFrame } from "./mockFrame.js";
 import { blockingKey, createPositionTracker, guidanceFor, stabilizePosition } from "./positionGuide.js";
 
 // Right arm chosen, side-on and well placed unless changed.
@@ -7,6 +9,7 @@ function frame({ shoulderX = 0.5, hipY = 0.6, otherX = shoulderX + 0.02, hipSeen
   const landmarks = [];
   landmarks[11] = { x: otherX, y: 0.3, visibility: 0.3 };
   landmarks[12] = { x: shoulderX, y: 0.3, visibility: 1 };
+  landmarks[14] = { x: shoulderX, y: 0.45, visibility: 1 };
   landmarks[24] = { x: shoulderX, y: hipY, visibility: hipSeen };
   return { landmarks, width: 640, height: 480 };
 }
@@ -86,4 +89,31 @@ test("an elbow bend also needs the wrist in view", () => {
   input.landmarks[16] = { x: 0.5, y: 0.7, visibility: 0.1 };
   assert.equal(settleFor(input, "side", true), "not_visible");
   assert.equal(settleFor(input, "side", false), "perfect");
+});
+
+function guide(plan, shiftUp = 0, edit = () => {}) {
+  const { stand, needsWrist } = EXERCISES[plan.exercise];
+  const input = mockFrame(plan, 10);
+  input.landmarks.forEach((point) => { point.y -= shiftUp; });
+  edit(input.landmarks);
+  const tracker = createPositionTracker();
+  stabilizePosition(input, "right", 0, tracker, stand, needsWrist, plan);
+  return stabilizePosition(input, "right", 1000, tracker, stand, needsWrist, plan).key;
+}
+
+test("a hidden elbow asks the patient to step back, in every exercise", () => {
+  for (const exercise of Object.keys(EXERCISES)) {
+    assert.equal(guide(completePlan({ exercise }), 0, (points) => { points[14].visibility = 0.1; }), "not_visible");
+  }
+});
+
+test("a target that would leave the picture asks for more room", () => {
+  const plan = completePlan({ exercise: "shoulder-flexion", targetAngle: 180 });
+  assert.equal(guide(plan), "perfect");
+  assert.equal(guide(plan, 0.12), "no_room");
+  assert.equal(guide({ ...plan, targetAngle: 90 }, 0.12), "perfect");
+});
+
+test("asking for room does not stop measuring", () => {
+  assert.equal(blockingKey({ activeKey: "no_room", candidateKey: null }), null);
 });

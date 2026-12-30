@@ -1,3 +1,4 @@
+import { armArc, pointOnArc } from "./overlayMath.js";
 import { ARMS, isSeen } from "./poseMetrics.js";
 
 const SETTLE_MS = 1000;
@@ -6,12 +7,14 @@ const FACING_RATIO = 0.45; // sideways shoulder distance / torso length
 const TORSO_MAX = 0.42; // torso length / picture height
 const TORSO_MIN = 0.2;
 const EDGE = 0.2;
+const MARGIN = 0.03; // the raised hand must stay this far inside the picture
 
 const GUIDANCE = {
   not_visible: { text: "Step back so I can see your arm and hip.", tone: "red" },
   turn_side: { text: "Turn sideways, with your {side} arm nearest the camera.", tone: "amber" },
   turn_front: { text: "Turn to face the camera.", tone: "amber" },
   too_close: { text: "Step back a little.", tone: "red" },
+  no_room: { text: "Step back so the whole movement fits.", tone: "amber" },
   too_far: { text: "Come a little closer.", tone: "amber" },
   center: { text: "Move to the middle of the picture.", tone: "amber" },
   perfect: { text: "Good position. Start when you are ready.", tone: "green" },
@@ -28,10 +31,20 @@ export function createPositionTracker() {
 // Standing the wrong way: angles can't be trusted, so nothing is measured.
 const WRONG = ["turn_side", "turn_front", "not_visible"];
 
-function classify({ landmarks, width, height }, side, stand, needsWrist) {
+// Would the hand still be in the picture at the target?
+function targetFits(frame, plan) {
+  const arc = plan && armArc(frame, plan);
+  if (!arc) return true;
+  const hand = pointOnArc(arc, plan.targetAngle);
+  const inside = (value, size) => value >= MARGIN * size && value <= (1 - MARGIN) * size;
+  return inside(hand.x, frame.width) && inside(hand.y, frame.height);
+}
+
+function classify(frame, side, stand, needsWrist, plan) {
+  const { landmarks, width, height } = frame;
   const shoulder = landmarks?.[ARMS[side].shoulder];
   const hip = landmarks?.[ARMS[side].hip];
-  if (!isSeen(shoulder) || !isSeen(hip)) return "not_visible";
+  if (!isSeen(shoulder) || !isSeen(hip) || !isSeen(landmarks[ARMS[side].elbow])) return "not_visible";
   if (needsWrist && !isSeen(landmarks[ARMS[side].wrist])) return "not_visible";
   const torso = Math.hypot((hip.x - shoulder.x) * width, (hip.y - shoulder.y) * height);
   // The far shoulder is often hidden when side-on, but its position is still estimated.
@@ -40,6 +53,7 @@ function classify({ landmarks, width, height }, side, stand, needsWrist) {
   if (stand === "side" && facing) return "turn_side";
   if (stand === "front" && !facing) return "turn_front";
   if (torso / height > TORSO_MAX) return "too_close";
+  if (!targetFits(frame, plan)) return "no_room";
   if (torso / height < TORSO_MIN) return "too_far";
   if (shoulder.x < EDGE || shoulder.x > 1 - EDGE) return "center";
   return "perfect";
@@ -47,8 +61,8 @@ function classify({ landmarks, width, height }, side, stand, needsWrist) {
 
 // A new message is shown only after the same position has held for a second.
 // `stand` is "side" or "front", as the exercise needs.
-export function stabilizePosition(frame, side, now, tracker, stand = "side", needsWrist = false) {
-  const key = classify(frame, side, stand, needsWrist);
+export function stabilizePosition(frame, side, now, tracker, stand = "side", needsWrist = false, plan = null) {
+  const key = classify(frame, side, stand, needsWrist, plan);
   if (key === tracker.activeKey) {
     tracker.candidateKey = null;
     return { changed: false, key };

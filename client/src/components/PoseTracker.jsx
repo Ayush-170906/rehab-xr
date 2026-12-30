@@ -171,9 +171,10 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
     }
     // Standing wrong gives wrong angles, so nothing is shown, counted or saved.
     const blocked = blockingKey(positionTrackerRef.current);
-    if (blocked) arcRef.current = null;
-    if (blocked === "settling") return;
     if (blocked) {
+      // A momentary flicker: measure nothing, but leave the screen as it was.
+      if (blocked !== positionTrackerRef.current.activeKey) return;
+      arcRef.current = null;
       setPartlyVisible(false);
       publishIdle(guidanceFor(blocked, side).text);
       return;
@@ -209,7 +210,9 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
     // The box takes the camera's own shape, so no part of the picture is cut off.
     if (width && height) setAspect(width / height);
     const { stand, needsWrist } = EXERCISES[planRef.current.exercise];
-    const position = stabilizePosition(frame, planRef.current.side, now, positionTracker, stand, needsWrist);
+    const position = stabilizePosition(
+      frame, planRef.current.side, now, positionTracker, stand, needsWrist, planRef.current,
+    );
     if (position.changed) updatePositionBanner(position.key);
     if (landmarks) measure(frame);
     else if (overRef.current) showOverWarning("");
