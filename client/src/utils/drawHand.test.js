@@ -68,6 +68,12 @@ test("the target and the best are curves, the best dashed", () => {
   assert.equal(curves(draw({ value: 90 }))[0].strokeStyle, COLOURS.good);
 });
 
+test("a curve never crosses out a tick: fingertips are drawn last", () => {
+  const calls = draw({ best: 70, value: 90 });
+  const lastCurve = calls.indexOf(curves(calls).at(-1));
+  assert.ok(lastCurve < calls.findIndex((call) => call.name === "arc"));
+});
+
 test("nothing is drawn without a hand", () => {
   const canvas = recording();
   drawHand(canvas, { hand: null }, plan, {});

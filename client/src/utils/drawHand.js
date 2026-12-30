@@ -35,6 +35,21 @@ export function drawHand(canvas, frame, { targetAngle }, { value = null, best = 
     }
   }
 
+  // The curves go under the fingertips, so they never cross out a tick.
+  if (!checking) {
+    const curve = (percent, colour, width, dash) => {
+      context.setLineDash(dash);
+      context.strokeStyle = colour;
+      context.lineWidth = width;
+      line(context, targetCurve(frame.hand, canvas, percent));
+      context.stroke();
+      context.setLineDash([]);
+    };
+    const there = value !== null && value >= targetAngle;
+    curve(targetAngle, there ? COLOURS.good : COLOURS.surface, unit * (there ? 2 : 1.4), []);
+    if (best !== null) curve(best, COLOURS.surface, unit * 0.7, [unit * 2, unit * 3]);
+  }
+
   const radius = Math.max(5, canvas.width / 90);
   FINGERTIPS.forEach((index, finger) => {
     const { x, y } = points[index];
@@ -53,17 +68,4 @@ export function drawHand(canvas, frame, { targetAngle }, { value = null, best = 
     line(context, [{ x: x + size * 0.5, y }, { x: x + size * 0.15, y: y + size * 0.4 }, { x: x - size * 0.5, y: y - size * 0.35 }]);
     context.stroke();
   });
-
-  if (checking) return;
-  const curve = (percent, colour, width, dash) => {
-    context.setLineDash(dash);
-    context.strokeStyle = colour;
-    context.lineWidth = width;
-    line(context, targetCurve(frame.hand, canvas, percent));
-    context.stroke();
-    context.setLineDash([]);
-  };
-  const there = value !== null && value >= targetAngle;
-  curve(targetAngle, there ? COLOURS.good : COLOURS.surface, unit * (there ? 2 : 1.4), []);
-  if (best !== null) curve(best, COLOURS.surface, unit * 0.7, [unit * 2, unit * 3]);
 }
