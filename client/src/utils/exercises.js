@@ -33,6 +33,8 @@ const shoulder = {
   read: straightElbowRaise,
 };
 
+export const MAX_HOLD = 10; // seconds
+
 export const TOUCH_ORDER = ["index", "middle", "ring", "little"];
 const touchCue = (reps) => `Touch your thumb to your ${TOUCH_ORDER[reps % TOUCH_ORDER.length]} finger`;
 
@@ -189,6 +191,7 @@ export function completePlan(plan) {
     targetReps: plan.targetReps ?? 8,
     // Opening a hand has no safe limit: 100% is as far as the reading goes, so nothing warns.
     maxSafeAngle: exercise.limited ? plan.maxSafeAngle ?? Math.min(exercise.max, targetAngle + exercise.safeMargin) : exercise.max,
+    ...(plan.holdSec > 0 && { holdSec: plan.holdSec }), // seconds to stay at the top
   };
 }
 
@@ -205,6 +208,9 @@ export function planErrors(plan) {
     else if (!errors.targetAngle && plan.targetAngle > plan.maxSafeAngle) {
       errors.targetAngle = "The target can't be higher than the safe limit.";
     }
+  }
+  if (plan.holdSec !== undefined && !(Number.isInteger(plan.holdSec) && plan.holdSec >= 0 && plan.holdSec <= MAX_HOLD)) {
+    errors.holdSec = `Enter whole seconds from 0 to ${MAX_HOLD}.`;
   }
   if (!Number.isInteger(plan.targetReps) || plan.targetReps < 1 || plan.targetReps > 100) {
     errors.targetReps = "Enter a whole number from 1 to 100.";

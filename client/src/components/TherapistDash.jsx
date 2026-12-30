@@ -4,12 +4,14 @@ import { loadAllSessions, sendJson } from "../utils/api.js";
 import { amount, EXERCISES, isExercise } from "../utils/exercises.js";
 import { DEFAULT_EXERCISE } from "../utils/patient.js";
 import { alertOptions } from "../utils/patientRows.js";
+import { comparisons } from "../utils/compare.js";
 import { nameOf } from "../utils/programme.js";
 import { progress } from "../utils/progress.js";
 import { redFlags, shortDate } from "../utils/redFlags.js";
 import { chartRows } from "../utils/report.js";
 import { CONDITIONS } from "../utils/sampleData.js";
 import AlertReview from "./AlertReview.jsx";
+import CompareView from "./CompareView.jsx";
 import HistoryTable from "./HistoryTable.jsx";
 import PlanTab from "./PlanTab.jsx";
 import ReachChart, { ChartKey } from "./ReachChart.jsx";
@@ -53,8 +55,8 @@ export default function TherapistDash({ patient, connected, onBack, onPatientCha
   }
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus(); }, []);
-  // The report or one session's replay, instead of this page, which keeps its unsaved edits.
-  const [view, setView] = useState(null); // null | "report" | session
+  // The report or a replay, instead of this page, which keeps its unsaved edits.
+  const [view, setView] = useState(null); // null | "report" | "compare" | session
   const cameFrom = useRef(null);
   useEffect(() => { if (!view && cameFrom.current) document.getElementById(cameFrom.current)?.focus(); }, [view]);
   function open(next, buttonId) {
@@ -90,7 +92,8 @@ export default function TherapistDash({ patient, connected, onBack, onPatientCha
   return (
     <>
     {view === "report" && <Report patient={patient} connected={connected} sessions={all} plan={plan} exercise={exercise} side={side} onBack={() => setView(null)} />}
-    {view && view !== "report" && <ReplayView session={view} name={patient.name} onBack={() => setView(null)} />}
+    {view === "compare" && <CompareView sessions={all} name={patient.name} onBack={() => setView(null)} />}
+    {view && typeof view === "object" && <ReplayView session={view} name={patient.name} onBack={() => setView(null)} />}
     <section aria-labelledby="dashboard-title" hidden={Boolean(view)}>
       <button type="button" className="secondary-button back-button" onClick={onBack}>Patients</button>
       <div className="page-heading">
@@ -143,6 +146,7 @@ export default function TherapistDash({ patient, connected, onBack, onPatientCha
       </div>
 
       <div {...panel("history")}>
+        {comparisons(all).length > 0 && <button type="button" id="open-compare" className="secondary-button compare-open" onClick={() => open("compare", "open-compare")}>Compare two sessions</button>}
         {all.length > 0 ? <HistoryTable sessions={all} onPlay={open} comments /> : <p className="muted">{sessions === undefined ? "Loading…" : "No sessions yet."}</p>}
       </div>
 

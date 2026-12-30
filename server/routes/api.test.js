@@ -118,3 +118,17 @@ test("removing a practice patient leaves nothing behind", { skip }, async () => 
   assert.equal((await call("DELETE", `/patients/${patient.patientId}`)).status, 200);
   for (const model of [Protocol, Session, Change]) assert.equal(await model.countDocuments({ patientId: patient.patientId }), 0);
 });
+
+test("a hold is checked, saved with the plan and the session, and written down", { skip }, async () => {
+  for (const holdSec of [11, -1, 1.5, "3"]) assert.equal((await call("POST", "/protocol", plan("elbow-flexion", { holdSec }))).status, 400, String(holdSec));
+  await call("POST", "/protocol", plan("elbow-flexion"));
+  const saved = await call("POST", "/protocol", plan("elbow-flexion", { holdSec: 3 }));
+  assert.equal(saved.body.patient.programme.exercises[0].holdSec, 3);
+  const [latest] = await changes();
+  assert.deepEqual([latest.before.holdSec, latest.after.holdSec], [undefined, 3]);
+  const session = { patientId: "p1", exercise: "elbow-flexion", maxAngle: 90, repsCompleted: 8, accuracy: 90, durationSec: 60 };
+  assert.equal((await call("POST", "/sessions", { ...session, holdSec: 20 })).status, 400);
+  assert.equal((await call("POST", "/sessions", { ...session, holdSec: 3 })).body.session.holdSec, 3);
+  const removed = await call("POST", "/protocol", plan("elbow-flexion", { holdSec: 0 }));
+  assert.equal(removed.body.patient.programme.exercises[0].holdSec, undefined);
+});

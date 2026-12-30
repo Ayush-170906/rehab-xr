@@ -51,7 +51,7 @@ export default function Report({ patient, connected, sessions, plan, exercise, s
         <h2>{name}</h2>
         <p>
           {plan
-            ? `Plan: target ${amount(exercise, plan.targetAngle)}, ${EXERCISES[exercise].limited ? `safe limit ${amount(exercise, plan.maxSafeAngle)}, ` : ""}${plan.targetReps} reps per session.`
+            ? `Plan: target ${amount(exercise, plan.targetAngle)}, ${EXERCISES[exercise].limited ? `safe limit ${amount(exercise, plan.maxSafeAngle)}, ` : ""}${plan.targetReps} reps per session${plan.holdSec ? `, held ${plan.holdSec} s each` : ""}.`
             : "Not in the current plan."}
         </p>
         <p>

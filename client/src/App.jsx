@@ -102,6 +102,7 @@ export default function App() {
         targetAngle: summary.targetAngle,
         targetReps: summary.targetReps,
         maxSafeAngle: summary.maxSafeAngle,
+        holdSec: summary.holdSec,
         overLimitCount: summary.overLimitCount,
         endedEarly: summary.endedEarly,
         startingRange: summary.startingRange,

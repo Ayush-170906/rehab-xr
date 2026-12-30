@@ -7,10 +7,10 @@ const radians = (degrees) => (degrees * Math.PI) / 180;
 const TOWARD_VIEWER = 15; // degrees a side-on figure turns, so both arms can be seen
 
 // The opening or angle now: up and down with the ghost arm's clock, never past the target.
-export const demoValue = (ms, { targetAngle }) => Math.min(ghostAngle(ms, targetAngle), targetAngle);
+export const demoValue = (ms, { targetAngle, holdSec = 0 }) => Math.min(ghostAngle(ms, targetAngle, holdSec * 1000), targetAngle);
 
 // The touching exercise takes the next finger each time the hand is open again.
-export const demoFinger = (ms) => Math.floor(ms / CYCLE_MS) % 4;
+export const demoFinger = (ms, { holdSec = 0 } = {}) => Math.floor(ms / (CYCLE_MS + holdSec * 1000)) % 4;
 
 export function demoYaw({ exercise, side }) {
   if (EXERCISES[exercise].stand !== "side") return 0;

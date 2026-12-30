@@ -9,7 +9,7 @@ const LEAST = 15; // above rest; a smaller movement is not a reach
 export function createRangeCheck(plan) {
   const { rest } = EXERCISES[plan.exercise];
   return {
-    engine: createExerciseSession({ ...plan, targetAngle: rest + LEAST, targetReps: REACHES }),
+    engine: createExerciseSession({ ...plan, targetAngle: rest + LEAST, targetReps: REACHES, holdSec: 0 }),
     peak: 0, // the highest good value of the reach going on
     best: null,
   };

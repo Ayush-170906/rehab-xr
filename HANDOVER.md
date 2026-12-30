@@ -8,6 +8,7 @@ Rewrite "Now" after every approved change. Keep it short.
 - **Verified:** 237 client and 9 server tests; browser checks with a pretend camera at 360, 375, 768 and 1366 px, and with the database off.
 - **Real camera (owner, 2026-12-30):** two exercises in a row passed (rows 25, 26); before Phase 4, raise arm forward twice and elbow bend once, 8 of 8 reps each.
 - **Six exercises:** "Arm backwards" and "Thumb to fingertips" are merged into `gaurav`. The owner reports both work with a real camera (rows 27 to 29, no numbers).
+- **Merged:** hold at the top, body outline and before-and-after replay are in `gaurav`. 278 tests pass; the owner reports the hold and the outline work with a real camera (rows 34 to 37, no numbers).
 - **Eight exercises:** "Hand to mouth" and "Shoulder shrug" are merged into `gaurav`. 270 tests pass; the owner reports both work with a real camera (rows 30 to 33, no numbers).
 - **Not verified:** a real phone; a real PDF of the new report line; accuracy figures; Wi-Fi off; start after a restart.
 - **Next (owner):** push `gaurav`, restart the app. Still open from before: TEST-PLAN rows 23, 24 and section 0b, the video, five rehearsals, `git tag final-ready`.

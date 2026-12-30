@@ -9,12 +9,14 @@ import { mockFrame } from "../utils/mockFrame.js";
 import { mockHand, mockPinch } from "../utils/mockHand.js";
 import { fingerOpenings, fingerRatio, fingerRatios, handOpening, pinchCloseness, reachedFingers } from "../utils/handGrip.js";
 import { drawHand } from "../utils/drawHand.js";
+import { rise } from "../utils/ghost.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
 import { COLOURS } from "../utils/colours.js";
 import { armArc, createArcSmoother } from "../utils/overlayMath.js";
 import { shrugGoal, shrugMetrics } from "../utils/shrug.js";
 import ArcOverlay from "./ArcOverlay.jsx";
+import BodyOutline from "./BodyOutline.jsx";
 import Demonstration from "./Demonstration.jsx";
 import { ARMS, armMetrics, torsoTilt } from "../utils/poseMetrics.js";
 import { blockingKey, createPositionTracker, guidanceFor, stabilizePosition } from "../utils/positionGuide.js";
@@ -26,7 +28,7 @@ const DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
 // 2D is correct when side-on; "?method=3d" compares MediaPipe's estimated depth.
 const METHOD = new URLSearchParams(window.location.search).get("method") === "3d" ? "3d" : "2d";
 const MOCK_LEAD_IN_MS = 3000; // stands still first, as a patient would
-const MOCK_REP_MS = 6000;
+const OUTLINE_MS = 1500; // the outline shows green this long, then goes
 const RANGE_PAUSE_MS = 4000; // between the range check and the exercise, with nothing to press
 const UPPER_BODY_CONNECTIONS = [
   [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
@@ -147,9 +149,17 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
   const [partlyVisible, setPartlyVisible] = useState(false);
   const [muted, setMuted] = useState(isVoiceMuted);
   const [positionStatus, setPositionStatus] = useState(null);
+  const inPlace = positionStatus?.key === "perfect";
+  const [settled, setSettled] = useState(false); // in place long enough for the outline to go
+  useEffect(() => {
+    setSettled(false);
+    if (!inPlace) return undefined;
+    const timer = window.setTimeout(() => setSettled(true), OUTLINE_MS);
+    return () => window.clearTimeout(timer);
+  }, [inPlace]);
   const [aspect, setAspect] = useState(4 / 3);
   const isHand = EXERCISES[plan.exercise].part === "hand";
-  const planKey = [plan.exercise, plan.side, plan.targetAngle, plan.targetReps, plan.maxSafeAngle].join("|");
+  const planKey = [plan.exercise, plan.side, plan.targetAngle, plan.targetReps, plan.maxSafeAngle, plan.holdSec].join("|");
 
   const tracking = usePoseTracking({ videoRef, enabled: !mockMode && cameraEnabled, onFrame: handleFrame, model: isHand ? "hand" : "pose" });
   let cameraStatus = cameraEnabled ? tracking.status : "off";
@@ -388,7 +398,8 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
       const peak = current.targetAngle + Math.min(8, (current.maxSafeAngle - current.targetAngle) / 2);
       const now = performance.now();
       const moving = Math.max(0, now - startedAt - MOCK_LEAD_IN_MS);
-      const value = rest + ((peak - rest) * (1 - Math.cos((2 * Math.PI * moving) / MOCK_REP_MS))) / 2;
+      // With a hold, the pretend patient stays at the top a little longer than asked.
+      const value = rest + (peak - rest) * rise(moving, current.holdSec ? current.holdSec * 1000 + 600 : 0);
       const { part, touch } = EXERCISES[current.exercise];
       const frame = touch ? mockPinch(current, value, touchFinger()) : (part === "hand" ? mockHand : mockFrame)(current, value);
       handleFrameRef.current({ ...frame, now });
@@ -462,6 +473,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
 
       <div className="camera-frame">
         <video ref={videoRef} className={`camera-video ${mockMode ? "camera-video-hidden" : ""}`} autoPlay playsInline muted aria-label="Live webcam feed" />
+        {running && !settled && <BodyOutline plan={plan} good={inPlace} aspect={aspect} />}
         <canvas ref={canvasRef} className="pose-canvas" aria-hidden="true" />
         <ArcOverlay arcRef={arcRef} />
         {!running && cameraStatus !== "error" && <p className="camera-placeholder">{statusText}</p>}

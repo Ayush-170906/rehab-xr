@@ -83,6 +83,8 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .camera-video { opacity: .9; }
 .camera-video-hidden { display: none; }
 .pose-canvas { pointer-events: none; }
+.body-outline { position: absolute; inset: 0; width: 100%; height: 100%; color: var(--surface); pointer-events: none; }
+.body-outline.good { color: var(--good); }
 .camera-placeholder { position: absolute; inset: 0; display: grid; place-content: center; color: var(--surface); }
 .camera-problem { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; gap: var(--s4); justify-items: center; padding: var(--s5); text-align: center; background: var(--surface); }
 .stage-band { grid-row: 1; display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
@@ -280,6 +282,16 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .replay-controls label { display: flex; align-items: center; gap: var(--s3); white-space: nowrap; }
 .replay-time { font-variant-numeric: tabular-nums; }
 
+/* Therapist: before and after */
+.compare-open { margin-bottom: var(--s3); }
+.compare-choices { display: flex; flex-wrap: wrap; gap: var(--s4); margin-bottom: var(--s3); }
+.compare-choices label { display: flex; align-items: center; gap: var(--s2); font-weight: 500; }
+.compare-choices select { min-height: 48px; padding: 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r1); background: var(--surface); }
+.compare-change { margin-bottom: var(--s3); font-size: 24px; line-height: 32px; font-variant-numeric: tabular-nums; }
+.compare-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); margin-bottom: var(--s4); }
+.compare-grid .replay-stage { height: calc(100vh - 600px); min-height: 200px; }
+.compare-controls { margin-bottom: var(--s4); }
+
 /* Developer panel (?debug=1) */
 .debug-panel { margin-top: var(--s4); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r2); background: var(--page); font-size: 14px; }
 .debug-panel dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--s2); margin: 0 0 var(--s3); }
@@ -405,6 +417,9 @@ h1[tabindex="-1"]:focus { outline: none; }
   .report header { flex-direction: column; }
   .report-meta { text-align: left; }
   .replay input[type="range"] { min-height: 44px; }
+  .compare-grid { grid-template-columns: minmax(0, 1fr); }
+  .compare-choices, .compare-choices label { flex-direction: column; align-items: stretch; }
+  .compare-change { font-size: 24px; line-height: 32px; }
 
   /* History as cards: each cell carries its column's name. */
   .history, .history caption, .history tbody, .history tr, .history td { display: block; }

@@ -30,6 +30,7 @@ const optionalChecks = {
   targetAngle: (value) => validNumber(value, "targetAngle", 30, 180),
   targetReps: (value) => validNumber(value, "targetReps", 1, 100, true),
   maxSafeAngle: (value) => validNumber(value, "maxSafeAngle", 30, 180),
+  holdSec: (value) => validNumber(value, "holdSec", 0, 10, true),
   overLimitCount: (value) => validNumber(value, "overLimitCount", 0, 10000, true),
   endedEarly: (value) => (typeof value === "boolean" ? null : "endedEarly must be true or false"),
   painBefore: (value) => validNumber(value, "painBefore", 0, 10, true),
@@ -211,8 +212,8 @@ router.get("/protocol", databaseRequired, async (req, res, next) => {
 
 router.post("/protocol", databaseRequired, async (req, res, next) => {
   try {
-    const { patientId, exercise, side, targetAngle, targetReps, maxSafeAngle } = req.body;
-    const plan = { exercise, side, targetAngle, targetReps, maxSafeAngle };
+    const { patientId, exercise, side, targetAngle, targetReps, maxSafeAngle, holdSec } = req.body;
+    const plan = { exercise, side, targetAngle, targetReps, maxSafeAngle, holdSec };
     const errors = [requiredText(patientId, "patientId"), ...Object.values(planErrors(plan))].filter(Boolean);
     if (errors.length) return res.status(400).json({ error: errors.join("; ") });
 
@@ -223,7 +224,7 @@ router.post("/protocol", databaseRequired, async (req, res, next) => {
     const found = earlier.find((other) => other.exercise === exercise);
     const protocol = await Protocol.findOneAndUpdate(
       { patientId: id, exercise },
-      { $set: { targetAngle, targetReps, side: complete.side, maxSafeAngle: complete.maxSafeAngle } },
+      { $set: { targetAngle, targetReps, side: complete.side, maxSafeAngle: complete.maxSafeAngle, holdSec: complete.holdSec ?? 0 } },
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
     );
     if (!patient) return res.status(200).json({ protocol });

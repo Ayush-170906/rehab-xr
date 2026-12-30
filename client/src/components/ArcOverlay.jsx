@@ -128,7 +128,7 @@ function Arc({ arcRef, labels }) {
     state.opacity = Math.max(0, Math.min(1, state.opacity + ((wanted ? 1 : -1) * delta * 1000) / CLOSE_MS));
     ghost.current.visible = state.opacity > 0;
     // Reduced motion: a still arm at the target instead of a moving one.
-    ghost.current.rotation.z = -radians(still ? targetAngle : ghostAngle(now, targetAngle));
+    ghost.current.rotation.z = -radians(still ? targetAngle : ghostAngle(now, targetAngle, (plan.holdSec ?? 0) * 1000));
     ghostMaterial.current.opacity = opacity * state.opacity * GHOST_OPACITY;
 
     // The ring fills as the target is reached.

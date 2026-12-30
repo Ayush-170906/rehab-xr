@@ -9,6 +9,7 @@ const LEAN_LIMIT = 15; // degrees away from the person's own upright
 const BASELINE_READINGS = 10;
 const FAULT_MS = 300; // bad form shorter than this is tracking flicker
 const NEAR = 15; // degrees short of the target that count as "almost there"
+const HOLD_SLACK = 5; // degrees or percent of wobble allowed while holding at the top
 
 // The safety warning wins over every other message.
 const overWarning = (exercise) => ({ message: exercise.overCue, tone: "over", cue: exercise.overCue });
@@ -25,6 +26,7 @@ export function createExerciseSession(plan) {
     filters: { angle: createOneEuro(), elbow: createOneEuro(), tilt: createOneEuro(), nod: createOneEuro() },
     upright: { total: 0, readings: 0 },
     since: { form: null, lean: null },
+    holdSince: null, // when the top was reached, for a plan with a hold
     summary: null,
   };
 }
@@ -93,7 +95,24 @@ export function stepExerciseSession(session, { angle, elbowAngle, behind, atMout
   const badJoint = held(session, "form", !reading.formOk, nowMs);
   const leaning = held(session, "lean", tilted, nowMs);
   const badForm = recordFrame(session.stats, { angle: value, badForm: badJoint || leaning, now: nowMs });
-  const counted = updateRepCounter(session.counter, value, { formOk: !badForm });
+  const holdMs = (session.plan.holdSec ?? 0) * 1000;
+  // With a hold, the top is reached by staying there, not by touching it.
+  const counted = updateRepCounter(session.counter, value, { formOk: !badForm && !(holdMs && session.counter.phase === "rest") });
+  let secondsLeft = 0;
+  let holdDone = false;
+  let holdStarted = false;
+  if (holdMs && counted.state.phase === "rest") {
+    if (badForm || value < session.plan.targetAngle - HOLD_SLACK) session.holdSince = null;
+    else if (value >= session.plan.targetAngle && session.holdSince === null) {
+      session.holdSince = nowMs;
+      holdStarted = true;
+    }
+    if (session.holdSince !== null && nowMs - session.holdSince >= holdMs) {
+      counted.state.phase = "reached";
+      session.holdSince = null;
+      holdDone = true;
+    } else if (session.holdSince !== null) secondsLeft = Math.ceil((holdMs - (nowMs - session.holdSince)) / 1000);
+  } else session.holdSince = null;
   session.counter = counted.state;
   if (counted.overStarted) session.stats.overLimitCount += 1;
   const { repCompleted, overLimit } = counted;
@@ -122,9 +141,14 @@ export function stepExerciseSession(session, { angle, elbowAngle, behind, atMout
     cue = exercise.cueAt ? `Rep ${session.counter.reps}. ${exercise.cueAt(session.counter.reps)}` : `Rep ${session.counter.reps}`;
   } else if (session.counter.phase === "void") {
     message = "Go back to rest, then try again";
+  } else if (secondsLeft) {
+    message = `Hold it there: ${secondsLeft}`;
+    tone = "near";
+    cue = holdStarted ? "Hold" : null;
   } else if (session.counter.phase === "reached") {
     message = exercise.returnCue;
     tone = "good";
+    cue = holdDone ? exercise.returnCue : null; // after a hold the patient needs to know to let go
   } else if (value >= session.plan.targetAngle - NEAR) {
     message = "Almost there";
     tone = "near";

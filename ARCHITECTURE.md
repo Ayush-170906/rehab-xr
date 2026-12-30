@@ -89,6 +89,8 @@ server/
 | `HistoryTable` | `sessions`, `caption`, `onPlay(session, buttonId)` (without it, no replay column), `comments` (show the patient's) |
 | `Report` | `patient`, `connected`, `sessions`, `plan` (saved, or null), `exercise`, `side`, `onBack` |
 | `ReplayView` | `session`, `name`, `onBack` |
+| `BodyOutline` | `plan`, `good` (in place), `aspect` |
+| `CompareView` | `sessions` (at least one comparable pair), `name`, `onBack` |
 | `PainScale` | `legend`, `value`, `onChange(score)`, `disabled` |
 
 ## DB schemas
@@ -100,6 +102,7 @@ server/
 | targetReps | Number | 1–100 |
 | side | String | `left` or `right` |
 | maxSafeAngle | Number | at least the target, within the exercise range |
+| holdSec | Number | whole, 0–10; sessions carry a copy |
 | updatedAt | Date | automatic |
 
 **Session** (index `patientId`, `exercise`, `createdAt` desc)

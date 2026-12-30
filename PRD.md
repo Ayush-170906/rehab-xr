@@ -99,6 +99,9 @@ Status: Done / Part / New.
 | FR-46 | Thumb to fingertips | One rep per touch, index to little and round again; the next finger is named; no form score | Could | Built; owner's camera check passed |
 | FR-47 | Hand to mouth | Elbow bend that reaches the target only with the hand at the mouth; safe limit; a raised elbow or leaning is poor form | Could | Built; owner's camera check passed |
 | FR-48 | Shoulder shrug | Lift in percent of the patient's own relaxed shoulders; a tipped head counts nothing | Could | Built; owner's camera check passed |
+| FR-49 | Hold at the top | 0 to 10 seconds per exercise; the rep counts only after the hold; a small wobble keeps it, dropping away restarts it | Should | Built; owner's camera check passed |
+| FR-50 | Body outline | A faint body or hand over the picture until the patient is in place, then green and gone | Should | Built; owner's camera check passed |
+| FR-51 | Before and after | Two sessions of the same exercise and arm side by side on one clock; only saved replays and labelled sample movement | Could | Built |
 | FR-32 | WebXR view | Opens in an emulator without breaking webcam mode | Could | Dropped (owner, Phase 7) |
 
 ## 7. Quality targets

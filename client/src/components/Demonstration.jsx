@@ -53,7 +53,7 @@ function Figure({ plan, model, rig }) {
     const { part, lift } = EXERCISES[plan.exercise];
     const hand = part === "hand";
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const draw = (value) => { rig.pose(plan, value, EXERCISES[plan.exercise].touch ? demoFinger(performance.now()) : undefined); invalidate(); };
+    const draw = (value) => { rig.pose(plan, value, EXERCISES[plan.exercise].touch ? demoFinger(performance.now(), plan) : undefined); invalidate(); };
     draw(plan.targetAngle);
     const look = new THREE.Vector3(0, lift ? 1.45 : 1.3, 0); // a shrug is small: come closer
     if (hand) {
@@ -66,7 +66,7 @@ function Figure({ plan, model, rig }) {
     if (still) return undefined;
     const timer = window.setInterval(() => { if (!document.hidden) draw(demoValue(performance.now(), plan)); }, EVERY_MS);
     return () => window.clearInterval(timer);
-  }, [plan.exercise, plan.side, plan.targetAngle, rig, camera, invalidate]);
+  }, [plan.exercise, plan.side, plan.targetAngle, plan.holdSec, rig, camera, invalidate]);
 
   // Mirrored, as the patient's own picture is.
   return (

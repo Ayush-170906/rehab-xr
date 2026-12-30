@@ -13,7 +13,7 @@ const UP = new THREE.Vector3(0, 1, 0);
 const MIDDLE = 0.5; // metres above the hips; keeps a raised hand in the picture
 const STATES = ["", "Form error", "Above the safe limit"];
 
-const clock = (seconds) => `${Math.floor(Math.round(seconds) / 60)}:${String(Math.round(seconds) % 60).padStart(2, "0")}`;
+const timeText = (seconds) => `${Math.floor(Math.round(seconds) / 60)}:${String(Math.round(seconds) % 60).padStart(2, "0")}`;
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 function Bone({ from, to, active }) {
@@ -58,7 +58,7 @@ function Skeleton({ joints, side, turn }) {
 const percent = (value) => `${value * 100}%`;
 const level = (angle) => 1 - angle / 180; // from the top
 
-function Timeline({ frames, session, time }) {
+export function Timeline({ frames, session, time }) {
   const last = Math.max(frames.length - 1, 1);
   const lines = useMemo(() => angleLines(frames), [frames]);
   const errors = useMemo(() => errorStarts(frames), [frames]);
@@ -78,13 +78,11 @@ function Timeline({ frames, session, time }) {
   );
 }
 
-function Player({ frames, session }) {
-  const length = replayLength(frames);
+// The clock a replay runs on; the comparison shares one between two of them.
+export function useClock(length) {
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(() => !reducedMotion());
   const [speed, setSpeed] = useState(1);
-  const [turn, setTurn] = useState(0);
-  const pose = poseAt(frames, time);
 
   useEffect(() => {
     if (!playing) return undefined;
@@ -100,49 +98,77 @@ function Player({ frames, session }) {
   }, [playing, speed, length]);
   useEffect(() => { if (time >= length) setPlaying(false); }, [time, length]);
 
-  function togglePlay() {
+  function toggle() {
     if (!playing && time >= length) setTime(0);
     setPlaying(!playing);
   }
+  const seek = (to) => { setPlaying(false); setTime(to); };
+  return { time, playing, speed, setSpeed, toggle, seek };
+}
 
-  const angle = pose ? amount(session.exercise, pose.angle) : "–";
-  const state = pose ? STATES[pose.mark] : "Not tracked";
+// The moving skeleton with the angle and the form mark of that moment.
+export function Stage({ frames, session, time, turn }) {
+  const pose = poseAt(frames, time);
+  return (
+    <div className="replay-stage">
+      <div role="img" aria-label="Skeleton of the shoulders, arms and hips" style={{ height: "100%" }}>
+        <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ position: [0, 0, 2.4], fov: 32 }}>
+          <ambientLight intensity={1.6} />
+          <directionalLight position={[1, 2, 3]} intensity={1.6} />
+          {pose && <Skeleton joints={pose.joints} side={session.side ?? "right"} turn={turn} />}
+        </Canvas>
+      </div>
+      <div className="replay-reading">
+        <p className="replay-angle">{pose ? amount(session.exercise, pose.angle) : "–"}</p>
+        <p className="replay-state">{pose ? STATES[pose.mark] : "Not tracked"}</p>
+      </div>
+    </div>
+  );
+}
+
+export function ReplayKey() {
+  return (
+    <p className="chart-key">
+      <span className="key-line reach" /> Angle
+      <span className="key-line target" /> Target
+      <span className="key-line limit" /> Safe limit
+      <span className="replay-mark form" /> Form error
+      <span className="replay-mark" /> Above the safe limit
+    </p>
+  );
+}
+
+export function ReplayControls({ clock, length, turn, onTurn }) {
+  return (
+    <div className="replay-controls">
+      <button type="button" className="primary-button" onClick={clock.toggle}>{clock.playing ? "Pause" : "Play"}</button>
+      <span className="replay-time">{timeText(clock.time)} of {timeText(length)}</span>
+      <div role="group" aria-label="Speed">
+        {[0.5, 1].map((value) => (
+          <button key={value} type="button" className={clock.speed === value ? "mode-button active" : "mode-button"} aria-pressed={clock.speed === value} onClick={() => clock.setSpeed(value)}>{value}×</button>
+        ))}
+      </div>
+      <label>Turn view <input type="range" min={-90} max={90} step={5} value={turn} aria-valuetext={`${turn} degrees`} onChange={(event) => onTurn(Number(event.target.value))} /></label>
+    </div>
+  );
+}
+
+function Player({ frames, session }) {
+  const length = replayLength(frames);
+  const clock = useClock(length);
+  const [turn, setTurn] = useState(0);
+  const { time } = clock;
+  const pose = poseAt(frames, time);
+  const state = pose ? STATES[pose.mark] : "";
   return (
     <>
-      <div className="replay-stage">
-        <div role="img" aria-label="Skeleton of the shoulders, arms and hips" style={{ height: "100%" }}>
-          <Canvas frameloop="demand" dpr={[1, 1.5]} camera={{ position: [0, 0, 2.4], fov: 32 }}>
-            <ambientLight intensity={1.6} />
-            <directionalLight position={[1, 2, 3]} intensity={1.6} />
-            {pose && <Skeleton joints={pose.joints} side={session.side ?? "right"} turn={turn} />}
-          </Canvas>
-        </div>
-        <div className="replay-reading">
-          <p className="replay-angle">{angle}</p>
-          <p className="replay-state">{state}</p>
-        </div>
-      </div>
+      <Stage frames={frames} session={session} time={time} turn={turn} />
       <div>
         <Timeline frames={frames} session={session} time={time} />
-        <input type="range" min={0} max={length} step={0.1} value={time} aria-label="Time" aria-valuetext={`${clock(time)}, ${pose ? angle : "not tracked"}${pose && state ? `, ${state}` : ""}`} onChange={(event) => { setPlaying(false); setTime(Number(event.target.value)); }} />
-        <p className="chart-key">
-          <span className="key-line reach" /> Angle
-          <span className="key-line target" /> Target
-          <span className="key-line limit" /> Safe limit
-          <span className="replay-mark form" /> Form error
-          <span className="replay-mark" /> Above the safe limit
-        </p>
+        <input type="range" min={0} max={length} step={0.1} value={time} aria-label="Time" aria-valuetext={`${timeText(time)}, ${pose ? amount(session.exercise, pose.angle) : "not tracked"}${state ? `, ${state}` : ""}`} onChange={(event) => clock.seek(Number(event.target.value))} />
+        <ReplayKey />
       </div>
-      <div className="replay-controls">
-        <button type="button" className="primary-button" onClick={togglePlay}>{playing ? "Pause" : "Play"}</button>
-        <span className="replay-time">{clock(time)} of {clock(length)}</span>
-        <div role="group" aria-label="Speed">
-          {[0.5, 1].map((value) => (
-            <button key={value} type="button" className={speed === value ? "mode-button active" : "mode-button"} aria-pressed={speed === value} onClick={() => setSpeed(value)}>{value}×</button>
-          ))}
-        </div>
-        <label>Turn view <input type="range" min={-90} max={90} step={5} value={turn} aria-valuetext={`${turn} degrees`} onChange={(event) => setTurn(Number(event.target.value))} /></label>
-      </div>
+      <ReplayControls clock={clock} length={length} turn={turn} onTurn={setTurn} />
     </>
   );
 }

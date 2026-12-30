@@ -24,6 +24,7 @@ const sessionSchema = new mongoose.Schema({
   targetAngle: { type: Number, min: 30, max: 180 },
   targetReps: { type: Number, min: 1, max: 100 },
   maxSafeAngle: { type: Number, min: 30, max: 180 },
+  holdSec: { type: Number, min: 0, max: 10 },
   overLimitCount: { type: Number, min: 0, max: 10000 },
   endedEarly: { type: Boolean },
   startingRange: { type: Number, min: 0, max: 180 }, // best of three reaches before exercising

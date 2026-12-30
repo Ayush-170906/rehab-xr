@@ -151,6 +151,9 @@ Branch `dashboards`. Feature stop 12 Jan; unfinished steps are dropped so Phase 
 | [x] | R-69 | Thumb to fingertips | 46 | TEST-PLAN rows 28 and 29 pass with a real hand |
 | [x] | R-70 | Hand to mouth | 47 | TEST-PLAN rows 30 and 31 pass with a real camera |
 | [x] | R-71 | Shoulder shrug | 48 | TEST-PLAN rows 32 and 33 pass with a real camera |
+| [x] | R-72 | Hold at the top | 49 | TEST-PLAN rows 34 and 35 pass with a real camera |
+| [x] | R-73 | Body outline | 50 | TEST-PLAN rows 36 and 37 pass with a real camera |
+| [x] | R-74 | Before-and-after replay | 51 | Two sample sessions play side by side |
 
 ## Final (17 – 18 Jan)
 Tag the rehearsed version first (`git tag final-ready`). Then fix only what breaks the demo, and rehearse.

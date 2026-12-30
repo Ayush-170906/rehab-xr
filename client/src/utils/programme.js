@@ -72,7 +72,7 @@ export function nextExerciseDay(days, now) {
   return null;
 }
 
-const PLAN_FIELDS = ["side", "targetAngle", "maxSafeAngle", "targetReps"];
+const PLAN_FIELDS = ["side", "targetAngle", "maxSafeAngle", "targetReps", "holdSec"];
 
 export const planChanged = (before, after) => !before || PLAN_FIELDS.some((field) => before[field] !== after[field]);
 
@@ -90,11 +90,12 @@ export function changeText({ kind, exercise, before, after }) {
     return parts.length ? parts.join(". ") : `New order: ${after.map(nameOf).join(", ")}`;
   }
   const limited = EXERCISES[exercise]?.limited;
-  const show = (field, value) => (field === "side" || field === "targetReps" ? value : amount(exercise, value));
-  const labels = { side: EXERCISES[exercise]?.part ?? "arm", targetAngle: "target", maxSafeAngle: "safe limit", targetReps: "reps" };
+  const show = (field, value) => (field === "holdSec" ? `${value ?? 0} s` : field === "side" || field === "targetReps" ? value : amount(exercise, value));
+  const labels = { side: EXERCISES[exercise]?.part ?? "arm", targetAngle: "target", maxSafeAngle: "safe limit", targetReps: "reps", holdSec: "hold" };
   if (!before) {
     const limit = limited ? `, safe limit ${show("maxSafeAngle", after.maxSafeAngle)}` : "";
-    return `${nameOf(exercise)} added: ${after.side} ${labels.side}, target ${show("targetAngle", after.targetAngle)}${limit}, ${after.targetReps} reps`;
+    const hold = after.holdSec ? `, hold ${after.holdSec} s` : "";
+    return `${nameOf(exercise)} added: ${after.side} ${labels.side}, target ${show("targetAngle", after.targetAngle)}${limit}, ${after.targetReps} reps${hold}`;
   }
   const changed = PLAN_FIELDS
     .filter((field) => before[field] !== after[field] && (field !== "maxSafeAngle" || limited))

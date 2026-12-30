@@ -75,6 +75,7 @@ export default function TodayScreen({ patient, plan, best, progress, today, days
           <>
             <h2>{EXERCISES[plan.exercise].name}, {which}</h2>
             <p className="today-plan">{EXERCISES[plan.exercise].touch ? `${plan.targetReps} touches: thumb to each fingertip in turn.` : EXERCISES[plan.exercise].lift ? `${plan.targetReps} shrugs: lift your shoulders, then let them down.` : `${plan.targetReps} reps to ${amount(plan.exercise, plan.targetAngle)}${limited ? `. Don't pass ${amount(plan.exercise, plan.maxSafeAngle)}.` : " open."}`}</p>
+            {plan.holdSec > 0 && <p><strong>Hold each one for {plan.holdSec} {plan.holdSec === 1 ? "second" : "seconds"}.</strong></p>}
             {progress.length > 0 && <p className="today-progress">{progress.join(" ")}</p>}
             <p>{standText(plan)}</p>
             <PainScale legend="How much pain do you feel right now?" value={pain} onChange={setPain} disabled={skip === "saving" || skip === "saved"} />

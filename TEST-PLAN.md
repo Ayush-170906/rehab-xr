@@ -69,6 +69,10 @@ Healthy person only, safe limit well inside their comfortable range. Run `npm ru
 | 31 | Bend the elbow fully with the hand away from the mouth | Nothing counted | Works (owner's report, 30 Dec; no numbers recorded) |
 | 32 | "Shoulder shrug", facing: 8 full shrugs, near the camera and then 2 m away | 8 counted both times; the line sits where the shoulder goes | Works (owner's report, 30 Dec; no numbers recorded) |
 | 33 | Nod, look down and turn the head without shrugging | Nothing counted | Works (owner's report, 30 Dec; no numbers recorded) |
+| 34 | Set a 3 s hold, then reach and lower at once, 3 times | Nothing counted | Works (owner's report, 30 Dec; no numbers recorded) |
+| 35 | The same with 3 s held at the top, 5 times | 5 counted; the countdown is shown and "Hold" spoken | Works (owner's report, 30 Dec; no numbers recorded) |
+| 36 | Start each exercise standing wrong, then step into the outline | It turns green and goes; standing in it is accepted | Works (owner's report, 30 Dec; no numbers recorded) |
+| 37 | The outline with the laptop at demo distance | It is where a person naturally stands | Works (owner's report, 30 Dec; no numbers recorded) |
 
 ## 1. Tracking speed (Phase 1)
 Same laptop, plugged in, same room and light. 30 seconds each, from the developer panel (R-27).

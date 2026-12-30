@@ -1,3 +1,4 @@
+import { canReplay } from "../utils/compare.js";
 import { amount, EXERCISES } from "../utils/exercises.js";
 import { shortDate } from "../utils/redFlags.js";
 
@@ -43,7 +44,7 @@ export default function HistoryTable({ sessions, caption = "History", onPlay, co
               <td data-label="Pain"><span>{pain(session)}</span></td>
               {onPlay && (
                 <td data-label="Replay">
-                  {!session.skipped && EXERCISES[session.exercise]?.part !== "hand" && (session.sample || session.hasReplay) ? (
+                  {canReplay(session) ? (
                     <button type="button" id={`play-${index}`} className="play-button" onClick={() => onPlay(session, `play-${index}`)} aria-label={`Play ${shortDate(session.createdAt)}, ${EXERCISES[session.exercise]?.name ?? session.exercise}`}>Play</button>
                   ) : <span>–</span>}
                 </td>

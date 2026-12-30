@@ -156,3 +156,6 @@ Add an entry when picking a library or pattern: what, why, what was rejected.
 | D-275 | Two more exercises: Hand to mouth and Shoulder shrug | Owner | An everyday movement, and the shoulder lift |
 | D-276 | "At the mouth" is the wrist within 0.55 torso lengths of the nose; the elbow may rise 55° from the body | Proposed while building | Starting values |
 | D-277 | A shrug is measured against the widest ear-to-shoulder gap seen; 30% less gap is 100% | Proposed while building | No calibration step, and it corrects itself. Starting values |
+| D-278 | Hold at the top, body outline and before-and-after replay | Owner | Common in physiotherapy; the likeliest demo failure; shows progress at once |
+| D-279 | A hold allows 5 degrees (or percent) of wobble, and the range check never asks for it | Proposed while building | Starting value |
+| D-280 | The outline is drawn from the pretend patient | Proposed while building | A test proves the position check accepts that pose |

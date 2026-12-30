@@ -13,6 +13,7 @@ const toDraft = (plan) => ({
   targetAngle: String(plan.targetAngle),
   maxSafeAngle: String(plan.maxSafeAngle),
   targetReps: String(plan.targetReps),
+  holdSec: String(plan.holdSec ?? 0),
 });
 
 const toPlan = (draft) => ({
@@ -21,12 +22,14 @@ const toPlan = (draft) => ({
   targetAngle: Number(draft.targetAngle),
   maxSafeAngle: Number(draft.maxSafeAngle),
   targetReps: Number(draft.targetReps),
+  holdSec: draft.holdSec === "" ? 0 : Number(draft.holdSec),
 });
 
 function describe(plan) {
   const { part, limited } = EXERCISES[plan.exercise];
   const limit = limited ? `, safe limit ${amount(plan.exercise, plan.maxSafeAngle)}` : "";
-  return `${plan.side === "left" ? "Left" : "Right"} ${part}: ${plan.targetReps} reps to ${amount(plan.exercise, plan.targetAngle)}${limit}`;
+  const hold = plan.holdSec ? `, hold ${plan.holdSec} s` : "";
+  return `${plan.side === "left" ? "Left" : "Right"} ${part}: ${plan.targetReps} reps to ${amount(plan.exercise, plan.targetAngle)}${limit}${hold}`;
 }
 
 // The form for one exercise. `choices` is given only while adding, to pick which.
@@ -68,6 +71,7 @@ function PlanForm({ draft, setDraft, choices, onChoose, onSave, onCancel, busy }
               hand ? ["targetAngle", touch ? "Target closeness" : "Target opening", touch ? "100 is touching" : "percent", unit] : lift ? ["targetAngle", "Target lift", "100 is a full shrug", unit] : ["targetAngle", "Target angle", "degrees", unit],
               limited && ["maxSafeAngle", "Safe limit", "warn above", unit],
               ["targetReps", "Repetitions", "per session", "reps"],
+              ["holdSec", "Hold at the top", "0 for none", "s"],
             ].filter(Boolean).map(([field, label, help, suffix]) => (
               <div key={field}>
                 <label htmlFor={field}>{label} <span>{help}</span></label>
