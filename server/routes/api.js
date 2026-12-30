@@ -3,8 +3,10 @@ import mongoose from "mongoose";
 import Protocol from "../models/Protocol.js";
 import Session from "../models/Session.js";
 import Patient from "../models/Patient.js";
+import Replay from "../models/Replay.js";
 // One set of exercise rules for the browser and the server.
 import { completePlan, EXERCISES, isExercise, planErrors } from "../../client/src/utils/exercises.js";
+import { replayError } from "../../client/src/utils/replay.js";
 
 const router = Router();
 
@@ -113,7 +115,9 @@ router.get("/sessions", databaseRequired, async (req, res, next) => {
       filter.exercise = exercise;
     }
     const sessions = await Session.find(filter).sort({ createdAt: -1 }).limit(100).lean();
-    res.json({ sessions });
+    const recorded = await Replay.distinct("sessionId", { sessionId: { $in: sessions.map((session) => session._id) } });
+    const withReplay = new Set(recorded.map(String));
+    res.json({ sessions: sessions.map((session) => ({ ...session, hasReplay: withReplay.has(String(session._id)) })) });
   } catch (error) {
     next(error);
   }
@@ -160,6 +164,33 @@ router.post("/sessions", databaseRequired, async (req, res, next) => {
       ...Object.fromEntries(Object.keys(optionalChecks).map((field) => [field, req.body[field]])),
     });
     res.status(201).json({ session });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get("/sessions/:id/replay", databaseRequired, async (req, res, next) => {
+  try {
+    const replay = await Replay.findOne({ sessionId: req.params.id }).lean();
+    if (!replay) return res.status(404).json({ error: "No replay was saved for this session" });
+    res.json({ replay });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// Sent after the session itself, and only when the patient ticked the box.
+router.post("/sessions/:id/replay", databaseRequired, async (req, res, next) => {
+  try {
+    const { frames } = req.body;
+    const problem = replayError(frames);
+    if (problem) return res.status(400).json({ error: problem });
+    const session = await Session.findById(req.params.id).lean();
+    if (!session) return res.status(404).json({ error: "Session not found" });
+    if (session.skipped) return res.status(400).json({ error: "A skipped day has no movement" });
+    // The first one stays, so sending it again after a lost answer is safe.
+    await Replay.updateOne({ sessionId: session._id }, { $setOnInsert: { frames } }, { upsert: true });
+    res.status(201).json({ saved: true });
   } catch (error) {
     next(error);
   }

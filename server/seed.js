@@ -4,6 +4,7 @@ import "dotenv/config";
 import mongoose from "mongoose";
 import Patient from "./models/Patient.js";
 import Protocol from "./models/Protocol.js";
+import Replay from "./models/Replay.js";
 import Session from "./models/Session.js";
 import { isLocalDatabase, sampleData } from "../client/src/utils/sampleData.js";
 
@@ -18,6 +19,8 @@ const only = { patientId: { $in: patients.map((patient) => patient.patientId) } 
 
 await mongoose.connect(uri);
 try {
+  // Replays only know their session, so they go first.
+  await Replay.deleteMany({ sessionId: { $in: await Session.distinct("_id", only) } });
   await Promise.all([Patient.deleteMany(only), Protocol.deleteMany(only), Session.deleteMany(only)]);
   await Patient.insertMany(patients);
   await Protocol.insertMany(protocols);

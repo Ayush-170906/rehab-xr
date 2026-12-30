@@ -8,12 +8,17 @@ const app = express();
 const port = Number(process.env.PORT) || 5000;
 
 app.use(cors());
+// Only a movement replay may be large. The first parser that matches is the one that counts.
+app.use("/api/sessions/:id/replay", express.json({ limit: "1mb" }));
 app.use(express.json({ limit: "32kb" }));
 app.use("/api", apiRoutes);
 
 app.use((error, _req, res, _next) => {
   if (error instanceof SyntaxError && "body" in error) {
     return res.status(400).json({ error: "Request body must be valid JSON" });
+  }
+  if (error.type === "entity.too.large") {
+    return res.status(413).json({ error: "Request is too large" });
   }
   if (error.name === "ValidationError" || error.name === "CastError") {
     return res.status(400).json({ error: error.message });
