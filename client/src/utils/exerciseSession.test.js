@@ -152,3 +152,21 @@ for (const [name, base, good, bad, peaks] of [
 test("a hidden wrist gives no elbow reading", () => {
   assert.equal(stepExerciseSession(createExerciseSession(elbow), { angle: 5, elbowAngle: null, tilt: 0 }, 0), null);
 });
+
+test("stopping keeps finished reps only, and only once", () => {
+  const session = createExerciseSession({ ...plan, targetReps: 8 });
+  const done = move(session, { peak: 125, reps: 5, frame: straight });
+  stepExerciseSession(session, straight(125), done.now + 500); // a rep half done
+  const summary = finishExerciseSession(session, done.now + 600, { early: true });
+  assert.equal(summary.reps, 5);
+  assert.equal(summary.targetReps, 8);
+  assert.equal(summary.endedEarly, true);
+  assert.equal(finishExerciseSession(session, done.now + 900, { early: true }), summary);
+  assert.equal(stepExerciseSession(session, straight(20), done.now + 1000).message, "Session stopped.");
+});
+
+test("stopping before any rep reports nothing done", () => {
+  const summary = finishExerciseSession(createExerciseSession(plan), 1000, { early: true });
+  assert.equal(summary.reps, 0);
+  assert.equal(summary.durationSec, 0);
+});

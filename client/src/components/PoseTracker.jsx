@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { cancelVoiceCues, setPositioningAlertActive, speakCue } from "../utils/voiceCues.js";
-import { createExerciseSession, stepExerciseSession } from "../utils/exerciseSession.js";
+import { createExerciseSession, finishExerciseSession, stepExerciseSession } from "../utils/exerciseSession.js";
 import { EXERCISES, exerciseReading, mockArm } from "../utils/exercises.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
@@ -128,6 +128,16 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
   }
 
   // Sends one engine step to the screen, the voice and, at the end, the summary.
+  // Ends the session now, keeping the finished reps. A second press does nothing.
+  function stopSession() {
+    const engine = engineRef.current;
+    if (engine.summary) return;
+    const summary = finishExerciseSession(engine, performance.now(), { early: true });
+    showOverWarning("");
+    cancelVoiceCues();
+    onCompleteRef.current?.({ ...summary, mock: mockRef.current });
+  }
+
   function showOverWarning(message) {
     overRef.current = Boolean(message);
     setOverMessage(message);
@@ -304,6 +314,9 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
           </div>
         )}
         {overMessage && <div className="over-limit" role="alert">{overMessage}</div>}
+        {(cameraStatus === "ready" || cameraStatus === "mock") && (
+          <button type="button" className="stop-button" onClick={stopSession}>Stop</button>
+        )}
         <div className="camera-status">
           <span className="status-dot" />
           {cameraStatus === "mock" ? "MOCK MODE" : cameraStatus === "ready" ? "CAMERA ON" : cameraStatus === "loading" ? "CAMERA LOADING" : "CAMERA OFF"}

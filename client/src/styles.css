@@ -162,3 +162,6 @@ h2 { margin: 0; font-size: 17px; letter-spacing: -.35px; }
 .arm-buttons label:has(input:checked) { border-color: #0f766e; background: #e6f4f2; font-weight: 700; }
 .plan-hint { margin: 6px 0 0; font-size: 13px; color: #b45309; }
 .chart-empty { display: grid; place-items: center; height: 100%; margin: 0; padding: 0 24px; text-align: center; color: #4a5f66; }
+
+/* Stop */
+.stop-button { position: absolute; z-index: 5; top: 12px; right: 12px; min-height: 64px; min-width: 96px; padding: 0 22px; border: 2px solid #fff; border-radius: 6px; background: #12262b; color: #fff; font-size: 20px; font-weight: 700; }
