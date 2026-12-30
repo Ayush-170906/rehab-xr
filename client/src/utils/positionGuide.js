@@ -1,5 +1,6 @@
 import { armArc, pointOnArc } from "./overlayMath.js";
 import { ARMS, isSeen } from "./poseMetrics.js";
+import { palmLength, palmShown, TIPS, WRIST } from "./handGrip.js";
 
 const SETTLE_MS = 1000;
 // Starting values; adjust them after camera checks.
@@ -8,6 +9,9 @@ const TORSO_MAX = 0.42; // torso length / picture height
 const TORSO_MIN = 0.2;
 const EDGE = 0.2;
 const MARGIN = 0.03; // the raised hand must stay this far inside the picture
+// Palm length / picture height, about 30 to 85 cm from a laptop camera.
+const PALM_MAX = 0.32;
+const PALM_MIN = 0.12;
 
 const GUIDANCE = {
   not_visible: { text: "Step back so I can see your arm and hip.", tone: "red" },
@@ -17,6 +21,10 @@ const GUIDANCE = {
   no_room: { text: "Step back so the whole movement fits.", tone: "amber" },
   too_far: { text: "Come a little closer.", tone: "amber" },
   center: { text: "Move to the middle of the picture.", tone: "amber" },
+  hand_missing: { text: "Hold your {side} hand up in the picture.", tone: "red" },
+  hand_back: { text: "Show the palm of your {side} hand.", tone: "amber" },
+  hand_closer: { text: "Move your hand a little closer.", tone: "amber" },
+  hand_farther: { text: "Move your hand back a little.", tone: "amber" },
   perfect: { text: "Good position. Start when you are ready.", tone: "green" },
 };
 
@@ -29,7 +37,7 @@ export function createPositionTracker() {
 }
 
 // Standing the wrong way: angles can't be trusted, so nothing is measured.
-const WRONG = ["turn_side", "turn_front", "not_visible"];
+const WRONG = ["turn_side", "turn_front", "not_visible", "hand_missing", "hand_back"];
 
 // Would the hand still be in the picture at the target?
 function targetFits(frame, plan) {
@@ -40,7 +48,18 @@ function targetFits(frame, plan) {
   return inside(hand.x, frame.width) && inside(hand.y, frame.height);
 }
 
+function classifyHand(frame, side) {
+  const { hand, height } = frame;
+  const inside = (point) => Boolean(point) && point.x > 0 && point.x < 1 && point.y > 0 && point.y < 1;
+  if (![WRIST, ...TIPS].every((i) => inside(hand?.[i]))) return "hand_missing";
+  if (!palmShown(hand, frame, side)) return "hand_back";
+  const size = palmLength(hand, frame) / height;
+  if (size < PALM_MIN) return "hand_closer";
+  return size > PALM_MAX ? "hand_farther" : "perfect";
+}
+
 function classify(frame, side, stand, needsWrist, plan) {
+  if (stand === "hand") return classifyHand(frame, side);
   const { landmarks, width, height } = frame;
   const shoulder = landmarks?.[ARMS[side].shoulder];
   const hip = landmarks?.[ARMS[side].hip];
@@ -60,7 +79,7 @@ function classify(frame, side, stand, needsWrist, plan) {
 }
 
 // A new message is shown only after the same position has held for a second.
-// `stand` is "side" or "front", as the exercise needs.
+// `stand` is "side", "front" or "hand", as the exercise needs.
 export function stabilizePosition(frame, side, now, tracker, stand = "side", needsWrist = false, plan = null) {
   const key = classify(frame, side, stand, needsWrist, plan);
   if (key === tracker.activeKey) {

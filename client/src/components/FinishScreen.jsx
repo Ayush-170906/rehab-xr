@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { advice } from "../utils/advice.js";
-import { amount } from "../utils/exercises.js";
+import { amount, EXERCISES } from "../utils/exercises.js";
 import { painWorse } from "../utils/redFlags.js";
 import MoveFigure from "./MoveFigure.jsx";
 import PainScale from "./PainScale.jsx";
@@ -28,11 +28,11 @@ export default function FinishScreen({ summary, painBefore, saveState, suggestio
           <PainScale legend="How much pain do you feel now?" value={painAfter} onChange={setPainAfter} disabled={saving || saved} />
         )}
         <h1 id="finish-title">
-          {nothingDone ? "No reps completed." : `You completed ${reps} of ${targetReps} reps and reached ${amount(summary.exercise, maxAngle)}.`}
+          {nothingDone ? "No reps completed." : `You completed ${reps} of ${targetReps} reps and ${EXERCISES[summary.exercise].part === "hand" ? "opened your hand to" : "reached"} ${amount(summary.exercise, maxAngle)}.`}
         </h1>
         {!nothingDone && (
           <dl className="finish-numbers">
-            <div><dt>Form accuracy</dt><dd>{summary.accuracy}%</dd></div>
+            {EXERCISES[summary.exercise].scored && <div><dt>Form accuracy</dt><dd>{summary.accuracy}%</dd></div>}
             <div><dt>Time</dt><dd>{minutes(summary.durationSec)}</dd></div>
           </dl>
         )}

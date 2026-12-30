@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
+import { FilesetResolver, HandLandmarker, PoseLandmarker } from "@mediapipe/tasks-vision";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+const HAND_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 const CAMERA = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } };
 const OFF = { status: "off", error: "", delegate: null };
 
-async function createLandmarker() {
+// "pose" is the body model; "hand" the hand model. Only one is ever loaded.
+async function createLandmarker(model) {
   const vision = await FilesetResolver.forVisionTasks(WASM_URL);
-  const create = (delegate) => PoseLandmarker.createFromOptions(vision, {
-    baseOptions: { modelAssetPath: MODEL_URL, delegate },
-    runningMode: "VIDEO",
-    numPoses: 1,
-  });
+  const create = (delegate) => (model === "hand"
+    ? HandLandmarker.createFromOptions(vision, { baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate }, runningMode: "VIDEO", numHands: 1 })
+    : PoseLandmarker.createFromOptions(vision, { baseOptions: { modelAssetPath: MODEL_URL, delegate }, runningMode: "VIDEO", numPoses: 1 }));
   try {
     return { landmarker: await create("GPU"), delegate: "GPU" };
   } catch {
@@ -26,9 +26,9 @@ function describe(error) {
   return `${name}: ${message}`;
 }
 
-// Owns the camera, the pose model and the frame loop.
+// Owns the camera, the model and the frame loop.
 // status: "off" | "loading" | "ready" | "error"
-export default function usePoseTracking({ videoRef, enabled, onFrame }) {
+export default function usePoseTracking({ videoRef, enabled, onFrame, model = "pose" }) {
   const [state, setState] = useState(OFF);
   const [attempt, setAttempt] = useState(0);
   const onFrameRef = useRef(onFrame);
@@ -77,9 +77,12 @@ export default function usePoseTracking({ videoRef, enabled, onFrame }) {
       const now = performance.now();
       try {
         const result = landmarker.detectForVideo(video, now);
+        const points = result?.landmarks?.[0] ?? null;
         onFrameRef.current?.({
-          landmarks: result?.landmarks?.[0] ?? null,
-          world: result?.worldLandmarks?.[0] ?? null,
+          // A hand frame carries no 3D points, so fingers can never reach a movement replay.
+          landmarks: model === "pose" ? points : null,
+          world: model === "pose" ? result?.worldLandmarks?.[0] ?? null : null,
+          hand: model === "hand" ? points : null,
           width: video.videoWidth,
           height: video.videoHeight,
           now,
@@ -108,7 +111,7 @@ export default function usePoseTracking({ videoRef, enabled, onFrame }) {
         video.srcObject = stream;
         await video.play();
         if (!active) return;
-        const created = await createLandmarker();
+        const created = await createLandmarker(model);
         if (!active) {
           created.landmarker.close();
           return;
@@ -129,7 +132,7 @@ export default function usePoseTracking({ videoRef, enabled, onFrame }) {
       active = false;
       release();
     };
-  }, [enabled, attempt, videoRef]);
+  }, [enabled, attempt, videoRef, model]);
 
   const restart = useCallback(() => setAttempt((count) => count + 1), []);
 

@@ -5,7 +5,7 @@ import FinishScreen from "./components/FinishScreen.jsx";
 import TodayScreen from "./components/TodayScreen.jsx";
 import TherapistDash from "./components/TherapistDash.jsx";
 import PatientList from "./components/PatientList.jsx";
-import { completePlan } from "./utils/exercises.js";
+import { completePlan, EXERCISES } from "./utils/exercises.js";
 import { DEFAULT_EXERCISE, PATIENT_KEY } from "./utils/patient.js";
 import { loadPatients, loadPlan, loadSessions, postJson, samplePlan } from "./utils/api.js";
 import { suggestedTarget } from "./utils/suggestion.js";
@@ -88,8 +88,8 @@ export default function App() {
         exercise: summary.exercise,
         maxAngle: summary.maxAngle,
         repsCompleted: summary.reps,
-        accuracy: summary.accuracy,
-        formErrors: summary.formErrors,
+        // Nothing about a hand's form is judged, so no score is stored for it.
+        ...(EXERCISES[summary.exercise].scored && { accuracy: summary.accuracy, formErrors: summary.formErrors }),
         durationSec: summary.durationSec,
         side: summary.side,
         targetAngle: summary.targetAngle,

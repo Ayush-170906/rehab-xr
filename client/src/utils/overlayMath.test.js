@@ -25,7 +25,7 @@ test("a wide box crops top and bottom equally, a tall box crops the sides", () =
   assert.ok(left > 400 && right < 0);
 });
 
-for (const exercise of Object.keys(EXERCISES)) {
+for (const exercise of Object.keys(EXERCISES).filter((id) => EXERCISES[id].part === "arm")) {
   test(`the arc meets the hand for ${exercise}, both arms, every box shape`, () => {
     for (const side of ["left", "right"]) {
       const plan = completePlan({ exercise, side });
@@ -47,7 +47,7 @@ for (const exercise of Object.keys(EXERCISES)) {
 }
 
 test("with the nose hidden the chosen arm still decides which way is forward", () => {
-  for (const exercise of Object.keys(EXERCISES)) {
+  for (const exercise of Object.keys(EXERCISES).filter((id) => EXERCISES[id].part === "arm")) {
     for (const side of ["left", "right"]) {
       const plan = completePlan({ exercise, side });
       const frame = mockFrame(plan, 90);

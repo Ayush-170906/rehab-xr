@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { completePlan, EXERCISES } from "./exercises.js";
 import { mockFrame } from "./mockFrame.js";
+import { mockHand } from "./mockHand.js";
 import { blockingKey, createPositionTracker, guidanceFor, stabilizePosition } from "./positionGuide.js";
 
 // Right arm chosen, side-on and well placed unless changed.
@@ -102,7 +103,7 @@ function guide(plan, shiftUp = 0, edit = () => {}) {
 }
 
 test("a hidden elbow asks the patient to step back, in every exercise", () => {
-  for (const exercise of Object.keys(EXERCISES)) {
+  for (const exercise of Object.keys(EXERCISES).filter((id) => EXERCISES[id].part === "arm")) {
     assert.equal(guide(completePlan({ exercise }), 0, (points) => { points[14].visibility = 0.1; }), "not_visible");
   }
 });
@@ -117,3 +118,30 @@ test("a target that would leave the picture asks for more room", () => {
 test("asking for room does not stop measuring", () => {
   assert.equal(blockingKey({ activeKey: "no_room", candidateKey: null }), null);
 });
+
+// A hand, held where the pretend patient holds it, then changed.
+function handKey(change = (points) => points, side = "right") {
+  const shown = mockHand({ side: "right" }, 80);
+  const frame = { ...shown, hand: shown.hand && change(shown.hand.map((point) => ({ ...point }))) };
+  const tracker = createPositionTracker();
+  stabilizePosition(frame, side, 0, tracker, "hand");
+  return stabilizePosition(frame, side, 1000, tracker, "hand").key;
+}
+const sized = (points, scale) => points.map((point) => ({ x: 0.5 + (point.x - 0.5) * scale, y: 0.6 + (point.y - 0.6) * scale }));
+
+test("a hand is guided to the right place and way round", () => {
+  assert.equal(handKey(), "perfect");
+  assert.equal(handKey(() => null), "hand_missing");
+  assert.equal(handKey((points) => points.map((point) => ({ ...point, x: point.x + 0.55 }))), "hand_missing");
+  assert.equal(handKey(undefined, "left"), "hand_back");
+  assert.equal(handKey((points) => sized(points, 0.4)), "hand_closer");
+  assert.equal(handKey((points) => sized(points, 1.5)), "hand_farther");
+  assert.equal(guidanceFor("hand_back", "left").text, "Show the palm of your left hand.");
+});
+
+test("nothing is measured for a missing hand or the back of a hand", () => {
+  assert.equal(blockingKey({ activeKey: "hand_missing", candidateKey: null }), "hand_missing");
+  assert.equal(blockingKey({ activeKey: "perfect", candidateKey: "hand_back" }), "hand_back");
+  assert.equal(blockingKey({ activeKey: "hand_closer", candidateKey: null }), null);
+});
+

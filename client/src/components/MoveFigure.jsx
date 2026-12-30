@@ -1,5 +1,7 @@
 import { EXERCISES } from "../utils/exercises.js";
 import { mockFrame } from "../utils/mockFrame.js";
+import { mockHand } from "../utils/mockHand.js";
+import { gripArc } from "../utils/handGrip.js";
 import { armArc, pointOnArc, videoToOverlay } from "../utils/overlayMath.js";
 
 const BONES = [[11, 12], [11, 13], [13, 15], [12, 14], [14, 16], [11, 23], [23, 24], [24, 12]];
@@ -8,7 +10,44 @@ const PAD = 44;
 
 // The movement as a drawing, with the same marks as the live arc: shown before the exercise
 // with the arm at the target, and afterwards with the arm at the best reach.
-export default function MoveFigure({ plan, value, best = null }) {
+export default function MoveFigure(props) {
+  return EXERCISES[props.plan.exercise].part === "hand" ? <HandFigure {...props} /> : <ArmFigure {...props} />;
+}
+
+const FINGERS = [[0, 1, 2, 3, 4], [0, 5, 6, 7, 8], [0, 9, 10, 11, 12], [0, 13, 14, 15, 16], [0, 17, 18, 19, 20]];
+
+function HandFigure({ plan, value, best = null }) {
+  const frame = mockHand(plan, value);
+  const size = { width: frame.width, height: frame.height };
+  const mirror = (point) => videoToOverlay(point, size, size);
+  const at = (index) => mirror({ x: frame.hand[index].x * size.width, y: frame.hand[index].y * size.height });
+  const arc = (percent) => {
+    const { x, y, radius, direction } = gripArc(frame.hand, size, percent);
+    const point = (turn) => mirror({ x: x + radius * Math.cos(direction + turn), y: y + radius * Math.sin(direction + turn) });
+    return Array.from({ length: 21 }, (_, i) => point((i - 10) * 0.085))
+      .map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+  };
+  const wrist = at(0);
+  const top = wrist.y - gripArc(frame.hand, size, 100).radius - PAD;
+  const viewBox = `${wrist.x - 190} ${top} 380 ${wrist.y + PAD - top}`;
+
+  return (
+    <svg
+      className="move-figure"
+      viewBox={viewBox}
+      role="img"
+      aria-label={`${EXERCISES[plan.exercise].name}: ${plan.side} hand ${Math.round(value)} percent open. Target ${plan.targetAngle} percent.`}
+    >
+      {FINGERS.map((finger) => <path key={finger[1]} d={finger.map((i, n) => `${n ? "L" : "M"}${at(i).x} ${at(i).y}`).join(" ")} className="figure-bone" />)}
+      <path d={arc(plan.targetAngle)} className="figure-track" />
+      <path d={arc(value)} className="figure-reach" />
+      {best !== null && <path d={arc(best)} className="figure-best" strokeDasharray="4 8" />}
+      <text x={wrist.x} y={top + PAD / 2} className="figure-label" textAnchor="middle" dominantBaseline="middle">{plan.targetAngle}%</text>
+    </svg>
+  );
+}
+
+function ArmFigure({ plan, value, best = null }) {
   const frame = mockFrame(plan, value);
   const size = { width: frame.width, height: frame.height };
   const mirror = (point) => videoToOverlay(point, size, size); // drawn as in the camera view

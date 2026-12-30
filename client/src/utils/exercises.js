@@ -58,6 +58,24 @@ export const EXERCISES = {
       angle === null || elbowAngle === null ? null : { value: 180 - elbowAngle, formOk: angle <= UPPER_ARM_STILL }
     ),
   },
+  "hand-grip": {
+    name: "Open and close hand",
+    unit: "%",
+    part: "hand",
+    limited: false,
+    scored: false,
+    stand: "hand",
+    standText: "Sit facing the camera, about half a metre away. Hold up your {side} palm.",
+    min: 50,
+    max: 100,
+    defaultTarget: 80,
+    rest: 30,
+    startCue: "Open your hand",
+    returnCue: "Good. Now close slowly",
+    needsWrist: false,
+    // The engine's "angle" is the opening in percent here.
+    read: ({ angle }) => (angle === null ? null : { value: Math.min(angle, 100), formOk: true }),
+  },
 };
 
 export const isExercise = (id) => typeof id === "string" && Object.hasOwn(EXERCISES, id);
@@ -81,19 +99,20 @@ export function completePlan(plan) {
     side: plan.side ?? "right",
     targetAngle,
     targetReps: plan.targetReps ?? 8,
-    maxSafeAngle: plan.maxSafeAngle ?? Math.min(exercise.max, targetAngle + exercise.safeMargin),
+    // Opening a hand has no safe limit: 100% is as far as the reading goes, so nothing warns.
+    maxSafeAngle: exercise.limited ? plan.maxSafeAngle ?? Math.min(exercise.max, targetAngle + exercise.safeMargin) : exercise.max,
   };
 }
 
 // { field: message }; empty when the plan is valid. `side` and `maxSafeAngle` may be left out.
 export function planErrors(plan) {
   if (!isExercise(plan?.exercise)) return { exercise: "Choose an exercise." };
-  const { min, max } = EXERCISES[plan.exercise];
+  const { min, max, limited, unit } = EXERCISES[plan.exercise];
   const inRange = (value) => Number.isFinite(value) && value >= min && value <= max;
   const errors = {};
   if (plan.side !== undefined && plan.side !== "left" && plan.side !== "right") errors.side = "Choose left or right.";
-  if (!inRange(plan.targetAngle)) errors.targetAngle = `Enter an angle from ${min} to ${max}.`;
-  if (plan.maxSafeAngle !== undefined) {
+  if (!inRange(plan.targetAngle)) errors.targetAngle = `Enter ${unit === "%" ? "a number" : "an angle"} from ${min} to ${max}.`;
+  if (limited && plan.maxSafeAngle !== undefined) {
     if (!inRange(plan.maxSafeAngle)) errors.maxSafeAngle = `Enter a limit from ${min} to ${max}.`;
     else if (!errors.targetAngle && plan.targetAngle > plan.maxSafeAngle) {
       errors.targetAngle = "The target can't be higher than the safe limit.";

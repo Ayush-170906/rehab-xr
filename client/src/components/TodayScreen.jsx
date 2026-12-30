@@ -28,14 +28,15 @@ export default function TodayScreen({ patient, plan, best, onStart, onSkip }) {
 
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus(); }, []);
-  const arm = plan.side === "left" ? "left arm" : "right arm";
+  const { part, limited } = EXERCISES[plan.exercise];
+  const which = `${plan.side === "left" ? "left" : "right"} ${part}`;
 
   return (
     <section className="today" aria-labelledby="today-title">
       <div className="today-text">
         <h1 id="today-title" ref={heading} tabIndex={-1}>{greeting(new Date().getHours())}, {patient.name}</h1>
-        <h2>{EXERCISES[plan.exercise].name}, {arm}</h2>
-        <p className="today-plan">{plan.targetReps} reps to {amount(plan.exercise, plan.targetAngle)}. Don't pass {amount(plan.exercise, plan.maxSafeAngle)}.</p>
+        <h2>{EXERCISES[plan.exercise].name}, {which}</h2>
+        <p className="today-plan">{plan.targetReps} reps to {amount(plan.exercise, plan.targetAngle)}{limited ? `. Don't pass ${amount(plan.exercise, plan.maxSafeAngle)}.` : " open."}</p>
         <p>{standText(plan)}</p>
         <PainScale legend="How much pain do you feel right now?" value={pain} onChange={setPain} disabled={skip === "saving" || skip === "saved"} />
         {skip === "saved" ? (

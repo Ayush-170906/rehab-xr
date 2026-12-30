@@ -5,6 +5,8 @@ import { createExerciseSession, finishExerciseSession, stepExerciseSession } fro
 import { createRecorder, record } from "../utils/replay.js";
 import { amount, EXERCISES, exerciseReading } from "../utils/exercises.js";
 import { mockFrame } from "../utils/mockFrame.js";
+import { mockHand } from "../utils/mockHand.js";
+import { fingerRatio, gripArc, handOpening } from "../utils/handGrip.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
 import { COLOURS } from "../utils/colours.js";
@@ -70,6 +72,51 @@ function drawPose(canvas, { landmarks, mock }, over) {
   }
 }
 
+const HAND_CONNECTIONS = [
+  [0, 1], [1, 2], [2, 3], [3, 4], [0, 5], [5, 6], [6, 7], [7, 8], [5, 9], [9, 10], [10, 11], [11, 12],
+  [9, 13], [13, 14], [14, 15], [15, 16], [13, 17], [0, 17], [17, 18], [18, 19], [19, 20],
+];
+const FAN = (50 * Math.PI) / 180; // half the width of the arc over the fingers
+
+// The hand, with an arc where the fingertips should reach. No text: the canvas is mirrored.
+function drawHand(canvas, frame, { targetAngle }, value, best) {
+  const context = canvas.getContext("2d");
+  if (!context) return;
+  const unit = Math.max(2, canvas.width / 320);
+  const points = frame.hand.map((point) => ({ x: point.x * canvas.width, y: point.y * canvas.height }));
+  context.lineCap = "round";
+  context.lineWidth = unit;
+  context.globalAlpha = 0.65;
+  context.strokeStyle = COLOURS.surface;
+  context.fillStyle = COLOURS.surface;
+  for (const [from, to] of HAND_CONNECTIONS) {
+    context.beginPath();
+    context.moveTo(points[from].x, points[from].y);
+    context.lineTo(points[to].x, points[to].y);
+    context.stroke();
+  }
+  for (const point of points) {
+    context.beginPath();
+    context.arc(point.x, point.y, unit * 1.3, 0, Math.PI * 2);
+    context.fill();
+  }
+  context.globalAlpha = 1;
+  const arc = (percent, colour, width, dash = []) => {
+    const { x, y, radius, direction } = gripArc(frame.hand, canvas, percent);
+    context.setLineDash(dash);
+    context.strokeStyle = colour;
+    context.lineWidth = width;
+    context.beginPath();
+    context.arc(x, y, radius, direction - FAN, direction + FAN);
+    context.stroke();
+    context.setLineDash([]);
+  };
+  const reached = value != null && value >= targetAngle;
+  arc(targetAngle, reached ? COLOURS.good : COLOURS.surface, unit * (reached ? 3 : 2));
+  if (best != null) arc(best, COLOURS.surface, unit, [unit * 2, unit * 3]);
+  if (value != null) arc(value, reached ? COLOURS.good : COLOURS.near, unit * 1.5);
+}
+
 function clearCanvas(canvas) {
   const context = canvas?.getContext("2d");
   if (context) context.clearRect(0, 0, canvas.width, canvas.height);
@@ -117,9 +164,10 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
   const [muted, setMuted] = useState(isVoiceMuted);
   const [positionStatus, setPositionStatus] = useState(null);
   const [aspect, setAspect] = useState(4 / 3);
+  const isHand = EXERCISES[plan.exercise].part === "hand";
   const planKey = [plan.exercise, plan.side, plan.targetAngle, plan.targetReps, plan.maxSafeAngle].join("|");
 
-  const tracking = usePoseTracking({ videoRef, enabled: !mockMode && cameraEnabled, onFrame: handleFrame });
+  const tracking = usePoseTracking({ videoRef, enabled: !mockMode && cameraEnabled, onFrame: handleFrame, model: isHand ? "hand" : "pose" });
   let cameraStatus = cameraEnabled ? tracking.status : "off";
   if (mockMode) cameraStatus = "mock";
   const cameraError = mockMode || !cameraEnabled ? "" : tracking.error;
@@ -174,9 +222,12 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     );
   }
 
+  // Returns the engine's step, or nothing when this frame couldn't be measured.
   function measure(frame) {
     const { exercise, side } = planRef.current;
-    if (DEBUG) {
+    const hand = EXERCISES[exercise].part === "hand";
+    if (DEBUG && hand) statsRef.current.ratio = fingerRatio(frame.hand, frame);
+    if (DEBUG && !hand) {
       statsRef.current.angles = {
         flat: armMetrics(frame, side, "2d"),
         depth: armMetrics(frame, side, "3d"),
@@ -192,15 +243,17 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
       publishIdle(guidanceFor(blocked, side).text);
       return;
     }
-    const pose = armMetrics(frame, side, METHOD);
+    // For a hand, the engine's "angle" is how far it is open.
+    const pose = hand ? { angle: handOpening(frame.hand, frame), elbowAngle: null } : armMetrics(frame, side, METHOD);
     const now = performance.now();
-    const step = pose && stepExerciseSession(engineRef.current, { ...pose, tilt: torsoTilt(frame, side) }, now);
+    const step = pose && stepExerciseSession(engineRef.current, { ...pose, tilt: hand ? null : torsoTilt(frame, side) }, now);
     setPartlyVisible(!step);
     if (!step) return;
     statsRef.current.raw = exerciseReading(exercise, pose)?.value;
     statsRef.current.smoothed = step.value;
     record(recorderRef.current, frame.world, step, now); // mock mode has no 3D points
     publishStep(step, now);
+    if (hand) return step;
     const arc = armArc(frame, planRef.current);
     const joint = step.fixAt && frame.landmarks[ARMS[side][step.fixAt]];
     if (arc) {
@@ -216,6 +269,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
         seenAt: now,
       };
     }
+    return step;
   }
 
   function handleFrame(frame) {
@@ -229,9 +283,13 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
       frame, planRef.current.side, now, positionTracker, stand, needsWrist, planRef.current,
     );
     if (position.changed) updatePositionBanner(position.key);
-    if (landmarks) measure(frame);
+    let step;
+    if (landmarks || frame.hand) step = measure(frame);
     else if (overRef.current) showOverWarning("");
-    if (prepareCanvas(canvas, frame) && landmarks) drawPose(canvas, frame, overRef.current);
+    if (prepareCanvas(canvas, frame)) {
+      if (landmarks) drawPose(canvas, frame, overRef.current);
+      else if (frame.hand) drawHand(canvas, frame, planRef.current, step?.value, bestRef.current);
+    }
     if (frame.mock) return;
     statsRef.current.width = width;
     statsRef.current.height = height;
@@ -293,7 +351,8 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
       const now = performance.now();
       const moving = Math.max(0, now - startedAt - MOCK_LEAD_IN_MS);
       const value = rest + ((peak - rest) * (1 - Math.cos((2 * Math.PI * moving) / MOCK_REP_MS))) / 2;
-      handleFrameRef.current({ ...mockFrame(current, value), now });
+      const pretend = EXERCISES[current.exercise].part === "hand" ? mockHand : mockFrame;
+      handleFrameRef.current({ ...pretend(current, value), now });
     }, 33);
     return () => {
       window.clearInterval(timer);
@@ -313,7 +372,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     if (cameraStatus === "loading") instruction = { text: "Requesting camera access", tone: "normal" };
     else if (running && positionStatus && positionStatus.key !== "perfect") {
       instruction = { text: positionStatus.text, tone: "position" };
-    } else if (running && partlyVisible) instruction = { text: "I can't see your whole arm.", tone: "position" };
+    } else if (running && partlyVisible) instruction = { text: `I can't see your whole ${EXERCISES[plan.exercise].part}.`, tone: "position" };
   }
 
   const statusText = {
@@ -334,7 +393,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     <div className="exercise-stage" style={{ "--camera-aspect": aspect }}>
       <div className="stage-band stage-left">
         <h1>{EXERCISES[plan.exercise].name}</h1>
-        <p>{plan.side === "left" ? "Left" : "Right"} arm</p>
+        <p>{plan.side === "left" ? "Left" : "Right"} {EXERCISES[plan.exercise].part}</p>
         <div className="stage-angle">{amount(plan.exercise, running ? view.angle : 0)}</div>
         <div className="stage-reps">
           {view.reps} of {plan.targetReps} reps
