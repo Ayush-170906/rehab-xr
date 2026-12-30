@@ -101,3 +101,13 @@ Add an entry when picking a library or pattern: what, why, what was rejected.
 | D-240 | Positions wait in memory until the patient ticks the box | Plan | The choice comes after the exercise; nothing is sent without it |
 | D-241 | Lost tracking stays in the replay as empty time | Plan | Otherwise the movement would look faster than it was |
 | D-242 | The skeleton has no head or hands | Plan | They are not recorded, so they are not drawn |
+
+## Phase 7, 2026-12-30
+| ID | Decision | By | Why |
+|---|---|---|---|
+| D-243 | WebXR is dropped | Owner | No headset; least demo value |
+| D-244 | One opening scale for every patient, not each person's own flat hand | Plan | Otherwise everybody reaches 100% and progress is invisible |
+| D-245 | Percent is stored in `maxAngle`; no `gripPercent` | Plan | One field, one path for charts and alerts |
+| D-246 | No form score, safe limit, suggestion or replay for a hand | Plan | Nothing is judged, and finger positions must not be stored |
+| D-247 | The range check is optional and saved with the session | Owner | The therapist sees it without slowing every demo turn |
+| D-248 | Stopping during the range check saves what was reached | Proposed while building | Zeros would raise a false "reach dropped" alert |

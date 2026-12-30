@@ -12,3 +12,4 @@ One row per approved change. Get the hash with `git log -1 --format=%h`.
 | 2026-12-30 | 7afd478 and later | Ganu0310 | Phase 4: design and sample patients (6 tasks plus layout fixes) | R-42 to R-45, B-016, B-017 | 130 tests, build, fake camera; real camera not checked |
 | 2026-12-30 | 7854c0f and later | Ganu0310 | Phase 5: pain, alerts, patient list, patient page (6 tasks) | R-46 to R-49, R-12, B-018, B-019 | 158 tests, build, API checks, fake camera; real camera not checked |
 | 2026-12-30 | 7f5b5e0 and later | Ganu0310 | Phase 6: report, movement replay (5 tasks) | R-51 to R-53, B-020 | 178 tests, build, 22 API checks, fake camera, 4 real PDFs; real camera not checked |
+| 2026-12-30 | b3402d8 and later | Ganu0310 | Phase 7: units, hand grip, range check (5 tasks plus layout fixes) | R-54, R-55 | 202 tests, build, API checks, fake camera, real hand model loads; real hand not checked |

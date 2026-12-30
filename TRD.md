@@ -57,7 +57,10 @@ One file, `client/src/utils/exercises.js`, describes each exercise as data. Comp
 | Form rule | Elbow 160° or straighter; no lean | Elbow 160° or straighter; no lean | Upper arm within 30° of the body | Whole hand visible |
 
 - **Lean:** the hip-to-shoulder line tilts more than 15° from where it was at the start.
-- **Hand opening:** average fingertip-to-wrist distance divided by palm length, scaled between the person's own closed and open hand.
+- **Hand opening (as built, Phase 7):** average wrist-to-fingertip distance of four fingers, divided by palm length (wrist to middle knuckle), from 1.0 (fist, 0%) to 1.8 (flat, 100%). One scale for everybody, so days can be compared; the two ends are estimates until a camera check (`utils/handGrip.js`). `?debug=1` shows the ratio.
+- **Palm check:** the order of the knuckles around the wrist. The back of the other hand passes it; known limit.
+- **Hand grip has** no safe limit (its plan stores 100), no form score, no "+5" suggestion and no movement replay. The hand model loads only for this exercise.
+- **Range check (`utils/rangeCheck.js`):** the same engine with a target of rest + 15 and three reps; a reach with bad form or past the limit doesn't count. The exercise starts 4 seconds later; limit warnings from the check are added to the session.
 - Defaults are starting values for the demo, not prescriptions.
 
 ### Rep state machine
@@ -100,8 +103,8 @@ New fields are marked **new**. Old records must keep loading, so new fields are 
 **Session**
 | Field | Rule |
 |---|---|
-| maxAngle, repsCompleted, accuracy, durationSec, formErrors | As today. `maxAngle` is required except for hand grip |
-| **gripPercent** | 0–100, hand grip only |
+| maxAngle, repsCompleted, accuracy, durationSec, formErrors | `maxAngle` is degrees for the arm, percent open (0–100) for a hand. A hand has no `accuracy` or `formErrors`: nothing about its form is judged |
+| **startingRange** | Best of three reaches, only when the patient asked for a range check |
 | **side**, **targetAngle**, **targetReps**, **maxSafeAngle** | Copied at the start, so history stays true after the plan changes |
 | **painBefore**, **painAfter** | Whole number 0–10, or empty |
 | **overLimitCount** | 0 or more |

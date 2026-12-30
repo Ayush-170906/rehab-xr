@@ -28,3 +28,10 @@ Reviewer, role and date: ______________________
 2. Are the standing positions and form rules right for each exercise?
 3. Which number would you look at first?
 4. What would stop you from using this with a patient?
+
+## Hand grip (Phase 7)
+| Rule | Value now | Agree? | Better value |
+|---|---|---|---|
+| Default target opening | 80% | | |
+| Counts as closed (rest) | 30% or less | | |
+| Range check | best of 3 comfortable reaches | | |

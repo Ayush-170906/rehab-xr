@@ -104,9 +104,9 @@ Status: `[ ]` todo, `[~]` partly done, `[x]` done. FR numbers refer to [PRD.md](
 ## Phase 7 — Hand grip or catch-up (14 Jan)
 | | ID | Task | FR | Done when |
 |---|---|---|---|---|
-| [ ] | R-54 | Hand grip | 14 | 10 real grips count correctly |
-| [ ] | R-55 | Starting-range check | 13 | Best of 3 is shown |
-| [ ] | R-15 | WebXR view in an emulator | 32 | Webcam mode unchanged |
+| [ ] | R-54 | Hand grip (built; the 10 real grips are still to do) | 14 | 10 real grips count correctly |
+| [x] | R-55 | Starting-range check | 13 | Best of 3 is shown |
+| [-] | R-15 | WebXR view in an emulator (dropped by the owner: no headset) | 32 | Webcam mode unchanged |
 
 **Gate:** none. If any earlier gate is open, spend this day there.
 

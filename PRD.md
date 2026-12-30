@@ -61,8 +61,8 @@ Status: Done / Part / New.
 | FR-10 | Maximum safe angle | Passing it gives an immediate red state and "Lower your arm"; the rep doesn't count and the event is stored | Must | Done, not camera-tested |
 | FR-11 | Session summary and save | Shows reps, best reach, form accuracy, errors, time, pain | Must | Done |
 | FR-12 | Quiet encouragement | Personal-best mark on the arc and completed-rep marks; no timer, combo or score race | Should | Done, not camera-tested |
-| FR-13 | Starting-range check | Three comfortable reaches show today's best range; the therapist still sets the target | Should | New |
-| FR-14 | Hand grip | Counts open and close cycles and shows opening in percent | Could | New |
+| FR-13 | Starting-range check | Three comfortable reaches show today's best range; the therapist still sets the target | Should | Built (optional) |
+| FR-14 | Hand grip | Counts open and close cycles and shows opening in percent | Could | Built; camera check needed |
 
 ### Therapist
 | ID | Requirement | Accepted when | Priority | Status |
@@ -81,7 +81,7 @@ Status: Done / Part / New.
 |---|---|---|---|---|
 | FR-30 | Works with Wi-Fi off | Full camera session, save, dashboard and report with no network | Must | New |
 | FR-31 | Mock mode | Demo continues without a camera; mock results are never saved | Must | Done |
-| FR-32 | WebXR view | Opens in an emulator without breaking webcam mode | Could | New |
+| FR-32 | WebXR view | Opens in an emulator without breaking webcam mode | Could | Dropped (owner, Phase 7) |
 
 ## 7. Quality targets
 | Measure | Target | Note |

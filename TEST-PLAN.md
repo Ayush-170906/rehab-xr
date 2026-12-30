@@ -32,6 +32,10 @@ Healthy person only, safe limit well inside their comfortable range. Run `npm ru
 | 13 | Time someone who has not seen the therapist screen: "who needs you today?" | Right answer within 5 seconds | |
 | 14 | Exercise as Ramesh, tick "Save movement replay", save. Open Therapist, Ramesh, press Play on the top row | The skeleton moves like you did, at the same speed; the highest angle matches the saved reach | |
 | 15 | "Open report", then "Print or save as PDF" in Chrome | One A4 page, nothing cut off | |
+| 16 | As Meena: therapist picks "Open and close hand", left. Do 10 slow grips | 10 counted | |
+| 17 | Open `?debug=1`; note the hand ratio for a flat hand and a fist | Flat about 1.8 or more, fist about 1.0 or less | |
+| 18 | Show the other hand, then the back of the hand | It asks for the right one and counts nothing | |
+| 19 | "Check my range first" with an arm exercise | Best of 3 shown, then the exercise starts by itself | |
 
 ## 1. Tracking speed (Phase 1)
 Same laptop, plugged in, same room and light. 30 seconds each, from the developer panel (R-27).

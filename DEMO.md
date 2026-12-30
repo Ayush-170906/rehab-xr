@@ -53,4 +53,5 @@ Puts Ramesh, Meena and Arjun back to their starting history. Then reload the pag
 - Laptop and charger, external webcam, tape for the standing spot, plain background
 - Notifications off, Windows updates paused, browser zoom at 100%
 - App started and camera allowed **before** going on stage
+- Start each exercise once beforehand, the hand one too: the models download on first use (the hand model took over a minute on a slow connection)
 - If tracking fails for 10 seconds: switch to mock mode and say so. If the laptop fails: play the video from the USB stick

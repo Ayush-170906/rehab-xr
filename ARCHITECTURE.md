@@ -30,7 +30,7 @@ client/src/
     FinishScreen.jsx        result, advice, save or don't save
     MoveFigure.jsx          the movement as a drawing
   hooks/
-    usePoseTracking.js      camera, pose model, one pose per camera frame
+    usePoseTracking.js      camera, body or hand model, one reading per camera frame
   utils/
     exercises.js            the exercise table and plan rules (the server imports it too)
     exerciseSession.js      rep, form, lean and safe-limit rules for one session
@@ -39,6 +39,9 @@ client/src/
     progress.js             the key numbers on a patient's page
     report.js               what the report and the chart show
     replay.js               records, checks and reads movement replays (the server imports it too)
+    handGrip.js             how open a hand is, which hand, where the target arc goes
+    mockHand.js             the pretend hand (mock mode and drawings)
+    rangeCheck.js           three comfortable reaches before the exercise
     sampleReplay.js         a made-up movement for sample sessions
     suggestion.js           when to suggest a higher target
     overlayMath.js          where the arc is on the body and on screen
@@ -67,11 +70,11 @@ server/
 | Component | Props |
 |---|---|
 | `Navbar` | `mode`, `onModeChange(mode)` |
-| `PoseTracker` | `onComplete(summary)`, `onBack`, `sessionKey`, `plan`, `best`, `startInMock` |
+| `PoseTracker` | `onComplete(summary)`, `onBack`, `sessionKey`, `plan`, `best`, `startInMock`, `rangeFirst` |
 | `ArcOverlay` | `arcRef` ({arc, video, value, reps, tone, plan, best, fix, seenAt} or null) |
 | `PatientList` | `people` ({patients, connected}), `onOpen(patientId)` |
 | `TherapistDash` | `patient`, `connected`, `onBack`, `onPlanSaved(plan)` |
-| `TodayScreen` | `patient`, `plan`, `best`, `onStart(mock, painBefore)`, `onSkip(pain)` (a promise) |
+| `TodayScreen` | `patient`, `plan`, `best`, `onStart(mock, painBefore, rangeFirst)`, `onSkip(pain)` (a promise) |
 | `FinishScreen` | `summary` (with `frames`), `painBefore`, `saveState` (`replay`: saving, saved, failed or undefined), `suggestion`, `onSave(painAfter, keepReplay)`, `onRetryReplay`, `onDone`, `onRestart` |
 | `HistoryTable` | `sessions`, `caption`, `onPlay(session, buttonId)` (without it, no replay column) |
 | `Report` | `patient`, `connected`, `sessions`, `plan` (saved, or null), `exercise`, `side`, `onBack` |
@@ -95,11 +98,12 @@ server/
 | patientId, exercise | String | required, trimmed |
 | maxAngle | Number | 0–180 |
 | repsCompleted | Number | 0–1000 |
-| accuracy | Number | 0–100 |
+| accuracy | Number | 0–100; none for hand grip |
 | durationSec | Number | 0–86400 |
 | formErrors | Number | 0–10000, default 0 |
 | side, targetAngle, targetReps, maxSafeAngle | | copy of the plan; optional |
 | overLimitCount, endedEarly | Number, Boolean | optional |
+| startingRange | Number | best of the range check; optional |
 | painBefore, painAfter | Number | whole, 0–10; optional |
 | skipped | Boolean | "Not today": only patientId, exercise, painBefore are stored; the movement numbers above are required for every other record |
 | createdAt | Date | automatic |
