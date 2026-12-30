@@ -201,7 +201,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 /* Patient: today */
 .today { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--s6); align-items: center; min-height: calc(100vh - 224px); }
 .today-text { display: flex; flex-direction: column; gap: var(--s3); font-size: 20px; line-height: 28px; }
-.today-text h1:focus { outline: none; }
+h1[tabindex="-1"]:focus { outline: none; }
 .today-plan { font-size: 32px; line-height: 40px; font-weight: 500; font-variant-numeric: tabular-nums; }
 .today-actions { display: flex; flex-wrap: wrap; gap: var(--s3); margin-top: var(--s3); }
 .primary-button.large { min-height: 64px; padding: 0 var(--s7); font-size: 20px; }

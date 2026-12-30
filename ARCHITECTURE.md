@@ -19,7 +19,10 @@ client/src/
     PoseTracker.jsx         drawing, position banner, reps, session, mock mode
     DebugPanel.jsx          tracking numbers, only with ?debug=1
     ArcOverlay.jsx          arc, target ring, safe limit and ghost arm over the video
-    TherapistDash.jsx       ROM chart, protocol form
+    PatientList.jsx         the therapist's list, sorted by who needs attention
+    TherapistDash.jsx       one patient: alerts, key numbers, chart, plan form, history
+    HistoryTable.jsx        every session of one patient
+    PainScale.jsx           pain 0 to 10
     TodayScreen.jsx         what to do today, before the camera starts
     FinishScreen.jsx        result, advice, save or don't save
     MoveFigure.jsx          the movement as a drawing
@@ -28,6 +31,9 @@ client/src/
   utils/
     exercises.js            the exercise table and plan rules (the server imports it too)
     exerciseSession.js      rep, form, lean and safe-limit rules for one session
+    redFlags.js             who needs attention, and why
+    patientRows.js          order and wording of the patient list
+    progress.js             the key numbers on a patient's page
     suggestion.js           when to suggest a higher target
     overlayMath.js          where the arc is on the body and on screen
     ghost.js, personalBest.js, mockFrame.js (the pretend patient)
@@ -57,9 +63,11 @@ server/
 | `Navbar` | `mode`, `onModeChange(mode)` |
 | `PoseTracker` | `onComplete(summary)`, `onBack`, `sessionKey`, `plan`, `best`, `startInMock` |
 | `ArcOverlay` | `arcRef` ({arc, video, value, reps, tone, plan, best, fix, seenAt} or null) |
-| `TherapistDash` | `patient`, `connected`, `onPlanSaved(plan)` |
-| `TodayScreen` | `patient`, `plan`, `best`, `onStart(mock)` |
-| `FinishScreen` | `summary`, `saveState`, `suggestion`, `onSave`, `onDone`, `onRestart` |
+| `PatientList` | `people` ({patients, connected}), `onOpen(patientId)` |
+| `TherapistDash` | `patient`, `connected`, `onBack`, `onPlanSaved(plan)` |
+| `TodayScreen` | `patient`, `plan`, `best`, `onStart(mock, painBefore)`, `onSkip(pain)` (a promise) |
+| `FinishScreen` | `summary`, `painBefore`, `saveState`, `suggestion`, `onSave(painAfter)`, `onDone`, `onRestart` |
+| `PainScale` | `legend`, `value`, `onChange(score)`, `disabled` |
 
 ## DB schemas
 **Protocol** (unique on `patientId` + `exercise`)

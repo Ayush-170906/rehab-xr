@@ -3,12 +3,12 @@
 Rewrite "Now" after every approved change. Keep it short.
 
 ## Now (2026-12-30)
-- **Code:** branch `gaurav`. Phase 4 commits are local, not pushed. `main` is still `ee40e2c`.
-- **Built in Phase 4:** new design and font, three sample patients with `npm run seed`, Today, full-window Exercise and Finish screens, mute, camera-problem screen, flicker and elbow-limit fixes.
-- **Verified:** 130 tests, build, the whole story on a throwaway database with a fake camera, keyboard only, at 1366, 1920 and 768 wide.
+- **Code:** branch `gaurav`. Phase 5 commits are local, not pushed. `main` is still `ee40e2c`.
+- **Built in Phase 5:** pain before and after, "Not today", alert rules, patient list by urgency, patient page with key numbers, chart and history, "Use 125°".
+- **Verified:** 158 tests, build, API checks and the whole story on a throwaway database with a fake camera; API off and failed loading; 1366, 1920 and 768 wide. The real database was reset to the new samples.
 - **Real camera (owner, 2026-12-30, before Phase 4):** raise arm forward twice and elbow bend once, 8 of 8 reps each.
-- **Not verified:** the new screens and the two fixes with a real camera; measured speed and accuracy.
-- **Next:** one real session per sample patient (TEST-PLAN.md section 0), then Phase 5 (pain, alerts, dashboard).
+- **Not verified:** Phase 4 and 5 screens and the flicker fix with a real camera; measured speed and accuracy; the 5-second test with another person.
+- **Next:** TEST-PLAN.md section 0 rows 12 and 13, then Phase 6 (report and replay).
 - **Deadline:** Round 1 is 30 Dec 2026; the final is 17–18 Jan 2027.
 
 ## Open questions

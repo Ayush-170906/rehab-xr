@@ -28,6 +28,8 @@ Healthy person only, safe limit well inside their comfortable range. Run `npm ru
 | 9 | Reach the target in each exercise with each arm | Hand is inside the ring, on the correct side | |
 | 10 | Walk out of the picture and back | Arc fades, then returns; no frozen target | |
 | 11 | A person who has never seen the app does 3 reps, no help | Finished; note where they hesitated | |
+| 12 | As Ramesh: pain 2 before, exercise, pain 6 after, save. Open Therapist | Ramesh is under "Needs attention" with "Pain rose from 2 to 6" | |
+| 13 | Time someone who has not seen the therapist screen: "who needs you today?" | Right answer within 5 seconds | |
 
 ## 1. Tracking speed (Phase 1)
 Same laptop, plugged in, same room and light. 30 seconds each, from the developer panel (R-27).

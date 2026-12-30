@@ -41,7 +41,9 @@ Ask the judge first: "Any shoulder or arm pain? Please stop whenever you like." 
 | Why not YouTube or paper? | They can't see the patient or tell the therapist anything |
 | Is this clinically validated? | No. That is the next step |
 
-## Between judges
+## Before the demo and between judges
+Reset on the **morning of the demo**. The sample dates count back from the reset; two days later all three patients show "No session for 3 days".
+
 ```powershell
 npm --prefix server run seed
 ```

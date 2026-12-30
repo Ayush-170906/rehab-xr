@@ -82,3 +82,12 @@ Add an entry when picking a library or pattern: what, why, what was rejected.
 | D-229 | Three sample patients, reset only by `npm run seed`, on a local database only | Owner chose a command | Nobody can press it by accident |
 | D-230 | The owner's earlier sessions stay in the database, no longer shown | Owner | Proof of the first camera tests |
 | D-231 | The camera starts only when Start is pressed | Plan | No surprise camera; voice is allowed after a click |
+
+## Phase 5, 2026-12-30
+| ID | Decision | By | Why |
+|---|---|---|---|
+| D-232 | "Not today" because of pain is saved and shown to the therapist | Owner | Otherwise nobody knows about the worst days |
+| D-233 | Passing the safe limit once puts the patient under "Needs attention" | Owner | It matters most after surgery |
+| D-234 | Alerts look at every record of the latest day | Plan | A later, easier exercise must not hide a bad one |
+| D-235 | The "No session" reminder ignores skipped days | Proposed while building | A skip is not a session |
+| D-236 | List order: red flags, couldn't load, reminders, on track | Proposed while building | A failed load must never read as "On track" |

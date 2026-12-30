@@ -13,6 +13,8 @@
 |---|---|---|
 | B-016 | Elbow reading flicker counted as bad form (19 errors in one real session); bad form must now last 300 ms | Phase 4 |
 | B-017 | Default elbow safe limit (135°) warned on a natural full bend; now target + 30° | Phase 4 |
+| B-018 | The +5° rule counted sessions done at an older, easier target, and could suggest more on a bad day | Phase 5 |
+| B-019 | A session stopped with 0 reps couldn't be saved, so a bad day left no trace | Phase 5 |
 | B-012 | Patient summary has no button that changes the plan; suggestion stays under the limit | Phase 2 |
 | B-013 | Safety cues skip the gap between cues | Phase 2 |
 | B-014 | Camera off and on keeps the session | Phase 2 |

@@ -108,6 +108,13 @@ These thresholds are **starting values proposed by the team, not clinical guidan
 
 The app can warn a person; it can't physically stop a movement. It also can't warn while the person stands the wrong way, because it can't measure then. Never describe the safe limit as protection. Keep the prototype notice visible.
 
+How the alerts work (Phase 5, owner's decisions of 2026-12-30):
+- A patient who chooses "Not today" because of pain is saved as a skipped day and shown under "Needs attention".
+- Passing the safe limit even once puts the patient under "Needs attention".
+- Alerts look at every record of the patient's latest day, so a later, easier exercise can't hide a bad one. Missing pain never raises an alert.
+- Days are calendar days. A skipped day does not count as a session.
+- No higher target is suggested while a red flag is open, and only sessions at the current target, exercise and arm count.
+
 ## 9. Privacy
 - No video or images are stored or sent.
 - The 3D replay stores joint positions only, for 8 upper-body points, and only when "Save movement replay" is on.

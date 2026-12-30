@@ -76,7 +76,8 @@ No pain                      Worst pain
 
 [ Start exercise ]      Check my range first
 ```
-- Start stays off until pain is chosen; helper text says "Choose a pain score to start."
+- Start stays off until pain is chosen; helper text says "Choose a pain score to start." Mock mode needs no score.
+- "Not today" saves the day, then says "Saved. Your therapist can see this. Rest today." If saving fails: "Not saved. Please contact your physiotherapist yourself."
 - At 7 or more: "Your pain is high today. Consider resting and contacting your physiotherapist." Buttons: "Not today" (primary) and "Continue anyway".
 
 ### 5.2 Patient: exercise (camera fills the screen)

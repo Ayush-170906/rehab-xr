@@ -83,11 +83,11 @@ Status: `[ ]` todo, `[~]` partly done, `[x]` done. FR numbers refer to [PRD.md](
 ## Phase 5 — Pain, alerts, dashboard (10 – 11 Jan)
 | | ID | Task | FR | Done when |
 |---|---|---|---|---|
-| [ ] | R-46 | Pain score before and after | 09 | Both stored and shown |
-| [ ] | R-47 | `utils/redFlags.js` with tests | 24 | Each PRD rule has a passing and a failing test |
-| [ ] | R-48 | Patient list sorted by urgency | 24 | Meena appears first, with the reason |
-| [ ] | R-12 | Key numbers, history table, target and limit on the chart | 22, 23 | Text matches the data |
-| [~] | R-49 | +5° suggestion moves to the therapist and respects the safe limit | 25 | The patient can't change the plan |
+| [x] | R-46 | Pain score before and after | 09 | Both stored and shown |
+| [x] | R-47 | `utils/redFlags.js` with tests | 24 | Each PRD rule has a passing and a failing test |
+| [x] | R-48 | Patient list sorted by urgency | 24 | Meena appears first, with the reason |
+| [x] | R-12 | Key numbers, history table, target and limit on the chart | 22, 23 | Text matches the data |
+| [x] | R-49 | +5° suggestion moves to the therapist and respects the safe limit | 25 | The patient can't change the plan |
 | [ ] | R-50 | Physiotherapist reviews thresholds and wording (optional) | — | Notes in DECISIONS.md |
 
 **Gate:** the therapist screen answers "who needs me today?" in 5 seconds.
