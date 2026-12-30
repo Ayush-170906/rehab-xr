@@ -2,6 +2,8 @@ import { Router } from "express";
 import mongoose from "mongoose";
 import Protocol from "../models/Protocol.js";
 import Session from "../models/Session.js";
+// One set of exercise rules for the browser and the server.
+import { completePlan, EXERCISES, isExercise, planErrors } from "../../client/src/utils/exercises.js";
 
 const router = Router();
 
@@ -17,6 +19,16 @@ function requiredText(value, field) {
   return null;
 }
 
+// Fields a session may carry about its plan; each is checked only when sent.
+const optionalChecks = {
+  side: (value) => (value === "left" || value === "right" ? null : "side must be left or right"),
+  targetAngle: (value) => validNumber(value, "targetAngle", 30, 180),
+  targetReps: (value) => validNumber(value, "targetReps", 1, 100, true),
+  maxSafeAngle: (value) => validNumber(value, "maxSafeAngle", 30, 180),
+  overLimitCount: (value) => validNumber(value, "overLimitCount", 0, 10000, true),
+  endedEarly: (value) => (typeof value === "boolean" ? null : "endedEarly must be true or false"),
+};
+
 function validNumber(value, field, min, max, integer = false) {
   if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max || (integer && !Number.isInteger(value))) {
     return `${field} must be ${integer ? "an integer" : "a number"} from ${min} to ${max}`;
@@ -27,6 +39,22 @@ function validNumber(value, field, min, max, integer = false) {
 router.get("/health", (_req, res) => {
   const connected = mongoose.connection.readyState === 1;
   res.status(connected ? 200 : 503).json({ status: connected ? "ok" : "database-unavailable", database: connected ? "connected" : "disconnected" });
+});
+
+// The plan the patient does today: the most recently saved one.
+router.get("/protocol/active", databaseRequired, async (req, res, next) => {
+  try {
+    const { patientId } = req.query;
+    if (requiredText(patientId, "patientId")) {
+      return res.status(400).json({ error: "patientId query parameter is required" });
+    }
+    const protocol = await Protocol.findOne({ patientId, exercise: { $in: Object.keys(EXERCISES) } })
+      .sort({ updatedAt: -1 })
+      .lean();
+    res.json({ protocol: protocol && completePlan(protocol) });
+  } catch (error) {
+    next(error);
+  }
 });
 
 router.get("/protocol", databaseRequired, async (req, res, next) => {
@@ -44,18 +72,15 @@ router.get("/protocol", databaseRequired, async (req, res, next) => {
 
 router.post("/protocol", databaseRequired, async (req, res, next) => {
   try {
-    const { patientId, exercise, targetAngle, targetReps } = req.body;
-    const errors = [
-      requiredText(patientId, "patientId"),
-      requiredText(exercise, "exercise"),
-      validNumber(targetAngle, "targetAngle", 30, 180),
-      validNumber(targetReps, "targetReps", 1, 100, true),
-    ].filter(Boolean);
+    const { patientId, exercise, side, targetAngle, targetReps, maxSafeAngle } = req.body;
+    const plan = { exercise, side, targetAngle, targetReps, maxSafeAngle };
+    const errors = [requiredText(patientId, "patientId"), ...Object.values(planErrors(plan))].filter(Boolean);
     if (errors.length) return res.status(400).json({ error: errors.join("; ") });
 
+    const complete = completePlan(plan);
     const protocol = await Protocol.findOneAndUpdate(
-      { patientId: patientId.trim(), exercise: exercise.trim() },
-      { $set: { targetAngle, targetReps } },
+      { patientId: patientId.trim(), exercise },
+      { $set: { targetAngle, targetReps, side: complete.side, maxSafeAngle: complete.maxSafeAngle } },
       { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
     );
     res.status(200).json({ protocol });
@@ -87,12 +112,13 @@ router.post("/sessions", databaseRequired, async (req, res, next) => {
     const { patientId, exercise, maxAngle, repsCompleted, accuracy, durationSec, formErrors = 0 } = req.body;
     const errors = [
       requiredText(patientId, "patientId"),
-      requiredText(exercise, "exercise"),
+      isExercise(exercise) ? null : "exercise is not known",
       validNumber(maxAngle, "maxAngle", 0, 180),
       validNumber(repsCompleted, "repsCompleted", 0, 1000, true),
       validNumber(accuracy, "accuracy", 0, 100),
       validNumber(durationSec, "durationSec", 0, 86400),
       validNumber(formErrors, "formErrors", 0, 10000, true),
+      ...Object.entries(optionalChecks).map(([field, check]) => (req.body[field] === undefined ? null : check(req.body[field]))),
     ].filter(Boolean);
     if (errors.length) return res.status(400).json({ error: errors.join("; ") });
 
@@ -104,6 +130,7 @@ router.post("/sessions", databaseRequired, async (req, res, next) => {
       accuracy,
       durationSec,
       formErrors,
+      ...Object.fromEntries(Object.keys(optionalChecks).map((field) => [field, req.body[field]])),
     });
     res.status(201).json({ session });
   } catch (error) {

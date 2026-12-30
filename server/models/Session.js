@@ -8,6 +8,13 @@ const sessionSchema = new mongoose.Schema({
   accuracy: { type: Number, required: true, min: 0, max: 100 },
   durationSec: { type: Number, required: true, min: 0, max: 86400 },
   formErrors: { type: Number, default: 0, min: 0, max: 10000 },
+  // The plan as it was, so history stays true after the plan changes. Optional for old records.
+  side: { type: String, enum: ["left", "right"] },
+  targetAngle: { type: Number, min: 30, max: 180 },
+  targetReps: { type: Number, min: 1, max: 100 },
+  maxSafeAngle: { type: Number, min: 30, max: 180 },
+  overLimitCount: { type: Number, min: 0, max: 10000 },
+  endedEarly: { type: Boolean },
 }, { timestamps: { createdAt: true, updatedAt: false } });
 
 sessionSchema.index({ patientId: 1, exercise: 1, createdAt: -1 });
