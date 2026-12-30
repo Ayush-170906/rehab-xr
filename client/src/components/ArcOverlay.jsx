@@ -145,9 +145,11 @@ function Arc({ arcRef, labels }) {
       const turn = rotation + flip * radians(degrees);
       return { x: x + reach * Math.cos(turn), y: y + reach * Math.sin(turn) };
     };
-    const target = at(targetAngle, length * 1.22);
-    let limit = at(maxSafeAngle, length * 1.22);
-    if (Math.hypot(limit.x - target.x, limit.y - target.y) < LABEL_GAP * 2) limit = at(maxSafeAngle, length * 1.45);
+    // A fixed distance outside the arc, so a short forearm doesn't leave labels on the ring.
+    const outside = length + Math.max(length * 0.1, LABEL_GAP * 1.5);
+    const target = at(targetAngle, outside);
+    let limit = at(maxSafeAngle, outside);
+    if (Math.hypot(limit.x - target.x, limit.y - target.y) < LABEL_GAP * 2) limit = at(maxSafeAngle, outside + LABEL_GAP * 1.6);
     const put = (element, point, text) => {
       if (!element) return;
       if (element.textContent !== text) element.textContent = text;
@@ -158,7 +160,7 @@ function Arc({ arcRef, labels }) {
     put(targetLabel, target, `${targetAngle}°`);
     put(limitLabel, limit, `${maxSafeAngle}° limit`);
     // Inside the arc, so it never sits on the other two labels.
-    if (best != null) put(bestLabel, at(best, length * 0.76), `Best ${best}°`);
+    if (best != null) put(bestLabel, at(best, Math.max(length - LABEL_GAP * 1.8, length * 0.5)), `Best ${best}°`);
   });
 
   return (
