@@ -2,6 +2,8 @@
 
 Write real numbers here, including bad ones. An empty cell means "not tested", never "fine".
 
+**2026-12-30:** the Phase 1 code is built, but no camera row has been measured. The "Starting point" can still be measured by running commit `6beb4f9`.
+
 ## 1. Tracking speed (Phase 1)
 Same laptop, plugged in, same room and light. 30 seconds each, from the developer panel (R-27).
 

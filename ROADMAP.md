@@ -34,16 +34,16 @@ Status: `[ ]` todo, `[~]` partly done, `[x]` done. FR numbers refer to [PRD.md](
 ## Phase 1 — Tracking (31 Dec – 2 Jan)
 | | ID | Task | FR | Done when |
 |---|---|---|---|---|
-| [ ] | R-27 | Developer panel: poses per second, processing time, raw and smoothed angle, resolution | 01 | Starting numbers are in TEST-PLAN.md |
-| [ ] | R-28 | Move camera and model code to `hooks/usePoseTracking.js`, no behaviour change | 01 | Mock and camera modes behave as before |
-| [ ] | R-29 | Stop running the hand model outside hand grip | 01 | Before and after numbers recorded |
-| [ ] | R-30 | 640×480 at 30 fps; one pose per new camera frame | 01 | 25 or more poses per second |
-| [ ] | R-31 | Stop re-rendering the page on every pose; remove canvas glow | 01 | Processing time recorded |
-| [ ] | R-32 | One Euro filter replaces the current smoothing | 01 | Movement to screen 150 ms or less; steady when still |
-| [ ] | R-33 | Choose left or right arm | 03 | Moving the other arm changes nothing |
-| [ ] | R-19 | Compare 2D and 3D angles with a protractor; choose per exercise | 01 | Error table filled in; decision logged |
+| [~] | R-27 | Developer panel: poses per second, processing time, raw and smoothed angle, resolution | 01 | Starting numbers are in TEST-PLAN.md |
+| [x] | R-28 | Move camera and model code to `hooks/usePoseTracking.js`, no behaviour change | 01 | Mock and camera modes behave as before |
+| [x] | R-29 | Stop running the hand model outside hand grip | 01 | Before and after numbers recorded |
+| [~] | R-30 | 640×480 at 30 fps; one pose per new camera frame | 01 | 25 or more poses per second |
+| [~] | R-31 | Stop re-rendering the page on every pose; remove canvas glow | 01 | Processing time recorded |
+| [~] | R-32 | One Euro filter replaces the current smoothing | 01 | Movement to screen 150 ms or less; steady when still |
+| [~] | R-33 | Choose left or right arm | 03 | Moving the other arm changes nothing |
+| [~] | R-19 | Compare 2D and 3D angles with a protractor; choose per exercise | 01 | Error table filled in; decision logged |
 
-**Gate:** 25 poses per second, within ±10°, 10 real reps counted as 10 in camera mode.
+**Gate (open):** 25 poses per second, within ±10°, 10 real reps counted as 10 in camera mode. The code is built; the camera measurements are still needed.
 
 ## Phase 2 — Exercises and safety (3 – 4 Jan)
 | | ID | Task | FR | Done when |

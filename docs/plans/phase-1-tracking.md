@@ -87,10 +87,10 @@ assert.deepEqual(summarizeStats(createStats(), 0), { posesPerSec: 0, processMs: 
 ### Task 2: Remove the hand model (R-29)
 Delete it rather than hide it. Phase 7 can recover the code from commit `47dabea`.
 
-- [ ] In `PoseTracker.jsx`, remove `HandLandmarker`, `HAND_MODEL_URL`, `HAND_*` constants, `handLandmarkerRef`, `handCacheRef`, `drawHands` and every use, including the three error and cleanup paths.
-- [ ] Check: `grep -i hand` finds only event handlers; build and mock mode pass.
+- [x] In `PoseTracker.jsx`, remove `HandLandmarker`, `HAND_MODEL_URL`, `HAND_*` constants, `handLandmarkerRef`, `handCacheRef`, `drawHands` and every use, including the three error and cleanup paths.
+- [x] Check: `grep -i hand` finds only event handlers; build and mock mode pass.
 - [ ] **Camera check 2:** row "Hand model off". The green finger lines are gone on purpose.
-- [ ] Commit `perf: stop running the unused hand model`.
+- [x] Commit `perf: stop running the unused hand model`.
 
 ### Task 3: Move camera and model code into a hook (R-28)
 No behaviour change.
@@ -102,37 +102,37 @@ usePoseTracking({ videoRef, enabled, onFrame })
 // onFrame({ landmarks, world, width, height, now, startedAt, latencyMs })
 //   landmarks and world are null when nobody is visible; latencyMs is null until Task 4
 ```
-- [ ] The hook owns: camera request, GPU-then-CPU model loading, frame loop, pause and resume, errors, clean-up.
-- [ ] `PoseTracker` keeps: position guide, drawing, reps, session, voice, mock mode, screen.
-- [ ] Keep the request-number guard, so turning the camera off **while the model loads** still stops the camera and closes the model.
-- [ ] Check in mock mode: one session reaches the summary; new session resets; switching to Therapist and back works.
+- [x] The hook owns: camera request, GPU-then-CPU model loading, frame loop, pause and resume, errors, clean-up.
+- [x] `PoseTracker` keeps: position guide, drawing, reps, session, voice, mock mode, screen.
+- [x] Keep the request-number guard, so turning the camera off **while the model loads** still stops the camera and closes the model.
+- [x] Check in mock mode: one session reaches the summary; new session resets; switching to Therapist and back works.
 - [ ] Camera check, no measurement: start, stop, stop during loading, switch view, block permission. The camera light goes off each time.
-- [ ] Commit `refactor: move pose tracking into a hook`.
+- [x] Commit `refactor: move pose tracking into a hook`.
 
 ## Day 2 (1 Jan)
 
 ### Task 4: One pose per camera frame (R-30)
-- [ ] Request `{ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false }`. `ideal` lets other cameras still open.
-- [ ] Replace `requestAnimationFrame` and `POSE_INFERENCE_INTERVAL_MS` with `video.requestVideoFrameCallback`; cancel it in clean-up. Request the next frame only after the current one is finished, so frames never queue.
-- [ ] Set `latencyMs = performance.now() − metadata.captureTime` after drawing, or null if the browser doesn't give a capture time.
-- [ ] Remove the now unneeded freshness cache. When a frame has no person, clear the drawing at once.
+- [x] Request `{ video: { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } }, audio: false }`. `ideal` lets other cameras still open.
+- [x] Replace `requestAnimationFrame` and `POSE_INFERENCE_INTERVAL_MS` with `video.requestVideoFrameCallback`; cancel it in clean-up. Request the next frame only after the current one is finished, so frames never queue.
+- [x] Set `latencyMs = performance.now() − metadata.captureTime` after drawing, or null if the browser doesn't give a capture time.
+- [x] Remove the now unneeded freshness cache. When a frame has no person, clear the drawing at once.
 - [ ] **Camera check 3:** row "640×480, one pose per frame". Expect 25 or more poses per second.
-- [ ] Commit `perf: process each camera frame once`.
+- [x] Commit `perf: process each camera frame once`.
 
 ### Task 5: Lighter screen updates (R-31)
 **Produces:** `angleRef` (created in `App`, written by `PoseTracker`, read by `XRScene`).
 
-- [ ] `PoseTracker` writes `angleRef.current` on every pose, but calls `onMetrics` at most every 100 ms, **or at once** when reps or the message change.
-- [ ] `XRScene` moves its ring in `useFrame` from `angleRef`, so it stays smooth.
-- [ ] `drawPose`: remove `shadowBlur` and `shadowColor`; keep line width and colours.
-- [ ] Check in mock mode: the rep number changes at the same moment as before and the ring is smooth.
+- [x] `PoseTracker` writes `angleRef.current` on every pose, but calls `onMetrics` at most every 100 ms, **or at once** when reps or the message change.
+- [x] `XRScene` moves its ring in `useFrame` from `angleRef`, so it stays smooth.
+- [x] `drawPose`: remove `shadowBlur` and `shadowColor`; keep line width and colours.
+- [x] Check in mock mode: the rep number changes at the same moment as before and the ring is smooth.
 - [ ] **Camera check 4:** row "Fewer re-renders".
-- [ ] Commit `perf: update the page less often while tracking`.
+- [x] Commit `perf: update the page less often while tracking`.
 
 ### Task 6: Better smoothing (R-32)
 **Produces:** `createOneEuro({ minCutoff = 1, beta = 0.05, dCutoff = 1, maxGapMs = 300 } = {}): (value, nowMs) => number`
 
-- [ ] Write failing tests at 33.33 ms steps:
+- [x] Write failing tests at 33.33 ms steps:
 ```js
 // still: 90 ± 2 alternating, after 60 samples
 assert.ok(max - min < 1);
@@ -141,15 +141,15 @@ assert.ok(trueAngle - filtered < 3);
 // tracking lost for 400 ms: start fresh, don't blend with the old angle
 f(90, 0); assert.equal(f(10, 400), 10);
 ```
-- [ ] Implement the standard filter:
+- [x] Implement the standard filter:
 ```
 alpha(cutoff, dt) = 1 / (1 + 1 / (2π · cutoff · dt))
 speed += alpha(dCutoff, dt) · ((value − x) / dt − speed)
 x     += alpha(minCutoff + beta · |speed|, dt) · (value − x)
 ```
-- [ ] Use one filter for the arm angle and another for the elbow angle, so one noisy reading no longer pauses a rep. Remove `ANGLE_SMOOTHING_ALPHA` and `smoothedAngleRef`. Reset both on a new session.
+- [x] Use one filter for the arm angle and another for the elbow angle, so one noisy reading no longer pauses a rep. Remove `ANGLE_SMOOTHING_ALPHA` and `smoothedAngleRef`. Reset both on a new session.
 - [ ] **Camera check 5:** row "One Euro filter", plus a second slow-motion film to compare with check 1.
-- [ ] Commit `feat: smooth angles without the delay`.
+- [x] Commit `feat: smooth angles without the delay`.
 
 ## Day 3 (2 Jan)
 
@@ -158,9 +158,9 @@ x     += alpha(minCutoff + beta · |speed|, dt) · (value − x)
 - `armMetrics(frame, side, method): { angle, elbowAngle: number | null } | null`, with `side` `"left" | "right"` and `method` `"2d" | "3d"`
 - `createPositionTracker()`, `stabilizePosition(frame, side, now, tracker): { changed, key }`
 
-- [ ] Write failing tests for `armMetrics`: a true 120° raise in a 1280×720 picture gives 120 ± 0.5 with `"2d"`; moving the other arm changes nothing; hidden elbow or hip gives `null`; hidden wrist gives `elbowAngle: null`.
-- [ ] Implement. For `"2d"`, multiply x by width and y by height, set z to 0, then use `jointAngle`.
-- [ ] Write failing tests for the guide, one per row, each held for 1 second:
+- [x] Write failing tests for `armMetrics`: a true 120° raise in a 1280×720 picture gives 120 ± 0.5 with `"2d"`; moving the other arm changes nothing; hidden elbow or hip gives `null`; hidden wrist gives `elbowAngle: null`.
+- [x] Implement. For `"2d"`, multiply x by width and y by height, set z to 0, then use `jointAngle`.
+- [x] Write failing tests for the guide, one per row, each held for 1 second:
 
 | Key | Rule (checked in this order) | Text |
 |---|---|---|
@@ -172,19 +172,19 @@ x     += alpha(minCutoff + beta · |speed|, dt) · (value − x)
 | `perfect` | None of the above | Good position. Start when you are ready. |
 
 - [ ] Implement by moving the existing guide out of `PoseTracker.jsx`, keeping its 1-second settling. "right" in the text follows the chosen arm. These limits are starting values; adjust them in the camera check.
-- [ ] **No rep credit** while the key is `turn_side` or `not_visible`. This stops the false readings you saw.
-- [ ] Add a labelled "Which arm?" choice (Left, Right; default Right) in `App`. Changing it starts a new session. Phase 2 moves it into the therapist's plan.
+- [x] **No rep credit** while the key is `turn_side` or `not_visible`. This stops the false readings you saw.
+- [x] Add a labelled "Which arm?" choice (Left, Right; default Right) in `App`. Changing it starts a new session. Phase 2 moves it into the therapist's plan.
 - [ ] **Camera check 6:** facing gives "Turn sideways"; side-on gives "Good position"; waving the other arm changes nothing; swap arms and repeat.
-- [ ] Commit `feat: measure one chosen arm and guide the patient side-on`.
+- [x] Commit `feat: measure one chosen arm and guide the patient side-on`.
 
 ### Task 8: Check the angle and close the phase (R-19)
-- [ ] Add to the panel: shoulder and elbow angles in 2D and 3D, and "Measure in 5 seconds", which waits 5 s, averages 3 s, shows the four values and says "Done".
+- [x] Add to the panel: shoulder and elbow angles in 2D and 3D, and "Measure in 5 seconds", which waits 5 s, averages 3 s, shows the four values and says "Done".
 - [ ] **Camera check 7, with a helper:** fill in TEST-PLAN.md section 2 for all three exercises. Shoulder abduction can be measured now even though the exercise comes in Phase 2; it needs the person to face the camera, so ignore the position message.
 - [ ] For each exercise, choose the method with the smaller average error. Set it for shoulder flexion; record the other two in TRD.md for Phase 2.
 - [ ] If the best error is over 10°, try the `pose_landmarker_full` model and repeat. Keep it only if speed stays at 25 or more.
 - [ ] Rep test, camera mode: 10 good, 5 with a bent elbow, 5 that stop short.
-- [ ] Update TEST-PLAN, ARCHITECTURE, TRD, BUGS (B-011), DECISIONS (hand model removed, angle method), ROADMAP, HANDOVER, DIFFS and MODELS.
-- [ ] Commit `feat: choose the angle method from measurements`.
+- [x] Update TEST-PLAN, ARCHITECTURE, TRD, BUGS (B-011), DECISIONS (hand model removed, angle method), ROADMAP, HANDOVER, DIFFS and MODELS.
+- [x] Commit `feat: choose the angle method from measurements`.
 
 ## Gate: all must be true
 | Check | Pass |

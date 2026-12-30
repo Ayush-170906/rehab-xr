@@ -5,9 +5,10 @@
 ## Open
 | ID | Sev | Bug | Where | Evidence | Fix |
 |---|---|---|---|---|---|
-| B-011 | High | Camera mode is laggy or gives wrong readings | `PoseTracker.jsx` | Reported by the owner; tested version not recorded | Phase 1 |
+| B-011 | High | Camera mode is laggy or gives wrong readings | `PoseTracker.jsx` | Reported by the owner: lag, wrong angle, missed reps, while facing the camera | Phase 1 fixes built, awaiting a camera check |
 | B-012 | Med | The patient's summary has a button that raises the target | `SessionSummary.jsx` | Code reading | R-49 |
 | B-013 | Med | A safety voice cue is dropped if any cue played in the last 2.5 seconds | `voiceCues.js` `speakCue` | Code reading | R-36 |
+| B-014 | Low | Turning the camera off mid-session resets the rep count but keeps the session's best reach and accuracy | `PoseTracker.jsx` | Code reading | Reset both together |
 | B-010 | High before real data | No authentication; CORS allows any origin | `server/` | Code reading | Before real patients |
 
 ## Fixed

@@ -3,7 +3,7 @@
 ## Stack
 ```
 Browser (React + Vite, :5173)  --/api proxy-->  Express (:5000)  -->  MongoDB
-  MediaPipe (pose + hands, in browser)
+  MediaPipe pose (in browser)
   React Three Fiber (target rings)
   Web Speech API (voice cues)
 ```
@@ -16,16 +16,24 @@ client/src/
   styles.css                all styling
   components/
     Navbar.jsx              Patient / Therapist toggle
-    PoseTracker.jsx         camera, MediaPipe, positioning guide, reps, mock mode
+    PoseTracker.jsx         drawing, position banner, reps, session, mock mode
+    DebugPanel.jsx          tracking numbers, only with ?debug=1
     XRScene.jsx             3D target ring and reach ring
     TherapistDash.jsx       ROM chart, protocol form
     SessionSummary.jsx      end-of-session modal, save, +5° suggestion
+  hooks/
+    usePoseTracking.js      camera, pose model, one pose per camera frame
   utils/
+    poseMetrics.js          arm and elbow angle of the chosen arm (2D, or 3D with ?method=3d)
+    positionGuide.js        where to stand; what blocks measuring
+    oneEuro.js              smoothing
+    publisher.js            limits page updates
+    trackingStats.js        speed numbers
     angleMath.js            joint angle, rep state machine
     voiceCues.js            speech with cooldown and priority
     sessionSummary.js       per-session accuracy, errors, duration
     patient.js              demo patient and exercise ids
-    utils.test.js           `npm test`
+    *.test.js               `npm test`
 server/
   server.js                 Express app, Mongo connection, error handler
   routes/api.js             endpoints and validation
@@ -36,8 +44,8 @@ server/
 | Component | Props |
 |---|---|
 | `Navbar` | `mode`, `onModeChange(mode)` |
-| `PoseTracker` | `onMetrics({angle, reps, maxAngle, formMessage})`, `onComplete({reps, maxAngle, accuracy, formErrors, durationSec, mock})`, `sessionKey`, `targetAngle`, `targetReps` |
-| `XRScene` | `angle`, `targetAngle` |
+| `PoseTracker` | `onMetrics({angle, reps, maxAngle, formMessage})`, `onComplete({reps, maxAngle, accuracy, formErrors, durationSec, mock})`, `angleRef`, `sessionKey`, `targetAngle`, `targetReps`, `side` |
+| `XRScene` | `angle` (label), `angleRef` (ring), `targetAngle` |
 | `TherapistDash` | `onProtocolChange({targetAngle, targetReps})` |
 
 ## DB schemas

@@ -3,8 +3,8 @@
 **In one line:** the camera measures how high the arm goes, the app counts the reps, and the therapist sets how high is high enough.
 
 1. **See.** The browser finds the shoulders, elbows, wrists and hips in each camera frame. Nothing is sent anywhere.
-2. **Position.** It uses shoulder width and position to say "closer", "back" or "centre yourself".
-3. **Measure.** The arm angle is the angle at the shoulder between the line to the hip and the line to the elbow. Arm down is near 0°, straight up near 180°. Both arms are measured and the higher one is used.
+2. **Position.** You pick an arm and stand side-on. It says "turn sideways", "step back" or "come closer", and measures nothing until you are placed well.
+3. **Measure.** The arm angle is the angle at the shoulder between the line to the hip and the line to the elbow. Arm down is near 0°, straight up near 180°. Only the chosen arm is measured.
 4. **Count.** A rep is: reach the target angle, then come back to 35° or lower. It counts on the way down.
 5. **Coach.** If the elbow is bent (under 160°), it says to straighten it and holds the rep.
 6. **Show.** A grey ring marks the goal; a teal ring follows the arm.

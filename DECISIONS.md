@@ -47,3 +47,11 @@ Add an entry when picking a library or pattern: what, why, what was rejected.
 | D-210 | Report through the browser's print, no PDF package | Proposed | No dependency, works offline |
 | D-211 | Alert thresholds in PRD section 8 | Proposed | Starting values; need a physiotherapist's review |
 | D-212 | +5° suggestion is accepted on the therapist's screen, not the patient's | Proposed | The patient shouldn't change the plan |
+
+## Phase 1, 2026-12-30
+| ID | Decision | By | Why |
+|---|---|---|---|
+| D-213 | Removed the hand model (recover from `47dabea` for hand grip) | Plan | No exercise used it and it shared the tracking loop |
+| D-214 | Angles use the 2D picture, corrected for its shape; `?method=3d` compares | Proposed, **unmeasured** | Side-on, 2D reads correctly by calculation; confirm with a protractor |
+| D-215 | While the patient stands wrong, 0° and the instruction are shown and nothing is recorded | Proposed | Wrong angles must not reach the saved session |
+| D-216 | The position guide lost its averaging and hysteresis; each message settles in 1 s | Proposed | Simpler and testable |

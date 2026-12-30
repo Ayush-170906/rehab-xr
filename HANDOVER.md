@@ -3,12 +3,11 @@
 Rewrite "Now" after every approved change. Keep it short.
 
 ## Now (2026-12-30)
-- **Code:** branch `gaurav` (`c9461fc`), not merged into `main`: core loop (goal, session end, summary, save, chart), +5° suggestion, goal validation, elbow rule, angle smoothing.
-- **Verified:** 5 unit tests, client build, mock run in browser, session save and suggestion (mock temporarily treated as real), API validation.
-- **Not verified:** real camera tracking (world-landmark angles, elbow rule), voice cues, phone layout.
-- **Reported by the owner:** camera mode works but is laggy or wrong (B-011).
-- **Plan:** new PRD, TRD, UIUX, TEST-PLAN, DEMO and a phased ROADMAP written on 2026-12-30.
-- **Next:** Phase 0 (submit Round 1, merge the branch), then Phase 1, starting with R-27.
+- **Code:** branch `gaurav`. Phase 1 commits (`6beb4f9` onward) are local, not pushed. `main` is still `ee40e2c`.
+- **Built in Phase 1:** developer panel, hand model removed, tracking hook, one pose per camera frame, fewer page updates, One Euro smoothing, arm choice, side-on guide.
+- **Verified:** 31 tests, build, and the camera code path with a fake camera and fake pose model.
+- **Not verified:** anything with a real camera: speed, delay, angle error, real reps, the position limits.
+- **Next:** camera checks in [docs/plans/phase-1-tracking.md](docs/plans/phase-1-tracking.md), then push.
 - **Deadline:** Round 1 is 30 Dec 2026; the final is 17–18 Jan 2027.
 
 ## Open questions

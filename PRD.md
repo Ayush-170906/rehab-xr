@@ -51,7 +51,7 @@ Status: Done / Part / New.
 |---|---|---|---|---|
 | FR-01 | Smooth, correct tracking | Meets the targets in section 7 on the demo laptop | Must | Part: owner reports lag and wrong readings |
 | FR-02 | Position guide per exercise | Tells the patient to face the camera or stand side-on, and starts only when the needed joints are visible | Must | Part |
-| FR-03 | Choose the arm | Only the chosen arm is measured, even if the other one moves | Must | New |
+| FR-03 | Choose the arm | Only the chosen arm is measured, even if the other one moves | Must | Done, not camera-tested |
 | FR-04 | Shoulder flexion, shoulder abduction, elbow flexion | Each has its own angle, form rule, limits and instructions | Must | Part: flexion only |
 | FR-05 | Angle arc, target ring and ghost arm over the camera image | They stay attached to the joint while the patient moves | Must | New |
 | FR-06 | Form check | Bent elbow or leaning marks the joint, says the fix and pauses the rep | Must | Part: elbow only |

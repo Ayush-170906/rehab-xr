@@ -31,6 +31,8 @@ One laptop runs everything. For the final, Express also serves the built client,
 | 7 | The more raised arm is chosen on each frame, so readings can jump between arms | Measure only the chosen arm |
 | 8 | Depth from one camera is an estimate, so 3D angles can be wrong for movement toward the camera | Position guide, plus the comparison below |
 
+**Status 2026-12-30:** fixes 1 to 7 are in the code and unmeasured. For 8, the side-on guide is enforced and 2D is the default until the protractor comparison is done.
+
 Change one at a time and record the before and after numbers in TEST-PLAN.md. Move tracking to a Web Worker only if 25 poses per second is still not reached.
 
 ### Angle method: decide by measurement
