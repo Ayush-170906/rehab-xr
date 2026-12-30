@@ -31,6 +31,7 @@ export default function App() {
   const [saveState, setSaveState] = useState(idleSave);
   const [suggestion, setSuggestion] = useState(null);
   const angleRef = useRef(0);
+  const [side, setSide] = useState("right");
 
   useEffect(() => {
     let active = true;
@@ -100,6 +101,11 @@ export default function App() {
     setSessionKey((key) => key + 1);
   }
 
+  function chooseSide(nextSide) {
+    setSide(nextSide);
+    startNewSession();
+  }
+
   return (
     <div className="app-shell">
       <Navbar mode={mode} onModeChange={setMode} />
@@ -124,7 +130,17 @@ export default function App() {
                   </div>
                   <span className="live-tag">LIVE</span>
                 </div>
+                <fieldset className="arm-choice">
+                  <legend>Which arm?</legend>
+                  {[["left", "Left"], ["right", "Right"]].map(([value, label]) => (
+                    <label key={value}>
+                      <input type="radio" name="arm" value={value} checked={side === value} onChange={() => chooseSide(value)} />
+                      {label}
+                    </label>
+                  ))}
+                </fieldset>
                 <PoseTracker
+                  side={side}
                   onMetrics={handleMetrics}
                   angleRef={angleRef}
                   onComplete={handleComplete}

@@ -1,130 +1,26 @@
 import { useEffect, useRef, useState } from "react";
-import { createRepCounter, jointAngle, shoulderFlexion, updateRepCounter } from "../utils/angleMath.js";
+import { createRepCounter, updateRepCounter } from "../utils/angleMath.js";
 import { cancelVoiceCues, setPositioningAlertActive, speakCue } from "../utils/voiceCues.js";
 import { createSession, recordFrame, summarize } from "../utils/sessionSummary.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
 import { createOneEuro } from "../utils/oneEuro.js";
+import { armMetrics } from "../utils/poseMetrics.js";
+import { createPositionTracker, guidanceFor, stabilizePosition } from "../utils/positionGuide.js";
 import DebugPanel from "./DebugPanel.jsx";
 import usePoseTracking from "../hooks/usePoseTracking.js";
 
-const VISIBILITY_THRESHOLD = 0.45;
 const SKELETON_VISIBILITY_THRESHOLD = 0.2;
-const SHOULDER_VISIBILITY_THRESHOLD = 0.35;
-const SHOULDER_WIDTH_MIN = 0.13;
-const SHOULDER_WIDTH_MAX = 0.4;
 const DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
-const POSITION_EMA_ALPHA = 0.15;
-const POSITION_SETTLE_MS = 1000;
-const SHOULDERS_MISSING_MS = 1200;
+// 2D is correct when side-on; "?method=3d" compares MediaPipe's estimated depth.
+const METHOD = new URLSearchParams(window.location.search).get("method") === "3d" ? "3d" : "2d";
 const ELBOW_BEND_LIMIT = 160;
 const UPPER_BODY_CONNECTIONS = [
   [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
   [11, 23], [23, 24], [24, 12],
 ];
-const POSITION_GUIDANCE = {
-  not_visible: { text: "You are not in the camera area.", tone: "red" },
-  too_close: { text: "You are too close — move a little bit back.", tone: "red" },
-  too_far: { text: "You are too far — move a little bit closer.", tone: "amber" },
-  center: { text: "Center yourself in the frame so your full arm is visible.", tone: "amber" },
-  perfect: { text: "Perfect! Start your exercise.", tone: "green" },
-};
-
-function isVisible(point, threshold = VISIBILITY_THRESHOLD) {
+function isVisible(point, threshold = SKELETON_VISIBILITY_THRESHOLD) {
   return Boolean(point && (point.visibility ?? 0) >= threshold);
-}
-
-function createPositionTracker() {
-  return {
-    activeKey: null,
-    candidateKey: null,
-    candidateSince: null,
-    shouldersMissingSince: null,
-    shoulderWidthEma: null,
-    shoulderCenterEma: null,
-  };
-}
-
-function classifyPosition(width, centerX, currentKey) {
-  const tooFarThreshold = currentKey === "too_far" ? SHOULDER_WIDTH_MIN + 0.03 : SHOULDER_WIDTH_MIN - 0.03;
-  const tooCloseThreshold = currentKey === "too_close" ? SHOULDER_WIDTH_MAX - 0.03 : SHOULDER_WIDTH_MAX + 0.03;
-  if (width < tooFarThreshold) return "too_far";
-  if (width > tooCloseThreshold) return "too_close";
-
-  const centerMin = currentKey === "center" ? 0.25 : 0.2;
-  const centerMax = currentKey === "center" ? 0.75 : 0.8;
-  if (centerX <= centerMin || centerX >= centerMax) return "center";
-  return "perfect";
-}
-
-function stabilizePosition(landmarks, now, tracker) {
-  const leftShoulder = landmarks?.[11];
-  const rightShoulder = landmarks?.[12];
-  const leftVisible = isVisible(leftShoulder, SHOULDER_VISIBILITY_THRESHOLD);
-  const rightVisible = isVisible(rightShoulder, SHOULDER_VISIBILITY_THRESHOLD);
-  let nextKey;
-  let candidateSince = now;
-
-  if (!leftVisible && !rightVisible) {
-    if (tracker.shouldersMissingSince === null) tracker.shouldersMissingSince = now;
-    tracker.candidateKey = null;
-    tracker.candidateSince = null;
-    if (now - tracker.shouldersMissingSince < SHOULDERS_MISSING_MS) {
-      return { changed: false, key: tracker.activeKey };
-    }
-    nextKey = "not_visible";
-    candidateSince = tracker.shouldersMissingSince;
-  } else {
-    tracker.shouldersMissingSince = null;
-    if (!leftVisible || !rightVisible) {
-      nextKey = "center";
-    } else {
-      const shoulderWidth = Math.hypot(
-        rightShoulder.x - leftShoulder.x,
-        rightShoulder.y - leftShoulder.y,
-      );
-      const shoulderCenterX = (leftShoulder.x + rightShoulder.x) / 2;
-      if (!Number.isFinite(shoulderWidth) || !Number.isFinite(shoulderCenterX)) {
-        return { changed: false, key: tracker.activeKey };
-      }
-
-      tracker.shoulderWidthEma = tracker.shoulderWidthEma === null
-        ? shoulderWidth
-        : POSITION_EMA_ALPHA * shoulderWidth + (1 - POSITION_EMA_ALPHA) * tracker.shoulderWidthEma;
-      tracker.shoulderCenterEma = tracker.shoulderCenterEma === null
-        ? shoulderCenterX
-        : POSITION_EMA_ALPHA * shoulderCenterX + (1 - POSITION_EMA_ALPHA) * tracker.shoulderCenterEma;
-      nextKey = classifyPosition(tracker.shoulderWidthEma, tracker.shoulderCenterEma, tracker.activeKey);
-    }
-  }
-
-  if (nextKey === tracker.activeKey) {
-    tracker.candidateKey = null;
-    tracker.candidateSince = null;
-    return { changed: false, key: tracker.activeKey };
-  }
-
-  if (tracker.candidateKey !== nextKey) {
-    tracker.candidateKey = nextKey;
-    tracker.candidateSince = candidateSince;
-  }
-  if (now - tracker.candidateSince < POSITION_SETTLE_MS) return { changed: false, key: tracker.activeKey };
-
-  tracker.activeKey = nextKey;
-  tracker.candidateKey = null;
-  tracker.candidateSince = null;
-  return { changed: true, key: nextKey };
-}
-
-function getPoseMetrics(landmarks, side) {
-  const indexes = side === "left" ? { shoulder: 11, elbow: 13, wrist: 15, hip: 23 } : { shoulder: 12, elbow: 14, wrist: 16, hip: 24 };
-  const shoulder = landmarks[indexes.shoulder];
-  const elbow = landmarks[indexes.elbow];
-  const wrist = landmarks[indexes.wrist];
-  const hip = landmarks[indexes.hip];
-  if ([shoulder, elbow, hip].some((point) => !point || point.visibility < VISIBILITY_THRESHOLD)) return null;
-  const elbowAngle = wrist?.visibility >= VISIBILITY_THRESHOLD ? jointAngle(shoulder, elbow, wrist) : null;
-  return { angle: shoulderFlexion(hip, shoulder, elbow), elbowAngle, points: { shoulder, elbow, wrist, hip } };
 }
 
 function drawPose(canvas, video, landmarks, tone) {
@@ -177,7 +73,7 @@ function prepareCanvas(canvas, video) {
 }
 
 export default function PoseTracker({
-  onMetrics, onComplete, angleRef, sessionKey = 0, targetAngle = 120, targetReps = 8,
+  onMetrics, onComplete, angleRef, sessionKey = 0, targetAngle = 120, targetReps = 8, side = "right",
 }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
@@ -188,6 +84,7 @@ export default function PoseTracker({
   const onMetricsRef = useRef(onMetrics);
   const onCompleteRef = useRef(onComplete);
   const targetRepsRef = useRef(targetReps);
+  const sideRef = useRef(side);
   const publisherRef = useRef(null);
   publisherRef.current ??= createPublisher((metrics) => onMetricsRef.current?.(metrics));
   const positionTrackerRef = useRef(createPositionTracker());
@@ -215,7 +112,7 @@ export default function PoseTracker({
 
   function updatePositionBanner(key) {
     if (!key || positionStatusRef.current?.key === key) return;
-    const status = { key, ...POSITION_GUIDANCE[key] };
+    const status = { key, ...guidanceFor(key, sideRef.current) };
     positionStatusRef.current = status;
     setPositionStatus(status);
     setPositionBannerDimmed(false);
@@ -232,13 +129,23 @@ export default function PoseTracker({
     }
   }
 
-  function measure(world) {
-    const left = getPoseMetrics(world, "left");
-    const right = getPoseMetrics(world, "right");
-    const pose = [left, right].filter(Boolean).sort((a, b) => b.angle - a.angle)[0];
+  function measure(frame) {
+    const pose = armMetrics(frame, sideRef.current, METHOD);
     const activeKey = positionTrackerRef.current.activeKey;
-    if (!Number.isFinite(pose?.angle)) {
-      if (activeKey && activeKey !== "not_visible") setPartlyVisible(true);
+    // Standing wrong gives wrong angles, so nothing is shown, counted or saved.
+    if (activeKey === "turn_side" || activeKey === "not_visible") {
+      setPartlyVisible(false);
+      if (angleRef) angleRef.current = 0;
+      publisherRef.current({
+        angle: 0,
+        reps: counterRef.current.reps,
+        maxAngle: sessionRef.current.maxAngle,
+        formMessage: guidanceFor(activeKey, sideRef.current).text,
+      }, performance.now());
+      return;
+    }
+    if (!pose) {
+      if (activeKey) setPartlyVisible(true);
       return;
     }
     setPartlyVisible(false);
@@ -275,19 +182,18 @@ export default function PoseTracker({
     else if (bentNow) speakCue("Keep your elbow straight");
   }
 
-  function handleFrame({ landmarks, world, width, height, now, startedAt, captureTime }) {
+  function handleFrame(frame) {
+    const { landmarks, width, height, now, startedAt, captureTime } = frame;
     const video = videoRef.current;
     const canvas = canvasRef.current;
     const positionTracker = positionTrackerRef.current;
-    const position = stabilizePosition(landmarks, now, positionTracker);
+    const position = stabilizePosition(frame, sideRef.current, now, positionTracker);
     if (position.changed) updatePositionBanner(position.key);
     if (prepareCanvas(canvas, video) && landmarks) {
-      let tone = "amber";
-      if (positionTracker.activeKey === "perfect") tone = "green";
-      else if (positionTracker.activeKey === "too_close" || positionTracker.activeKey === "not_visible") tone = "red";
-      drawPose(canvas, video, landmarks, tone);
+      const { activeKey } = positionTracker;
+      drawPose(canvas, video, landmarks, activeKey ? guidanceFor(activeKey, sideRef.current).tone : "amber");
     }
-    if (world) measure(world);
+    if (landmarks) measure(frame);
     statsRef.current.width = width;
     statsRef.current.height = height;
     const finishedAt = performance.now();
@@ -299,6 +205,12 @@ export default function PoseTracker({
   useEffect(() => { onMetricsRef.current = onMetrics; }, [onMetrics]);
   useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
   useEffect(() => { targetRepsRef.current = targetReps; }, [targetReps]);
+  useEffect(() => {
+    sideRef.current = side;
+    positionTrackerRef.current = createPositionTracker();
+    positionStatusRef.current = null;
+    setPositionStatus(null);
+  }, [side]);
   useEffect(() => {
     if (tracking.delegate) statsRef.current = { ...statsRef.current, stats: createStats(), delegate: tracking.delegate };
   }, [tracking.delegate]);
