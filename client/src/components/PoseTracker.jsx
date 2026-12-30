@@ -272,7 +272,7 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
     else if (bentNow) speakCue("Keep your elbow straight");
   }
 
-  function handleFrame({ landmarks, world, width, height, now, startedAt, latencyMs }) {
+  function handleFrame({ landmarks, world, width, height, now, startedAt, captureTime }) {
     const video = videoRef.current;
     const canvas = canvasRef.current;
     const positionTracker = positionTrackerRef.current;
@@ -288,6 +288,8 @@ export default function PoseTracker({ onMetrics, onComplete, sessionKey = 0, tar
     statsRef.current.width = width;
     statsRef.current.height = height;
     const finishedAt = performance.now();
+    // Camera capture to drawing done; null when the browser gives no capture time.
+    const latencyMs = captureTime === null ? null : finishedAt - captureTime;
     addSample(statsRef.current.stats, { now: finishedAt, processMs: finishedAt - startedAt, latencyMs });
   }
 

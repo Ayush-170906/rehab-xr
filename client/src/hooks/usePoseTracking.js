@@ -3,7 +3,7 @@ import { FilesetResolver, PoseLandmarker } from "@mediapipe/tasks-vision";
 
 const WASM_URL = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm";
 const MODEL_URL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
-const POSE_INFERENCE_INTERVAL_MS = 46;
+const CAMERA = { width: { ideal: 640 }, height: { ideal: 480 }, frameRate: { ideal: 30 } };
 const OFF = { status: "off", error: "", delegate: null };
 
 async function createLandmarker() {
@@ -46,14 +46,13 @@ export default function usePoseTracking({ videoRef, enabled, onFrame }) {
     let stream = null;
     let landmarker = null;
     let frameId = null;
-    let lastInference = Number.NEGATIVE_INFINITY;
 
     const setStatus = (status) => setState((current) => ({ ...current, status }));
     const onPlaying = () => { if (active && landmarker) setStatus("ready"); };
     const onPause = () => { if (active) setStatus("loading"); };
 
     const release = () => {
-      if (frameId !== null) cancelAnimationFrame(frameId);
+      if (frameId !== null) video.cancelVideoFrameCallback(frameId);
       frameId = null;
       video.removeEventListener("playing", onPlaying);
       video.removeEventListener("pause", onPause);
@@ -70,29 +69,28 @@ export default function usePoseTracking({ videoRef, enabled, onFrame }) {
       if (active) setState({ status: "error", error: describe(error), delegate: null });
     };
 
-    const loop = () => {
+    // One pose per new camera frame. The next frame is requested only after this one
+    // is processed, so frames never queue.
+    // shortcut: needs requestVideoFrameCallback (Chrome, Edge); add a fallback to support older browsers.
+    const loop = (_time, metadata) => {
       if (!active || !landmarker) return;
       const now = performance.now();
-      const playing = !video.paused && !video.ended && video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA;
-      if (playing && now - lastInference >= POSE_INFERENCE_INTERVAL_MS) {
-        lastInference = now;
-        try {
-          const result = landmarker.detectForVideo(video, now);
-          onFrameRef.current?.({
-            landmarks: result?.landmarks?.[0] ?? null,
-            world: result?.worldLandmarks?.[0] ?? null,
-            width: video.videoWidth,
-            height: video.videoHeight,
-            now,
-            startedAt: now,
-            latencyMs: null,
-          });
-        } catch (error) {
-          fail(error);
-          return;
-        }
+      try {
+        const result = landmarker.detectForVideo(video, now);
+        onFrameRef.current?.({
+          landmarks: result?.landmarks?.[0] ?? null,
+          world: result?.worldLandmarks?.[0] ?? null,
+          width: video.videoWidth,
+          height: video.videoHeight,
+          now,
+          startedAt: now,
+          captureTime: metadata.captureTime ?? null,
+        });
+      } catch (error) {
+        fail(error);
+        return;
       }
-      frameId = requestAnimationFrame(loop);
+      frameId = video.requestVideoFrameCallback(loop);
     };
 
     async function start() {
@@ -101,7 +99,7 @@ export default function usePoseTracking({ videoRef, enabled, onFrame }) {
         if (!navigator.mediaDevices?.getUserMedia) {
           throw Object.assign(new Error("getUserMedia is not supported by this browser."), { name: "NotSupportedError" });
         }
-        const media = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        const media = await navigator.mediaDevices.getUserMedia({ video: CAMERA, audio: false });
         if (!active) {
           media.getTracks().forEach((track) => track.stop());
           return;
@@ -120,7 +118,7 @@ export default function usePoseTracking({ videoRef, enabled, onFrame }) {
         video.addEventListener("pause", onPause);
         video.addEventListener("ended", onPause);
         setState({ status: video.paused ? "loading" : "ready", error: "", delegate: created.delegate });
-        frameId = requestAnimationFrame(loop);
+        frameId = video.requestVideoFrameCallback(loop);
       } catch (error) {
         fail(error);
       }
