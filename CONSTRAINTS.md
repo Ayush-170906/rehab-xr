@@ -11,14 +11,11 @@ These are instructions, not enforcement: check every diff.
 | `node_modules/`, `client/dist/` | Generated |
 | `.git/` | Use git commands |
 
-## Ownership (ask before crossing)
-- **Dev A:** `PoseTracker.jsx`, `XRScene.jsx`, `utils/angleMath.js`, `utils/voiceCues.js`
-- **Dev B:** `server/`, `App.jsx`, `Navbar.jsx`, `TherapistDash.jsx`, session summary modal
-
 ## Privacy logic
-- Camera frames, images, audio and raw landmarks never leave the device. No upload, no logging, no analytics SDK.
-- Only numeric session metrics and the protocol go to the API.
-- No real patient data until authentication, consent and retention controls exist. The demo uses `demo-patient`.
+- Camera frames, images and audio are never stored, uploaded or logged. No analytics SDK.
+- The API receives numeric session results, the plan and, **only when the patient ticks "Save movement replay"**, positions of 8 upper-body joints. No face or hand landmarks.
+- The API and database stay on the laptop. No cloud services.
+- No real patient data until authentication, consent and retention controls exist. Sample patients only.
 
 ## Safety logic
 - Don't remove the prototype notice or add medical claims.
@@ -26,10 +23,13 @@ These are instructions, not enforcement: check every diff.
 - Don't remove camera-track cleanup (the camera must turn off), mock mode, or the sample-data fallback.
 - Don't label sample data as live.
 - Don't relax API validation or schema bounds (angle 30–180, reps 1–100).
+- Never accept or suggest a target above the maximum safe angle. The patient screen must not change the plan.
+- Don't describe the safe limit as protection from injury.
 
 ## Dependencies
 - Nothing outside DEPENDENCIES.md without approval.
 - No headset-only requirement: the app must work with a plain webcam.
+- No new feature that needs the internet at the final.
 - No `@latest` in new CDN URLs.
 
 ## Git

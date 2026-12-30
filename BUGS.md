@@ -5,6 +5,9 @@
 ## Open
 | ID | Sev | Bug | Where | Evidence | Fix |
 |---|---|---|---|---|---|
+| B-011 | High | Camera mode is laggy or gives wrong readings | `PoseTracker.jsx` | Reported by the owner; tested version not recorded | Phase 1 |
+| B-012 | Med | The patient's summary has a button that raises the target | `SessionSummary.jsx` | Code reading | R-49 |
+| B-013 | Med | A safety voice cue is dropped if any cue played in the last 2.5 seconds | `voiceCues.js` `speakCue` | Code reading | R-36 |
 | B-010 | High before real data | No authentication; CORS allows any origin | `server/` | Code reading | Before real patients |
 
 ## Fixed

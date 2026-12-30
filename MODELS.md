@@ -7,3 +7,4 @@ Fill in when a change is approved. Write "unknown" rather than guessing.
 | 2026-12-29 | Initial app: client and server (`ee40e2c`) | unknown | Ayush | Ask Ayush |
 | 2026-12-30 | Project rule and context docs | Claude Sonnet 5.6 (Claude Code) | — | No application code changed |
 | 2026-12-30 | Core loop (`c9461fc`) | Claude Haiku 5.5 and Sonnet 5.6 (Claude Code) | Ganu0310 | Tested in mock mode only |
+| 2026-12-30 | PRD, TRD, UIUX, phased roadmap, test plan, demo script | Claude Opus 5.6 (Claude Code) | Ganu0310 | From the owner's answers; no application code changed |

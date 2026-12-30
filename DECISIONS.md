@@ -29,3 +29,21 @@ Add an entry when picking a library or pattern: what, why, what was rejected.
 |---|---|---|
 | D-101 | `accuracy` = share of active-movement frames (arm above 30°) with the elbow at 160° or straighter. `formErrors` = separate bent-elbow episodes | Simple, explainable, testable (`utils/sessionSummary.js`) |
 | D-102 | Mock sessions are never saved | Fake data must not appear on the patient's chart |
+
+## Product decisions, 2026-12-30
+"Owner" = answered by the project owner. "Proposed" = suggested by the AI; change it if you disagree.
+
+| ID | Decision | By | Why |
+|---|---|---|---|
+| D-201 | Cover frozen shoulder, stroke and post-surgery | Owner | Same settings serve all three; one sample patient each |
+| D-202 | English only, no login, laptop only, sample patients | Owner | Less to build and fewer things to fail on stage |
+| D-203 | No headset available, so AR over the webcam is the XR mode; WebXR is a stretch | Owner / Proposed | The demo must not depend on missing hardware |
+| D-204 | Calm clinical look, no purple | Owner | Trust and readability |
+| D-205 | Main idea: a goniometer arc on the patient's own joint. No arcade scoring | Proposed (owner left the choice open) | Clinically meaningful, memorable, doesn't reward rushing |
+| D-206 | IBM Plex Sans, bundled | Proposed | Professional, clear figures, works offline |
+| D-207 | 3D replay stores 8 joint positions, only with consent. This relaxes the earlier rule that landmarks never leave the browser | Owner chose replay / consent proposed | Replay is impossible without them; no video is stored |
+| D-208 | Movement-to-screen target 150 ms, not the PDF's 50 ms | Proposed | Webcam delay and smoothing make 50 ms unrealistic |
+| D-209 | One Euro filter to replace the fixed smoothing | Proposed | The current one adds about 160 ms |
+| D-210 | Report through the browser's print, no PDF package | Proposed | No dependency, works offline |
+| D-211 | Alert thresholds in PRD section 8 | Proposed | Starting values; need a physiotherapist's review |
+| D-212 | +5° suggestion is accepted on the therapist's screen, not the patient's | Proposed | The patient shouldn't change the plan |

@@ -30,4 +30,9 @@ Web Speech API, `node:assert`, `node:test`, `fetch`.
 2. Confirm the exact name on npm: `npm view <name> name version repository`.
 3. Get approval, install, add a row here and a reason in DECISIONS.md.
 
-Likely to be requested by the roadmap: `@react-three/xr` (R-15). Not approved yet.
+## Proposed, not approved
+| Package | For | Task |
+|---|---|---|
+| `@fontsource/ibm-plex-sans` (6.0.1, OFL-1.1) | Offline font | R-42 |
+
+Not needed: PDF packages (print to PDF), `@react-three/xr` (Three.js has WebXR built in).

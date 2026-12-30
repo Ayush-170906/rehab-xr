@@ -1,44 +1,124 @@
-# RehabXR — Product & Technical Requirements
+# PRD.md — product requirements
 
-## Product requirements
+RehabXR for Realms 2.0 (MED-01). Updated 2026-12-30 from the original PDF and the owner's answers. Where this differs from the PDF, this file wins; reasons are in [DECISIONS.md](DECISIONS.md).
 
-**Goal:** Demonstrate accessible, no-headset upper-limb rehabilitation through webcam-based movement feedback and a therapist-configurable exercise.
+Related: [TRD.md](TRD.md) (how), [UIUX.md](UIUX.md) (look and behaviour), [ROADMAP.md](ROADMAP.md) (when), [TEST-PLAN.md](TEST-PLAN.md) (proof), [DEMO.md](DEMO.md) (pitch).
 
-**Users**
-- **Patient:** Starts a shoulder-flexion exercise, follows a floating target, and receives live movement and repetition feedback.
-- **Therapist:** Reviews ROM progress and sets the target angle and repetition count for a patient's exercise.
+## 1. Goal
+**A laptop webcam becomes a guided arm-exercise coach for the patient and a progress record for the physiotherapist. No headset needed.**
 
-**Hackathon MVP scope**
-1. Offer patient and therapist views with one-click navigation.
-2. Request webcam access and display pose tracking; offer a mock-data mode when a camera is absent or permission is denied.
-3. Estimate shoulder flexion and count controlled repetitions; communicate progress with visual and optional speech cues.
-4. Show a Three.js floating target whose position responds to the live shoulder angle.
-5. Plot ROM history and allow the therapist to save target angle and repetition goals.
-6. Persist protocols and completed sessions through an Express/MongoDB API; preserve a useful sample-data dashboard when the API is offline.
+The final is won if a judge can stand in front of the laptop, do three reps against a target drawn on their own body, and see the result on the therapist's screen within a minute.
 
-**Success criteria:** A developer can start both apps locally; a patient can complete a mock exercise without a camera; the dashboard visibly plots week-over-week improvement from 75° to 120° and can submit a protocol when the API/database are available.
+## 2. Problem
+- Home exercises are skipped or done badly, because nobody watches and progress is invisible.
+- Physiotherapists see patients occasionally and rely on what patients report.
+- XR rehab products usually assume a headset.
 
-**Out of scope:** Medical diagnosis, clinical-grade measurement guarantees, patient accounts/authentication, production deployment, and headset-dependent immersive AR.
+The PDF's figures (0.6 physiotherapists per 10,000 people, 50–71% non-adherence, market size) have **not been checked**. Find the source of each one before it goes on a slide (R-23).
 
-## Technical requirements
+## 3. Users
+| User | Situation | Needs |
+|---|---|---|
+| **Frozen shoulder patient** (demo: Ramesh, 52) | Stiff, painful shoulder, slow progress | See small gains; never pushed past comfort |
+| **Stroke recovery patient** (demo: Meena, 61) | One weaker arm, tires quickly | Choose the arm, low targets, simple words, easy stop |
+| **Post-surgery patient** (demo: Arjun, 34) | Must not pass a set angle | A clear maximum safe angle |
+| **Physiotherapist** (demo: Dr. Priya) | 25+ patients a day | Set a goal in seconds; see who needs attention |
 
-| Area | Decision |
+One product serves all three through the same settings: arm, exercise, target, maximum safe angle, reps.
+
+## 4. Scope
+**In:** four exercises, target drawn over the live camera, form checks, pain and safe-angle checks, demo patients, dashboard, alerts, printable report, 3D replay, English voice and text, everything running on one laptop.
+
+**Out for the final:** accounts and login, real patient data, hosting, phones, other languages, native headset apps, diagnosis or treatment advice.
+
+**Stretch:** WebXR view, tested only in an emulator because no headset is available.
+
+## 5. Core journey
+1. The therapist picks a patient and sets exercise, arm, target, safe limit and reps.
+2. The patient sees today's exercise and rates pain from 0 to 10.
+3. The app shows where to stand and checks the whole arm is visible.
+4. An angle arc appears around the patient's own joint. They follow the ghost arm to the target ring and return.
+5. Bad form pauses the rep and says how to fix it. Passing the safe limit warns at once.
+6. At the last rep, or when the patient stops, they rate pain again and save.
+7. The therapist sees the new point, any alert, a replay and a printable report.
+
+## 6. Requirements
+Priority: **Must** = no final without it. **Should** = planned. **Could** = first to be cut.
+Status: Done / Part / New.
+
+### Patient
+| ID | Requirement | Accepted when | Priority | Status |
+|---|---|---|---|---|
+| FR-01 | Smooth, correct tracking | Meets the targets in section 7 on the demo laptop | Must | Part: owner reports lag and wrong readings |
+| FR-02 | Position guide per exercise | Tells the patient to face the camera or stand side-on, and starts only when the needed joints are visible | Must | Part |
+| FR-03 | Choose the arm | Only the chosen arm is measured, even if the other one moves | Must | New |
+| FR-04 | Shoulder flexion, shoulder abduction, elbow flexion | Each has its own angle, form rule, limits and instructions | Must | Part: flexion only |
+| FR-05 | Angle arc, target ring and ghost arm over the camera image | They stay attached to the joint while the patient moves | Must | New |
+| FR-06 | Form check | Bent elbow or leaning marks the joint, says the fix and pauses the rep | Must | Part: elbow only |
+| FR-07 | Rep counting and automatic finish | 10 correct reps count as 10; 5 bad reps count as 0 | Must | Done in mock mode |
+| FR-08 | Stop at any time | One large button ends the session and offers to save what was done | Must | New |
+| FR-09 | Pain check | 0–10 before and after; both are stored | Must | New |
+| FR-10 | Maximum safe angle | Passing it gives an immediate red state and "Lower your arm"; the rep doesn't count and the event is stored | Must | New |
+| FR-11 | Session summary and save | Shows reps, best reach, form accuracy, errors, time, pain | Must | Part |
+| FR-12 | Quiet encouragement | Personal-best mark on the arc and completed-rep marks; no timer, combo or score race | Should | New |
+| FR-13 | Starting-range check | Three comfortable reaches show today's best range; the therapist still sets the target | Should | New |
+| FR-14 | Hand grip | Counts open and close cycles and shows opening in percent | Could | New |
+
+### Therapist
+| ID | Requirement | Accepted when | Priority | Status |
+|---|---|---|---|---|
+| FR-20 | Demo patient list | Three sample patients, one per condition, clearly marked as sample | Must | New |
+| FR-21 | Set the exercise plan | Exercise, arm, target, safe limit, reps; a target above the safe limit can't be saved | Must | Part |
+| FR-22 | Progress chart and history | Best reach against target per session, plus a session table | Must | Part |
+| FR-23 | Key numbers | Current reach, average form accuracy, sessions this week | Must | New |
+| FR-24 | Red-flag alerts | Rules in section 8; each alert shows the numbers behind it | Must | New |
+| FR-25 | +5° suggestion | After two sessions at 90% or better; never above the safe limit; a person accepts it | Should | Part: ignores the safe limit |
+| FR-26 | Progress report | One click opens a one-page report to print or save as PDF | Should | New |
+| FR-27 | 3D replay | Plays a session as a moving skeleton with play, pause and scrub; no video exists | Should | New |
+
+### Whole product
+| ID | Requirement | Accepted when | Priority | Status |
+|---|---|---|---|---|
+| FR-30 | Works with Wi-Fi off | Full camera session, save, dashboard and report with no network | Must | New |
+| FR-31 | Mock mode | Demo continues without a camera; mock results are never saved | Must | Done |
+| FR-32 | WebXR view | Opens in an emulator without breaking webcam mode | Could | New |
+
+## 7. Quality targets
+| Measure | Target | Note |
+|---|---|---|
+| Tracking rate | At least 25 poses per second | From the PDF |
+| Movement to screen | 150 ms or less, filmed and counted | The PDF says 50 ms, which a normal webcam and smoothing can't reliably meet |
+| Angle error | Within ±5° goal, within ±10° minimum | Measured with a protractor or goniometer; publish the measured number, not the goal |
+| Rep counting | 95% or better over 40 reps | |
+| Readability | Main numbers readable from 2 m | |
+| Setup | First rep within 60 seconds of choosing a patient | |
+
+The PDF's "adherence above 80%" can't be shown in a hackathon. Pitch it as something a pilot would test.
+
+## 8. Safety rules
+These thresholds are **starting values proposed by the team, not clinical guidance**. Ask the physiotherapist to review them (R-19).
+
+| Rule | Value | Result |
+|---|---|---|
+| Pain before is high | 7 or more | Advise not to start; the patient can still leave or continue knowingly |
+| Pain rises | By 3 or more, or 7 or more after | Red flag |
+| Over safe limit | Above the maximum safe angle | Immediate warning, no credit, event stored |
+| Range drops | Best reach 10° or more below the average of the previous 3 sessions | Red flag |
+| Sessions missed | None for 3 days | Reminder flag |
+
+The app can warn a person; it can't physically stop a movement. Never describe the safe limit as protection. Keep the prototype notice visible.
+
+## 9. Privacy
+- No video or images are stored or sent.
+- The 3D replay stores joint positions only, for 8 upper-body points, and only when "Save movement replay" is on.
+- Everything stays in the database on the laptop.
+- Demo and sample people only. Real patients need login, consent, deletion and a legal review first. Don't claim "DPDP compliant".
+
+## 10. Risks
+| Risk | Response |
 |---|---|
-| Client | React + Vite, JavaScript ES modules, Tailwind CSS |
-| Pose | `@mediapipe/tasks-vision` Pose Landmarker in browser; webcam frames stay client-side |
-| 3D | Three.js with React Three Fiber; scene is usable on a normal monitor without a headset |
-| Charts | Recharts; local sample series is the offline/empty-data fallback |
-| API | Node.js + Express, JSON REST endpoints, CORS enabled |
-| Persistence | Mongoose models in MongoDB; `MONGO_URI` supplied via local environment |
-| Validation | Validate API payloads and numeric bounds; report unavailable database with HTTP 503 |
-
-### Data contracts
-
-- **Protocol:** `{ patientId, exercise, targetAngle, targetReps, updatedAt }`
-- **Session:** `{ patientId, exercise, maxAngle, repsCompleted, accuracy, durationSec, createdAt }`
-- **Protocol write:** `{ patientId, exercise, targetAngle, targetReps }`
-- **Session write:** `{ patientId, exercise, maxAngle, repsCompleted, accuracy, durationSec }`
-
-### Privacy and safety
-
-Video is processed in the browser and is not uploaded by this starter. Do not use prototype measurements to direct unsupervised treatment. Add authentication, consent, retention controls, and clinical validation before handling real patient data.
+| One webcam can't judge depth well | Stand side-on for flexion, face the camera for abduction; compare methods in Phase 1 |
+| One main builder | Strict phases and a fixed cut order in ROADMAP.md |
+| Judges ask "where is the XR?" | Target and measuring arc are anchored to the real body, live; WebXR as a stretch |
+| Camera fails on stage | Mock mode, a recorded video, and a rehearsed switch |
+| No physiotherapist available | Protractor test and honest wording |

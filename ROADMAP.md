@@ -1,48 +1,144 @@
-# ROADMAP.md — one task per prompt
+# ROADMAP.md — phases to the final
 
-**Roles (from the PDF):** Dev A = XR and computer vision. Dev B = backend, dashboard, app shell.
+**Plan basis:** one main builder, 3–5 hours a day, no headset, everything on one laptop.
+**Dates:** Round 1 on 30 Dec 2026. Final on 17–18 Jan 2027 (24 hours, from the PDF). Confirm the Round 2 dates with the organisers.
 
-**Dates:** Round 1 deadline **30 Dec 2026**. Final round 17–18 Jan 2027. The PDF doesn't say what Round 1 requires: check the organisers' page.
+**Rules**
+1. One task per prompt and per commit. Finish it with [CHECKLIST.md](CHECKLIST.md).
+2. A phase ends only when its **gate** passes. If a gate slips by more than a day, cut from the list at the bottom instead of rushing.
+3. The demo must run at the end of every phase.
 
-Status: `[ ]` todo, `[~]` in progress, `[x]` done (R-01 and R-06 still need a real-camera check).
-R-07 also needs a camera check. R-10 left: `targetReps` on Session. R-12 left: KPI strip and history table.
+Status: `[ ]` todo, `[~]` partly done, `[x]` done. FR numbers refer to [PRD.md](PRD.md).
 
-## P0 — make the core loop true
-| | ID | Owner | Task | Done when |
+| Phase | Dates | Goal |
+|---|---|---|
+| 0 | 30 Dec | Submit Round 1 |
+| 1 | 31 Dec – 2 Jan | Tracking is smooth and right |
+| 2 | 3 – 4 Jan | Three exercises, safe limit |
+| 3 | 5 – 7 Jan | AR arc over the camera |
+| 4 | 8 – 9 Jan | Design system, demo patients |
+| 5 | 10 – 11 Jan | Pain check, alerts, dashboard |
+| 6 | 12 – 13 Jan | Report and 3D replay |
+| 7 | 14 Jan | Hand grip or catch-up |
+| 8 | 15 – 16 Jan | Offline build, testing, rehearsal |
+| Final | 17 – 18 Jan | Fix and pitch only |
+
+## Phase 0 — Submit Round 1 (30 Dec)
+| | ID | Task | Done when |
+|---|---|---|---|
+| [ ] | R-25 | Merge `gaurav` into `main` | The public repo shows the working version |
+| [ ] | R-26 | Run the Round 1 list in [DEMO.md](DEMO.md) and submit | Confirmation saved |
+
+**Gate:** submitted.
+
+## Phase 1 — Tracking (31 Dec – 2 Jan)
+| | ID | Task | FR | Done when |
 |---|---|---|---|---|
-| [x] | R-01 | A | Compute angles from `worldLandmarks` (B-001) | Same pose reads the same on 4:3 and 16:9; spot check against a goniometer or protractor |
-| [x] | R-02 | B | Patient view loads the protocol on start (B-003) | Saved goal appears after reload without opening the dashboard |
-| [x] | R-03 | B | Validate the goal inputs before they reach the patient view (B-004) | Clearing a field never sends 0 |
-| [x] | R-04 | A | End the session at `targetReps`; report duration and max angle | Counting stops; one "session finished" event |
-| [x] | R-05 | B | Session summary modal that posts to `/api/sessions` | Finished session appears on the chart. Needs R-04 and the accuracy definition (DECISIONS D-101) |
+| [ ] | R-27 | Developer panel: poses per second, processing time, raw and smoothed angle, resolution | 01 | Starting numbers are in TEST-PLAN.md |
+| [ ] | R-28 | Move camera and model code to `hooks/usePoseTracking.js`, no behaviour change | 01 | Mock and camera modes behave as before |
+| [ ] | R-29 | Stop running the hand model outside hand grip | 01 | Before and after numbers recorded |
+| [ ] | R-30 | 640×480 at 30 fps; one pose per new camera frame | 01 | 25 or more poses per second |
+| [ ] | R-31 | Stop re-rendering the page on every pose; remove canvas glow | 01 | Processing time recorded |
+| [ ] | R-32 | One Euro filter replaces the current smoothing | 01 | Movement to screen 150 ms or less; steady when still |
+| [ ] | R-33 | Choose left or right arm | 03 | Moving the other arm changes nothing |
+| [ ] | R-19 | Compare 2D and 3D angles with a protractor; choose per exercise | 01 | Error table filled in; decision logged |
 
-## P1 — what the PDF promises
-| | ID | Owner | Task | Done when |
-|---|---|---|---|---|
-| [x] | R-06 | A | Bent elbow over 20° blocks rep credit (B-005) | Bent-arm rep isn't counted |
-| [x] | R-07 | A | Smooth the angle (EMA, α = 0.25) | Ring doesn't jitter at rest |
-| [ ] | R-08 | A | Green / amber / red feedback, red offending joint | Amber within 15° of target |
-| [x] | R-09 | B | Reset "Best reach" per session (B-006) | Shows nothing before movement |
-| [~] | R-10 | A+B | Add `formErrors` and `targetReps` to Session | Contract, API, client and docs agree |
-| [x] | R-11 | B | +5° suggestion after 2 sessions at 90% or more | Banner only; therapist or patient accepts |
-| [~] | R-12 | B | Dashboard KPIs, history table, no hardcoded trend (B-007) | Text matches the data shown |
-| [x] | R-13 | A | Pin the MediaPipe WASM version (B-008) | URL version equals the installed package |
+**Gate:** 25 poses per second, within ±10°, 10 real reps counted as 10 in camera mode.
 
-## P2 — XR and polish
-| | ID | Owner | Task | Done when |
+## Phase 2 — Exercises and safety (3 – 4 Jan)
+| | ID | Task | FR | Done when |
 |---|---|---|---|---|
-| [ ] | R-14 | A | Target ring and ghost arm over the camera feed | Ring sits at the prescribed angle on the patient |
-| [ ] | R-15 | A | WebXR headset view | Enters XR on a headset or emulator; webcam mode unchanged |
-| [ ] | R-16 | A | Torso-lean check | Leaning is flagged |
-| [ ] | R-17 | A+B | Shoulder abduction and elbow flexion | Selectable from the protocol |
-| [ ] | R-18 | B | Deploy client and API over HTTPS | Camera works from a phone |
+| [ ] | R-34 | `utils/exercises.js`; move shoulder flexion into it | 04 | Tests pass, behaviour unchanged |
+| [ ] | R-17 | Add shoulder abduction, then elbow flexion | 04 | 10 real reps each count correctly |
+| [ ] | R-35 | Exercise, arm and safe limit in the plan (API and form) | 21 | Target above the limit is rejected on both sides |
+| [ ] | R-36 | Over-limit warning; safety voice cues are never held back (B-013) | 10 | Fires at once, no false alarm in 10 reps |
+| [ ] | R-16 | Lean check | 06 | Leaning pauses the rep |
+| [ ] | R-37 | Stop button with partial save | 08 | "5 of 8" is saved correctly |
 
-## P3 — win the pitch
-| | ID | Owner | Task | Done when |
+**Gate:** all three exercises done live with the safe limit working.
+
+## Phase 3 — AR arc (5 – 7 Jan)
+| | ID | Task | FR | Done when |
 |---|---|---|---|---|
-| [ ] | R-19 | A | Compare app angles with a goniometer or protractor | Table of errors at 45°, 90°, 135°; this backs or drops the ±5° claim |
-| [ ] | R-20 | A | Serve MediaPipe WASM and models from the app itself | Camera mode works with venue Wi-Fi off |
-| [ ] | R-21 | B | MongoDB Atlas + hosted HTTPS build | Demo works from a phone |
-| [ ] | R-22 | A+B | 2-minute demo video | Shows therapist goal → patient session → chart |
-| [ ] | R-23 | A+B | Pitch deck: problem, live demo, privacy, business model | Every statistic has a checked source |
-| [ ] | R-24 | A | Hindi and Marathi voice cues | Language switch works |
+| [ ] | R-38 | `videoToOverlay` mapping with tests for mirroring and cropping | 05 | A dot stays on the wrist at every window size |
+| [ ] | R-14 | Arc, target ring, safe-limit mark on the joint | 05 | Follows the patient; right side and angle |
+| [ ] | R-39 | Ghost arm | 05 | Shows the full movement, then fades |
+| [ ] | R-08 | Good, near and fix states with a mark on the joint | 06 | Matches the UIUX.md state table |
+| [ ] | R-40 | Position guide per exercise | 02 | Starts only when the needed joints are visible |
+| [ ] | R-41 | Rep marks and personal best | 12 | Visible without distracting |
+
+**Gate:** someone who has never seen the app completes 3 reps without help.
+
+## Phase 4 — Design and patients (8 – 9 Jan)
+| | ID | Task | FR | Done when |
+|---|---|---|---|---|
+| [ ] | R-42 | Colour, type and spacing variables; IBM Plex Sans (approve the package first) | — | Old colours gone; no purple |
+| [ ] | R-43 | Full-screen exercise view and finish screen | 11 | Match UIUX.md 5.2 and 5.3 |
+| [ ] | R-44 | Patients collection, seed script, patient switcher | 20 | Three sample patients, marked as sample |
+| [ ] | R-10 | Copy target, reps, arm and limit into each session | 11 | Old sessions still load |
+| [ ] | R-45 | Patient "today" screen | 21 | Shows the active plan |
+
+**Gate:** the whole journey looks like one product at 1366×768.
+
+## Phase 5 — Pain, alerts, dashboard (10 – 11 Jan)
+| | ID | Task | FR | Done when |
+|---|---|---|---|---|
+| [ ] | R-46 | Pain score before and after | 09 | Both stored and shown |
+| [ ] | R-47 | `utils/redFlags.js` with tests | 24 | Each PRD rule has a passing and a failing test |
+| [ ] | R-48 | Patient list sorted by urgency | 24 | Meena appears first, with the reason |
+| [ ] | R-12 | Key numbers, history table, target and limit on the chart | 22, 23 | Text matches the data |
+| [ ] | R-49 | +5° suggestion moves to the therapist and respects the safe limit | 25 | The patient can't change the plan |
+| [ ] | R-50 | Physiotherapist reviews thresholds and wording (optional) | — | Notes in DECISIONS.md |
+
+**Gate:** the therapist screen answers "who needs me today?" in 5 seconds.
+
+## Phase 6 — Report and replay (12 – 13 Jan)
+| | ID | Task | FR | Done when |
+|---|---|---|---|---|
+| [ ] | R-51 | One-page report with print styles | 26 | Saves as a clean A4 PDF |
+| [ ] | R-52 | Record joint positions at 10 per second, with the checkbox | 27 | Nothing is stored when it is off |
+| [ ] | R-53 | Replay API and player | 27 | A saved session plays back |
+
+**Gate:** both work from the history table.
+
+## Phase 7 — Hand grip or catch-up (14 Jan)
+| | ID | Task | FR | Done when |
+|---|---|---|---|---|
+| [ ] | R-54 | Hand grip | 14 | 10 real grips count correctly |
+| [ ] | R-55 | Starting-range check | 13 | Best of 3 is shown |
+| [ ] | R-15 | WebXR view in an emulator | 32 | Webcam mode unchanged |
+
+**Gate:** none. If any earlier gate is open, spend this day there.
+
+## Phase 8 — Harden and rehearse (15 – 16 Jan). No new features.
+| | ID | Task | FR | Done when |
+|---|---|---|---|---|
+| [ ] | R-20 | Serve tracking files and font locally | 30 | Full session with Wi-Fi off |
+| [ ] | R-56 | One start command; API on `127.0.0.1` only | 30 | Works after a restart |
+| [ ] | R-57 | Run all of TEST-PLAN.md | — | Results filled in |
+| [ ] | R-22 | Record the backup video | — | On the laptop and a USB stick |
+| [ ] | R-23 | Slides; every figure has a checked source | — | 5 timed rehearsals |
+
+**Gate:** two full demos in a row without touching the code.
+
+## Final (17 – 18 Jan)
+Tag the rehearsed version first (`git tag final-ready`). Then fix only what breaks the demo, and rehearse.
+
+## Cut order (cut from the top)
+1. WebXR (R-15)
+2. Starting-range check (R-55)
+3. Hand grip (R-54)
+4. Personal-best marks (R-41)
+5. 3D replay (R-52, R-53)
+6. Report (R-51)
+
+Never cut: tracking, arm choice, safe limit, stop button, AR arc, pain check, offline.
+
+## Finished before this plan
+R-01 to R-07, R-09, R-11 and R-13, on `gaurav`. They were tested in mock mode; Phase 1 checks R-01, R-06 and R-07 with a real camera.
+
+## Dropped
+| ID | Task | Why |
+|---|---|---|
+| R-18, R-21 | Hosting | Laptop only, by choice |
+| R-24 | Hindi and Marathi | English only, by choice |

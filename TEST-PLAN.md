@@ -1,0 +1,90 @@
+# TEST-PLAN.md — proof that it works
+
+Write real numbers here, including bad ones. An empty cell means "not tested", never "fine".
+
+## 1. Tracking speed (Phase 1)
+Same laptop, plugged in, same room and light. 30 seconds each, from the developer panel (R-27).
+
+| Date | Change | Resolution | Poses per second | Processing time (ms) | Movement to screen (ms) |
+|---|---|---|---|---|---|
+| | Starting point | | | | |
+| | Hand model off (R-29) | | | | |
+| | 640×480, one pose per frame (R-30) | | | | |
+| | Fewer re-renders (R-31) | | | | |
+| | One Euro filter (R-32) | | | | |
+
+**Movement to screen:** film your arm and the laptop screen together in phone slow motion. Count frames between your arm starting and the drawn arm starting. At 240 fps, one frame is about 4 ms.
+
+## 2. Angle accuracy (R-19)
+A second person holds a protractor or goniometer at the joint. Hold each angle for 3 seconds; repeat 3 times and write the average.
+
+| Exercise | Stand | True | 2D | 3D | Better error |
+|---|---|---|---|---|---|
+| Shoulder flexion | Side-on | 45° | | | |
+| | | 90° | | | |
+| | | 135° | | | |
+| Shoulder abduction | Facing | 45° | | | |
+| | | 90° | | | |
+| | | 135° | | | |
+| Elbow flexion | Side-on | 45° | | | |
+| | | 90° | | | |
+| | | 120° | | | |
+
+Say in the pitch exactly what was measured: "average error of X° over N readings on one person".
+
+## 3. Rep counting
+| Exercise | 10 correct reps | 5 with bad form | 5 that stop short |
+|---|---|---|---|
+| Expected | 10 | 0 | 0 |
+| Shoulder flexion | | | |
+| Shoulder abduction | | | |
+| Elbow flexion | | | |
+| Hand grip | | n/a | |
+
+## 4. Safety
+Test on a healthy person, with a safe limit well inside their comfortable range.
+- [ ] Passing the limit warns on screen and by voice, even right after another voice cue
+- [ ] No false warning in 10 reps at the target
+- [ ] The rep over the limit gets no credit and is stored as an event
+- [ ] Pain of 7 or more shows the advice before starting
+- [ ] Stop works mid-rep and saves the finished reps
+- [ ] A target above the limit is refused by the form and by the API
+
+## 5. Conditions
+| Condition | Tracks? | Notes |
+|---|---|---|
+| Bright room | | |
+| Dim room | | |
+| Window behind the person | | |
+| Loose or long sleeves | | |
+| A second person walks past | | |
+| 1.5 m away | | |
+| 2.5 m away | | |
+
+## 6. People (Phases 3 and 8)
+3 to 5 healthy adults who have not seen the app. Don't help; write down where they stop.
+
+| Person | Time to first rep | Finished without help? | Got stuck at |
+|---|---|---|---|
+| | | | |
+
+Agree beforehand: they can stop at any time and no video is kept. Don't test on patients without a physiotherapist present.
+
+## 7. Physiotherapist review (optional, R-50)
+1. Are the stand positions and form rules right for each exercise?
+2. Are the alert thresholds sensible: pain up by 3, reach down by 10°, 3 days missed?
+3. Which number would you look at first?
+4. What would stop you from using this with a patient?
+
+## 8. Offline and recovery
+- [ ] Wi-Fi off, laptop restarted: full session, save, dashboard, report
+- [ ] Camera unplugged or blocked: clear message, mock mode works
+- [ ] MongoDB service stopped: results stay on screen, sample data is labelled
+- [ ] Page refreshed mid-session: the app returns to a usable screen
+- [ ] A stranger on the same Wi-Fi can't open the API
+
+## 9. Automatic tests
+```powershell
+cd client; npm test
+```
+Every new rule in `utils/` needs a test, including one that should fail the rule.

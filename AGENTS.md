@@ -1,17 +1,18 @@
 # AGENTS.md — rules for every AI assistant (Claude, Codex, Antigravity)
 
-RehabXR: webcam-based upper-limb physiotherapy prototype (Realms 2.0, MED-01).
+RehabXR: webcam-based AR arm-exercise coach and therapist dashboard, a prototype (Realms 2.0, MED-01).
 This file is the single source of AI instructions. `CLAUDE.md` only imports it.
 
 ## Read first, in this order
 1. [HANDOVER.md](HANDOVER.md): where things stand
 2. [CONSTRAINTS.md](CONSTRAINTS.md): what you must never touch
 3. [ROADMAP.md](ROADMAP.md): pick exactly one task
-4. As needed: [ARCHITECTURE.md](ARCHITECTURE.md), [FLOW.md](FLOW.md), [MENTAL-MODEL.md](MENTAL-MODEL.md), [BUGS.md](BUGS.md)
+4. For what to build: [PRD.md](PRD.md), [TRD.md](TRD.md), [UIUX.md](UIUX.md)
+5. As needed: [TEST-PLAN.md](TEST-PLAN.md), [ARCHITECTURE.md](ARCHITECTURE.md), [FLOW.md](FLOW.md), [MENTAL-MODEL.md](MENTAL-MODEL.md), [BUGS.md](BUGS.md)
 
 ## Work rules
 1. One roadmap task per prompt and per pull request. Note other problems in BUGS.md; don't fix them in passing.
-2. Ask which role the user is (Dev A or Dev B, see ROADMAP.md) before editing owned files.
+2. One person builds most of this. Work on the current phase in ROADMAP.md; don't start a later phase while its gate is open, unless the user says so.
 3. Read the file and every caller before changing it. Never invent an API, package, file or result.
 4. Smallest change that fully works. Edit, don't rewrite whole files.
 5. Change a data contract (payload, schema, component props) only if both sides change in the same pull request and ARCHITECTURE.md is updated.
@@ -31,11 +32,10 @@ React 18 + Vite 6 (client), Node + Express 4 + Mongoose 9 (server), MongoDB, Med
 - Validate every API payload in `server/routes/api.js`, including its type.
 
 ## Styling
+- Follow [UIUX.md](UIUX.md): calm, clinical, professional. **No purple, violet or indigo.**
 - Hand-written classes in `client/src/styles.css`. Tailwind is installed, but components don't use utility classes; follow the existing pattern.
-- Patient screen is read from a few feet away: rep and angle readouts at least 36px, buttons at least 48px tall (PDF target, not audited against the current code).
-- Status colours (PDF tokens): valid `#10B981`, near target `#F59E0B`, error `#EF4444`, brand `#0F766E`, slate `#0F172A` / `#F8FAFC`.
-- Current code uses other greens (`#16b89a`, `#18b899`). Match what is there unless the task is a restyle.
-- Status is never shown by colour alone: pair it with text or voice.
+- Until R-42 adds the colour variables, match the existing colours. After it, use only the variables.
+- Status is never shown by colour alone: pair it with text, shape or voice.
 - Keep existing `aria-*` labels and `role="status"` live regions.
 
 ## Wording
