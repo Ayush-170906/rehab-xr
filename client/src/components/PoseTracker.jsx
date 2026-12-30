@@ -4,7 +4,7 @@ import { createExerciseSession, stepExerciseSession } from "../utils/exerciseSes
 import { EXERCISES, exerciseReading, mockArm } from "../utils/exercises.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
-import { armMetrics } from "../utils/poseMetrics.js";
+import { armMetrics, torsoTilt } from "../utils/poseMetrics.js";
 import { blockingKey, createPositionTracker, guidanceFor, stabilizePosition } from "../utils/positionGuide.js";
 import DebugPanel from "./DebugPanel.jsx";
 import usePoseTracking from "../hooks/usePoseTracking.js";
@@ -176,7 +176,7 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
     }
     const pose = armMetrics(frame, side, METHOD);
     const now = performance.now();
-    const step = pose && stepExerciseSession(engineRef.current, pose, now);
+    const step = pose && stepExerciseSession(engineRef.current, { ...pose, tilt: torsoTilt(frame, side) }, now);
     setPartlyVisible(!step);
     if (!step) return;
     statsRef.current.raw = exerciseReading(exercise, pose)?.value;

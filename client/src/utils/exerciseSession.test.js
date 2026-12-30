@@ -99,3 +99,29 @@ test("10 normal reps raise no false warning", () => {
   move(session, { peak: 128, reps: 10, frame: straight });
   assert.equal(session.stats.overLimitCount, 0);
 });
+
+// Upright at rest, tilted by `lean` degrees while the arm is raised.
+const leans = (lean, base = 0) => (v) => ({ angle: v, elbowAngle: 178, tilt: v > 40 ? base + lean : base });
+
+test("leaning during the raise earns no rep and says so", () => {
+  const session = createExerciseSession(plan);
+  const { steps } = move(session, { peak: 125, reps: 3, frame: leans(20) });
+  assert.equal(steps.at(-1).reps, 0);
+  assert.ok(steps.some((step) => step.message === "Stand tall — rep paused" && step.tone === "fix"));
+});
+
+test("a small lean still counts", () => {
+  const session = createExerciseSession(plan);
+  assert.equal(move(session, { peak: 125, reps: 3, frame: leans(8) }).steps.at(-1).reps, 3);
+});
+
+test("someone who always stands a little tilted is not flagged", () => {
+  const session = createExerciseSession(plan);
+  assert.equal(move(session, { peak: 125, reps: 3, frame: leans(0, 10) }).steps.at(-1).reps, 3);
+});
+
+test("a bent elbow is named before a lean", () => {
+  const session = createExerciseSession(plan);
+  const { steps } = move(session, { peak: 125, frame: (v) => ({ angle: v, elbowAngle: 130, tilt: v > 40 ? 25 : 0 }) });
+  assert.ok(!steps.some((step) => step.message.startsWith("Stand tall")));
+});

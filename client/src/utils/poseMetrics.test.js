@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { armMetrics } from "./poseMetrics.js";
+import { armMetrics, torsoTilt } from "./poseMetrics.js";
 
 const W = 1280;
 const H = 720;
@@ -41,4 +41,16 @@ test("a hidden wrist gives no elbow angle", () => {
 
 test("3d uses world points and returns null without them", () => {
   assert.equal(armMetrics(frame(90), "right", "3d"), null);
+});
+
+// Hip-to-shoulder line tilted by `degrees` in a wide picture.
+function leaning(degrees) {
+  const r = (degrees * Math.PI) / 180;
+  return frame(90, { 12: point(640 + 200 * Math.sin(r), 500 - 200 * Math.cos(r)) });
+}
+
+test("measures how far the trunk is tilted", () => {
+  assert.ok(Math.abs(torsoTilt(leaning(0), "right")) < 0.5);
+  assert.ok(Math.abs(torsoTilt(leaning(20), "right") - 20) < 0.5);
+  assert.equal(torsoTilt(frame(90, { 24: point(640, 500, 0.1) }), "right"), null);
 });

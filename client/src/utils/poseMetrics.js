@@ -24,3 +24,11 @@ export function armMetrics(frame, side, method) {
   if (angle === null) return null;
   return { angle, elbowAngle: isSeen(wrist) ? jointAngle(flat(shoulder), flat(elbow), flat(wrist)) : null };
 }
+
+// Tilt of the hip-to-shoulder line from upright, in degrees, in the picture. Null if hidden.
+export function torsoTilt({ landmarks, width, height }, side) {
+  const shoulder = landmarks?.[ARMS[side].shoulder];
+  const hip = landmarks?.[ARMS[side].hip];
+  if (!isSeen(shoulder) || !isSeen(hip)) return null;
+  return (Math.atan2((shoulder.x - hip.x) * width, (hip.y - shoulder.y) * height) * 180) / Math.PI;
+}

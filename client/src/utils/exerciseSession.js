@@ -4,6 +4,9 @@ import { EXERCISES, exerciseReading } from "./exercises.js";
 import { createOneEuro } from "./oneEuro.js";
 import { createSession, recordFrame, summarize } from "./sessionSummary.js";
 
+const LEAN_LIMIT = 15; // degrees away from the person's own upright
+const BASELINE_READINGS = 10;
+
 // The safety warning wins over every other message.
 const overWarning = (exercise) => ({ message: exercise.overCue, tone: "over", cue: exercise.overCue });
 
@@ -16,9 +19,23 @@ export function createExerciseSession(plan) {
       maxSafeAngle: plan.maxSafeAngle,
     }),
     stats: createSession(),
-    filters: { angle: createOneEuro(), elbow: createOneEuro() },
+    filters: { angle: createOneEuro(), elbow: createOneEuro(), tilt: createOneEuro() },
+    upright: { total: 0, readings: 0 },
     summary: null,
   };
+}
+
+// Normal posture is learned from the first readings at rest, then stays fixed.
+function isLeaning({ upright }, tilt, atRest) {
+  if (tilt === null) return false;
+  if (upright.readings < BASELINE_READINGS) {
+    if (atRest) {
+      upright.total += tilt;
+      upright.readings += 1;
+    }
+    return false;
+  }
+  return Math.abs(tilt - upright.total / upright.readings) > LEAN_LIMIT;
 }
 
 export function finishExerciseSession(session, nowMs, { early = false } = {}) {
@@ -31,7 +48,7 @@ export function finishExerciseSession(session, nowMs, { early = false } = {}) {
 }
 
 // One reading from the camera or mock mode. Returns null when a needed joint is hidden.
-export function stepExerciseSession(session, { angle, elbowAngle }, nowMs) {
+export function stepExerciseSession(session, { angle, elbowAngle, tilt = null }, nowMs) {
   const exercise = EXERCISES[session.plan.exercise];
   const smooth = (filter, value) => (value === null ? null : filter(value, nowMs));
   const reading = exerciseReading(session.plan.exercise, {
@@ -51,7 +68,9 @@ export function stepExerciseSession(session, { angle, elbowAngle }, nowMs) {
     return { ...state(), message, tone: "done", cue: null, finishedNow: false };
   }
 
-  const badForm = recordFrame(session.stats, { angle: value, badForm: !reading.formOk, now: nowMs });
+  const smoothTilt = smooth(session.filters.tilt, tilt);
+  const leaning = exercise.checksLean && isLeaning(session, smoothTilt, value <= exercise.rest);
+  const badForm = recordFrame(session.stats, { angle: value, badForm: !reading.formOk || leaning, now: nowMs });
   const counted = updateRepCounter(session.counter, value, { formOk: !badForm });
   session.counter = counted.state;
   if (counted.overStarted) session.stats.overLimitCount += 1;
@@ -69,9 +88,10 @@ export function stepExerciseSession(session, { angle, elbowAngle }, nowMs) {
     tone = "done";
     cue = "Rep completed";
   } else if (badForm) {
-    message = `${exercise.formCue} — rep paused`;
+    const fix = reading.formOk ? "Stand tall" : exercise.formCue;
+    message = `${fix} — rep paused`;
     tone = "fix";
-    cue = exercise.formCue;
+    cue = fix;
   } else if (repCompleted) {
     message = "Rep completed — nice work!";
     cue = "Rep completed";
