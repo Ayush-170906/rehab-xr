@@ -12,7 +12,7 @@ function greeting(hour) {
 }
 
 // What to do today. The camera is not switched on until Start is pressed.
-export default function TodayScreen({ patient, plan, best, progress, today, days, picked, carriedPain, onPick, onStart, onSkip }) {
+export default function TodayScreen({ patient, plan, best, progress, today, days, picked, carriedPain, onPick, onStart, onSkip, onProgress }) {
   const [pain, setPain] = useState(carriedPain ?? null);
   // The sessions may arrive after the screen; a score already chosen is kept.
   useEffect(() => { if (carriedPain != null) setPain((chosen) => chosen ?? carriedPain); }, [carriedPain]);
@@ -43,7 +43,11 @@ export default function TodayScreen({ patient, plan, best, progress, today, days
   return (
     <section className="today" aria-labelledby="today-title">
       <div className="today-text">
-        <h1 id="today-title" ref={heading} tabIndex={-1}>{greeting(new Date().getHours())}, {patient.name}</h1>
+        <div className="today-heading">
+          <h1 id="today-title" ref={heading} tabIndex={-1}>{greeting(new Date().getHours())}, {patient.name}</h1>
+          <button type="button" className="secondary-button" onClick={onProgress}>My progress</button>
+        </div>
+        {patient.message && <p className="today-message"><strong>Message from your therapist:</strong> {patient.message}</p>}
         {paused && <p className="today-state" role="status">Your therapist has paused your plan.</p>}
         {status === "done" && <p className="today-state" role="status">You have done today's exercises. Well done.</p>}
         {status === "rest" && !offer && <p className="today-state" role="status">Rest day. Your next exercise day is {nextExerciseDay(days, new Date())}.</p>}

@@ -25,8 +25,9 @@ export default function TherapistDash({ patient, connected, onBack, onPatientCha
   const [tab, setTab] = useState("overview");
   const [chartExercise, setChartExercise] = useState(null); // null: the one done last
   const [sessions, setSessions] = useState(undefined); // undefined: loading, null: couldn't load
-  const [notes, setNotes] = useState(patient.notes ?? ""); // kept while the report or a replay is open
-  const [notesState, setNotesState] = useState(""); // "" | "saving" | an error message
+  // The notes and the message, kept while the report or a replay is open.
+  const [texts, setTexts] = useState({ notes: patient.notes ?? "", message: patient.message ?? "" });
+  const [textStates, setTextStates] = useState({}); // "saving" or an error message, per field
   const practice = patientId.startsWith("practice-");
   const [removing, setRemoving] = useState(""); // "" | "ask" | "busy" | an error message
   async function removePatient() {
@@ -38,15 +39,16 @@ export default function TherapistDash({ patient, connected, onBack, onPatientCha
       setRemoving(`Not removed. ${error.message}`);
     }
   }
-  async function saveNotes() {
-    setNotesState("saving");
+  async function saveText(field) {
+    const report = (state) => setTextStates((now) => ({ ...now, [field]: state }));
+    report("saving");
     try {
-      const { patient: saved } = await sendJson("PUT", `/api/patients/${patientId}/notes`, { notes });
-      setNotes(saved.notes ?? "");
-      onPatientChanged({ ...patient, notes: saved.notes, notesAt: saved.notesAt });
-      setNotesState("");
+      const { patient: saved } = await sendJson("PUT", `/api/patients/${patientId}/${field}`, { [field]: texts[field] });
+      setTexts((now) => ({ ...now, [field]: saved[field] ?? "" }));
+      onPatientChanged(saved);
+      report("");
     } catch (error) {
-      setNotesState(`Not saved. ${error.message}`);
+      report(`Not saved. ${error.message}`);
     }
   }
   const heading = useRef(null);
@@ -82,17 +84,14 @@ export default function TherapistDash({ patient, connected, onBack, onPatientCha
   const { part, unit } = EXERCISES[exercise];
   const show = (value, unit) => (value === null ? "–" : `${value}${unit}`);
 
-  if (view === "report") {
-    return (
-      <Report patient={patient} connected={connected} sessions={all} plan={plan} exercise={exercise} side={side} onBack={() => setView(null)} />
-    );
-  }
-  if (view) return <ReplayView session={view} name={patient.name} onBack={() => setView(null)} />;
-
   const panel = (id) => ({ role: "tabpanel", id: `panel-${id}`, "aria-labelledby": `tab-${id}`, hidden: tab !== id });
 
+  // The page stays mounted behind the report and the replay, so unsaved edits are not lost.
   return (
-    <section aria-labelledby="dashboard-title">
+    <>
+    {view === "report" && <Report patient={patient} connected={connected} sessions={all} plan={plan} exercise={exercise} side={side} onBack={() => setView(null)} />}
+    {view && view !== "report" && <ReplayView session={view} name={patient.name} onBack={() => setView(null)} />}
+    <section aria-labelledby="dashboard-title" hidden={Boolean(view)}>
       <button type="button" className="secondary-button back-button" onClick={onBack}>Patients</button>
       <div className="page-heading">
         <div>
@@ -129,7 +128,7 @@ export default function TherapistDash({ patient, connected, onBack, onPatientCha
           <div className="chart-area">
             {!chartData.length ? (
               <p className="chart-empty">{sessions === undefined ? "Loading…" : "No sessions for this exercise and arm yet."}</p>
-            ) : tab === "overview" && (
+            ) : tab === "overview" && !view && (
               <ResponsiveContainer width="100%" height="100%">
                 <ReachChart data={chartData} exercise={exercise} />
               </ResponsiveContainer>
@@ -144,20 +143,30 @@ export default function TherapistDash({ patient, connected, onBack, onPatientCha
       </div>
 
       <div {...panel("history")}>
-        {all.length > 0 ? <HistoryTable sessions={all} onPlay={open} /> : <p className="muted">{sessions === undefined ? "Loading…" : "No sessions yet."}</p>}
+        {all.length > 0 ? <HistoryTable sessions={all} onPlay={open} comments /> : <p className="muted">{sessions === undefined ? "Loading…" : "No sessions yet."}</p>}
       </div>
 
       <div {...panel("notes")}>
-        <div className="panel notes-panel">
-          <label htmlFor="notes">Notes <span>only for the therapist</span></label>
-          <textarea id="notes" rows={4} maxLength={600} value={notes} disabled={!connected} onChange={(event) => { setNotes(event.target.value); setNotesState(""); }} />
-          <div className="notes-actions">
-            <button type="button" className="secondary-button" disabled={!connected || notesState === "saving" || notes.trim() === (patient.notes ?? "")} onClick={saveNotes}>{notesState === "saving" ? "Saving…" : "Save notes"}</button>
-            <p role="status">
-              {!connected ? "Notes need the database." : notesState && notesState !== "saving" ? notesState : patient.notesAt && notes.trim() === patient.notes ? `Saved ${shortDate(patient.notesAt)}` : ""}
-            </p>
-          </div>
-        </div>
+        {[
+          ["message", "Message to the patient", "the patient sees this", 300, 3],
+          ["notes", "Notes", "only for the therapist", 600, 4],
+        ].map(([field, label, hint, maxLength, rows]) => {
+          const state = textStates[field];
+          const savedText = patient[field] ?? "";
+          const savedAt = patient[`${field}At`];
+          return (
+            <div className="panel notes-panel" key={field}>
+              <label htmlFor={field}>{label} <span>{hint}</span></label>
+              <textarea id={field} rows={rows} maxLength={maxLength} value={texts[field]} disabled={!connected} onChange={(event) => { setTexts({ ...texts, [field]: event.target.value }); setTextStates({ ...textStates, [field]: "" }); }} />
+              <div className="notes-actions">
+                <button type="button" className="secondary-button" disabled={!connected || state === "saving" || texts[field].trim() === savedText} onClick={() => saveText(field)}>{state === "saving" ? "Saving…" : `Save ${field}`}</button>
+                <p role="status">
+                  {!connected ? "Needs the database." : state && state !== "saving" ? state : savedAt && texts[field].trim() === savedText ? `Saved ${shortDate(savedAt)}` : ""}
+                </p>
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {practice && connected && (
@@ -177,5 +186,6 @@ export default function TherapistDash({ patient, connected, onBack, onPatientCha
         </div>
       )}
     </section>
+    </>
   );
 }

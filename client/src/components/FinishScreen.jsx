@@ -15,6 +15,7 @@ export default function FinishScreen({ summary, painBefore, saveState, suggestio
   useEffect(() => { top.current?.focus(); }, []);
   const [painAfter, setPainAfter] = useState(null);
   const [keepReplay, setKeepReplay] = useState(false); // always the patient's own choice
+  const [comment, setComment] = useState("");
 
   const { reps, targetReps, maxAngle, mock } = summary;
   const nothingDone = reps === 0;
@@ -61,10 +62,16 @@ export default function FinishScreen({ summary, painBefore, saveState, suggestio
           </label>
         )}
         {saved && next && high && <p className="pain-warning" role="alert">Your pain is high. Stop here for today or contact your physiotherapist.</p>}
+        {!mock && !saved && (
+          <label className="comment-box">
+            Anything to tell your therapist? <span className="muted">optional</span>
+            <input value={comment} maxLength={200} onChange={(event) => setComment(event.target.value)} disabled={saving} />
+          </label>
+        )}
         <div className="today-actions">
           {offerNext && <button type="button" className="primary-button large" onClick={() => onNext(painAfter, next.exercise)}>Next: {nameOf(next.exercise)}</button>}
           {!mock && !saved && (
-            <button type="button" className="primary-button large" onClick={() => onSave(painAfter, keepReplay)} disabled={painAfter === null || saving}>
+            <button type="button" className="primary-button large" onClick={() => onSave(painAfter, keepReplay, comment)} disabled={painAfter === null || saving}>
               {saving ? "Saving…" : failed ? "Try again" : "Save session"}
             </button>
           )}

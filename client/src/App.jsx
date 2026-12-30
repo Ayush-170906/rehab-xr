@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import Navbar from "./components/Navbar.jsx";
 import PoseTracker from "./components/PoseTracker.jsx";
 import FinishScreen from "./components/FinishScreen.jsx";
+import MyProgress from "./components/MyProgress.jsx";
 import TodayScreen from "./components/TodayScreen.jsx";
 import TherapistDash from "./components/TherapistDash.jsx";
 import PatientList from "./components/PatientList.jsx";
@@ -18,7 +19,7 @@ const DEFAULT_PLAN = completePlan({ exercise: DEFAULT_EXERCISE });
 
 export default function App() {
   const [mode, setMode] = useState("patient");
-  const [screen, setScreen] = useState("today"); // "today" | "exercise" | "finish"
+  const [screen, setScreen] = useState("today"); // "today" | "progress" | "exercise" | "finish"
   const [startInMock, setStartInMock] = useState(false);
   const [rangeFirst, setRangeFirst] = useState(false);
   const [painBefore, setPainBefore] = useState(undefined); // asked on Today, saved with the session
@@ -86,7 +87,7 @@ export default function App() {
     setSaveState((state) => (state.sessionId === sessionId ? { ...state, replay } : state)); // unless they left
   }
 
-  async function saveSession(painAfter, keepReplay) {
+  async function saveSession(painAfter, keepReplay, comment) {
     setSaveState({ status: "saving", message: "" });
     try {
       const { session } = await postJson("/api/sessions", {
@@ -106,6 +107,7 @@ export default function App() {
         startingRange: summary.startingRange,
         painBefore,
         painAfter,
+        comment,
       });
       const replay = keepReplay ? await saveReplay(session._id) : undefined;
       setSaveState({ status: "saved", message: "", sessionId: session._id, replay });
@@ -161,12 +163,14 @@ export default function App() {
   return (
     <div className="app-shell">
       {/* No header while exercising or deciding whether to save: nothing to leave by accident. */}
-      {!(mode === "patient" && screen !== "today") && <Navbar mode={mode} onModeChange={changeMode} patients={people.patients} patient={patient} onPatientChange={choosePatient} />}
+      {!(mode === "patient" && (screen === "exercise" || screen === "finish")) && <Navbar mode={mode} onModeChange={changeMode} patients={people.patients} patient={patient} onPatientChange={choosePatient} />}
       <main className="page-container">
         {!patient ? (
           <p className="muted">Loading…</p>
         ) : mode === "patient" && screen === "today" ? (
-          <TodayScreen key={patientId} patient={patient} plan={plan} best={best} progress={progressLines} today={today} days={programme.days} picked={picked} carriedPain={carriedPain} onPick={setPicked} onStart={startExercise} onSkip={skipToday} />
+          <TodayScreen key={patientId} patient={patient} plan={plan} best={best} progress={progressLines} today={today} days={programme.days} picked={picked} carriedPain={carriedPain} onPick={setPicked} onStart={startExercise} onSkip={skipToday} onProgress={() => setScreen("progress")} />
+        ) : mode === "patient" && screen === "progress" ? (
+          <MyProgress key={patientId} sessions={history} exercises={programme.exercises} onBack={() => setScreen("today")} />
         ) : mode === "patient" && screen === "finish" && summary ? (
           <FinishScreen
             summary={summary}

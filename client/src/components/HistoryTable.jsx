@@ -10,7 +10,7 @@ function pain({ painBefore, painAfter }) {
 const times = (count) => `${count} ${count === 1 ? "time" : "times"}`;
 
 // Every exercise, newest first. Also the chart in words. Without `onPlay` there is no replay column.
-export default function HistoryTable({ sessions, caption = "History", onPlay }) {
+export default function HistoryTable({ sessions, caption = "History", onPlay, comments = false }) {
   return (
     <div className="panel history-panel">
       <table className="history">
@@ -22,7 +22,10 @@ export default function HistoryTable({ sessions, caption = "History", onPlay }) 
           {sessions.map((session, index) => (
             <tr key={session._id ?? `${session.createdAt}-${session.exercise}`}>
               <td>{shortDate(session.createdAt)}</td>
-              <td>{EXERCISES[session.exercise]?.name ?? session.exercise}</td>
+              <td>
+                {EXERCISES[session.exercise]?.name ?? session.exercise}
+                {comments && session.comment && <span className="comment">Patient: {session.comment}</span>}
+              </td>
               {session.skipped ? <td colSpan={3}>Skipped</td> : (
                 <>
                   <td>
