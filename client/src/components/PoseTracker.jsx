@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { cancelVoiceCues, setPositioningAlertActive, speakCue } from "../utils/voiceCues.js";
 import { createExerciseSession, finishExerciseSession, stepExerciseSession } from "../utils/exerciseSession.js";
-import { EXERCISES, exerciseReading, mockArm } from "../utils/exercises.js";
+import { EXERCISES, exerciseReading } from "../utils/exercises.js";
+import { mockFrame } from "../utils/mockFrame.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
 import { armMetrics, torsoTilt } from "../utils/poseMetrics.js";
@@ -13,6 +14,8 @@ const SKELETON_VISIBILITY_THRESHOLD = 0.2;
 const DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
 // 2D is correct when side-on; "?method=3d" compares MediaPipe's estimated depth.
 const METHOD = new URLSearchParams(window.location.search).get("method") === "3d" ? "3d" : "2d";
+const MOCK_LEAD_IN_MS = 3000; // stands still first, as a patient would
+const MOCK_REP_MS = 6000;
 const UPPER_BODY_CONNECTIONS = [
   [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
   [11, 23], [23, 24], [24, 12],
@@ -21,8 +24,7 @@ function isVisible(point, threshold = SKELETON_VISIBILITY_THRESHOLD) {
   return Boolean(point && (point.visibility ?? 0) >= threshold);
 }
 
-function drawPose(canvas, video, landmarks, tone) {
-  if (!canvas || !video?.videoWidth || !landmarks) return;
+function drawPose(canvas, { landmarks, mock }, tone) {
   const context = canvas.getContext("2d");
   if (!context) return;
   context.lineWidth = Math.max(3, canvas.width / 220);
@@ -53,6 +55,13 @@ function drawPose(canvas, video, landmarks, tone) {
     context.fill();
     context.stroke();
   }
+  // The pretend patient has no picture behind it, so give it a head.
+  if (mock) {
+    const nose = toCanvas(landmarks[0]);
+    context.beginPath();
+    context.arc(nose.x, nose.y, canvas.height * 0.06, 0, Math.PI * 2);
+    context.stroke();
+  }
 }
 
 function clearCanvas(canvas) {
@@ -60,11 +69,11 @@ function clearCanvas(canvas) {
   if (context) context.clearRect(0, 0, canvas.width, canvas.height);
 }
 
-function prepareCanvas(canvas, video) {
-  if (!canvas || !video?.videoWidth || !video?.videoHeight) return false;
-  if (canvas.width !== video.videoWidth || canvas.height !== video.videoHeight) {
-    canvas.width = video.videoWidth;
-    canvas.height = video.videoHeight;
+function prepareCanvas(canvas, { width, height }) {
+  if (!canvas || !width || !height) return false;
+  if (canvas.width !== width || canvas.height !== height) {
+    canvas.width = width;
+    canvas.height = height;
   }
   clearCanvas(canvas);
   return true;
@@ -86,6 +95,8 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
   const positionTrackerRef = useRef(createPositionTracker());
   const positionStatusRef = useRef(null);
   const positionBannerDimTimerRef = useRef(null);
+  const handleFrameRef = useRef(null);
+  handleFrameRef.current = handleFrame;
   const [mockMode, setMockMode] = useState(false);
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [partlyVisible, setPartlyVisible] = useState(false);
@@ -196,7 +207,6 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
 
   function handleFrame(frame) {
     const { landmarks, width, height, now, startedAt, captureTime } = frame;
-    const video = videoRef.current;
     const canvas = canvasRef.current;
     const positionTracker = positionTrackerRef.current;
     const { stand, needsWrist } = EXERCISES[planRef.current.exercise];
@@ -204,12 +214,13 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
     if (position.changed) updatePositionBanner(position.key);
     if (landmarks) measure(frame);
     else if (overRef.current) showOverWarning("");
-    if (prepareCanvas(canvas, video) && landmarks) {
+    if (prepareCanvas(canvas, frame) && landmarks) {
       const { activeKey } = positionTracker;
       let tone = activeKey ? guidanceFor(activeKey, planRef.current.side).tone : "amber";
       if (overRef.current) tone = "red";
-      drawPose(canvas, video, landmarks, tone);
+      drawPose(canvas, frame, tone);
     }
+    if (frame.mock) return;
     statsRef.current.width = width;
     statsRef.current.height = height;
     const finishedAt = performance.now();
@@ -271,12 +282,10 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
       // Peaks between the target and the safe limit, so pretend movement never warns.
       const peak = current.targetAngle + Math.min(8, (current.maxSafeAngle - current.targetAngle) / 2);
       const now = performance.now();
-      const phase = (((now - startedAt) / 1000) % 8) * (Math.PI / 4);
-      const value = rest + ((peak - rest) * (1 - Math.cos(phase))) / 2;
-      const step = stepExerciseSession(engineRef.current, mockArm(current.exercise, value), now);
-      if (!step) return;
-      publishStep({ ...step, message: step.tone === "normal" && !step.cue ? "Mock movement · follow the ring" : step.message }, now);
-    }, 140);
+      const moving = Math.max(0, now - startedAt - MOCK_LEAD_IN_MS);
+      const value = rest + ((peak - rest) * (1 - Math.cos((2 * Math.PI * moving) / MOCK_REP_MS))) / 2;
+      handleFrameRef.current({ ...mockFrame(current, value), now });
+    }, 33);
     return () => {
       window.clearInterval(timer);
       cancelVoiceCues();
@@ -296,19 +305,11 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
         />
         <canvas
           ref={canvasRef}
-          className={`pose-canvas ${mockMode ? "camera-video-hidden" : ""}`}
+          className="pose-canvas"
           aria-hidden="true"
         />
-        {mockMode && (
-          <div className="mock-visual" aria-label="Mock pose tracking preview">
-            <div className="mock-head" />
-            <div className="mock-body" />
-            <div className="mock-arm" />
-            <span className="mock-label">MOCK POSE PREVIEW</span>
-          </div>
-        )}
         {cameraStatus !== "ready" && !mockMode && <div className="camera-placeholder"><span className="camera-icon">◎</span><span>Camera preview appears here</span></div>}
-        {cameraStatus === "ready" && !mockMode && positionStatus && (
+        {(cameraStatus === "ready" || cameraStatus === "mock") && positionStatus && (
           <div className={`position-banner ${positionStatus.tone} ${positionBannerDimmed ? "dimmed" : ""}`} role="status" aria-live="polite">
             {positionStatus.text}
           </div>

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { completePlan, exerciseReading, mockArm, planErrors } from "./exercises.js";
+import { completePlan, exerciseReading, planErrors } from "./exercises.js";
 
 const plan = {
   exercise: "shoulder-flexion", side: "right", targetAngle: 120, targetReps: 8, maxSafeAngle: 135,
@@ -17,12 +17,6 @@ test("elbow bend measures the elbow and needs a still upper arm", () => {
   assert.deepEqual(exerciseReading("elbow-flexion", { angle: 10, elbowAngle: 60 }), { value: 120, formOk: true });
   assert.equal(exerciseReading("elbow-flexion", { angle: 40, elbowAngle: 60 }).formOk, false);
   assert.equal(exerciseReading("elbow-flexion", { angle: 10, elbowAngle: null }), null);
-});
-
-test("the pretend arm reads back the value it was given", () => {
-  for (const id of ["shoulder-flexion", "shoulder-abduction", "elbow-flexion"]) {
-    assert.deepEqual(exerciseReading(id, mockArm(id, 100)), { value: 100, formOk: true });
-  }
 });
 
 test("an old plan gets an arm and a safe limit", () => {

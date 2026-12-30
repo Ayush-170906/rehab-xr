@@ -52,13 +52,6 @@ export function exerciseReading(id, { angle, elbowAngle }) {
   return EXERCISES[id].read({ angle, elbowAngle });
 }
 
-// Arm angles that read back as `value`; used by mock mode.
-export function mockArm(id, value) {
-  return id === "elbow-flexion"
-    ? { angle: 0, elbowAngle: 180 - value }
-    : { angle: value, elbowAngle: 180 };
-}
-
 // Fills what older saved plans don't have.
 export function completePlan(plan) {
   const exercise = EXERCISES[plan.exercise];
