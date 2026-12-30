@@ -87,7 +87,7 @@ Status: Done / Part / New.
 | FR-34 | Therapist notes | Saved per patient and printed on the report; never shown to the patient | Should | Built |
 | FR-35 | Practice patients | Add and remove made-up patients for demonstrations; never real people | Could | Built |
 | FR-36 | Patient progress | Two short sentences on the Today screen; a lower reach is not pointed out | Should | Built |
-| FR-37 | Programme | Up to four exercises in the therapist's order, exercise days, pause; the patient sees today's list and is offered the next | Should | Built; camera check needed |
+| FR-37 | Programme | Up to four exercises in the therapist's order, exercise days, pause; the patient sees today's list and is offered the next | Should | Built; owner's camera check passed |
 | FR-38 | Pain between exercises | The score after one exercise is the score before the next; at 7 or more the app advises stopping | Should | Built |
 | FR-39 | Reviewed alerts | "Mark as reviewed" clears the list until a newer session raises an alert; the report still shows the alert | Should | Built |
 | FR-40 | Change history | Each plan, order, day and pause change with date, old and new value; not who, as there is no login | Could | Built |

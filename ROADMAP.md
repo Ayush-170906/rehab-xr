@@ -141,9 +141,9 @@ Branch `dashboards`. Feature stop 12 Jan; unfinished steps are dropped so Phase 
 | [x] | R-64 | Reviewed alerts, change history, today's state in the list | 39, 40 | Alert clears and comes back with a new session |
 | [x] | R-65 | Message, comment, My progress | 41 to 43 | Both directions shown |
 | [x] | R-66 | Phone-size screens | 44 | Checked at 360, 375, 768 and 1366 px |
-| [ ] | R-67 | Real camera: two exercises in a row (TEST-PLAN rows 25 and 26) | 37 | Owner's check, before merging |
+| [x] | R-67 | Real camera: two exercises in a row (TEST-PLAN rows 25 and 26) | 37 | Owner's check, before merging |
 
-**Gate (open):** R-67.
+**Gate:** passed. Owner's camera check, then merged into `gaurav`.
 
 ## Final (17 – 18 Jan)
 Tag the rehearsed version first (`git tag final-ready`). Then fix only what breaks the demo, and rehearse.
