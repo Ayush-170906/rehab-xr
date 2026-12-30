@@ -5,7 +5,7 @@ Rewrite "Now" after every approved change. Keep it short.
 ## Now (2026-12-30)
 - **Code:** branch `dashboards`, cut from `gaurav`, holds Phase 10 (local commits, not pushed). `gaurav` is the version for Round 1. `main` is still `ee40e2c`.
 - **Built:** on `gaurav`, everything through Phase 9. On `dashboards`, several exercises with days and pause, therapist tabs, today's list with pain carried over, reviewed alerts, change history, message, comment, My progress, phone-size screens.
-- **Verified (dashboards):** 237 client and 11 server tests; browser checks with a pretend camera at 360, 375, 768 and 1366 px, and with the database off.
+- **Verified (dashboards):** 237 client and 9 server tests; browser checks with a pretend camera at 360, 375, 768 and 1366 px, and with the database off.
 - **Real camera (owner, 2026-12-30, before Phase 4):** raise arm forward twice and elbow bend once, 8 of 8 reps each.
 - **Not verified:** two exercises in a row with a real camera (TEST-PLAN rows 25, 26); a real phone; a real PDF of the new report line; accuracy figures; Wi-Fi off; start after a restart.
 - **Next (owner):** rows 25 and 26, then merge `dashboards`. Still open from before: TEST-PLAN rows 23, 24 and section 0b, the video, five rehearsals, `git tag final-ready`.
