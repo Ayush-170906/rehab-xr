@@ -74,31 +74,31 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .secondary-button, .mock-toggle { border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
 .mock-toggle.selected { border-color: var(--brand); background: var(--tint); }
 
-/* Patient: camera */
-.plan-line { color: var(--muted); }
-.camera-frame { position: relative; width: min(100%, calc(72vh * var(--camera-aspect, 1.333))); margin: var(--s4) auto 0; aspect-ratio: var(--camera-aspect, 1.333); overflow: hidden; background: var(--ink); }
+/* Patient: exercise fills the window */
+.exercise-stage { position: fixed; inset: 0; z-index: 40; display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: auto auto; align-content: start; gap: var(--s2) var(--s4); padding: var(--s3); overflow: auto; background: var(--page); font-size: 20px; line-height: 28px; --camera-height: calc(100vh - 112px); }
+.exercise-stage h1 { font-size: 20px; line-height: 28px; }
+.camera-frame { position: relative; grid-column: 2; grid-row: 1; width: min(calc(var(--camera-height) * var(--camera-aspect, 1.333)), calc(100vw - 420px)); aspect-ratio: var(--camera-aspect, 1.333); overflow: hidden; background: var(--ink); }
 .camera-video, .pose-canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); }
 .camera-video { opacity: .9; }
 .camera-video-hidden { display: none; }
 .pose-canvas { pointer-events: none; }
 .camera-placeholder { position: absolute; inset: 0; display: grid; place-content: center; color: var(--surface); }
-.camera-status { position: absolute; top: var(--s3); left: var(--s3); z-index: 3; padding: var(--s1) var(--s3); border-radius: var(--r1); background: var(--ink); color: var(--surface); font-size: 14px; font-weight: 500; }
-.camera-error { margin-top: var(--s2); padding: var(--s3) var(--s4); border-left: 4px solid var(--fix); background: var(--surface); color: var(--fix-text); }
-.tracker-controls { display: flex; justify-content: flex-end; gap: var(--s2); margin-top: var(--s3); }
-.tracker-actions { display: flex; flex-wrap: wrap; gap: var(--s2); }
-
-/* Patient: readouts over the camera */
-.hud { position: absolute; left: var(--s3); bottom: var(--s3); z-index: 3; display: flex; align-items: flex-end; gap: var(--s3); }
-.hud-angle, .hud-reps { border-radius: var(--r1); background: var(--ink); color: var(--surface); font-weight: 600; font-variant-numeric: tabular-nums; }
-.hud-angle { padding: 0 var(--s4); font-size: 72px; line-height: 80px; }
-.hud-reps { padding: var(--s2) var(--s4); font-size: 32px; line-height: 40px; }
-.rep-blocks { display: flex; flex-wrap: wrap; gap: var(--s1); max-width: 220px; margin-top: var(--s1); }
-.rep-blocks span { width: 14px; height: 14px; border: 2px solid var(--surface); border-radius: 3px; }
-.rep-blocks span.done { border-color: var(--good); background: var(--good); }
-.stop-button { position: absolute; right: var(--s3); bottom: var(--s3); z-index: 5; min-width: 96px; min-height: 64px; padding: 0 var(--s5); border: 2px solid var(--surface); border-radius: var(--r1); background: var(--ink); color: var(--surface); font-size: 20px; font-weight: 600; }
+.camera-problem { position: absolute; inset: 0; z-index: 6; display: grid; place-content: center; gap: var(--s4); justify-items: center; padding: var(--s5); text-align: center; background: var(--surface); }
+.stage-band { grid-row: 1; display: flex; flex-direction: column; gap: var(--s3); min-width: 0; }
+.stage-left { grid-column: 1; align-items: flex-end; text-align: right; }
+.stage-right { grid-column: 3; align-items: flex-start; }
+.stage-right button { min-height: 64px; font-size: 20px; }
+.stage-angle { margin-top: auto; font-size: 72px; line-height: 80px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stage-reps { font-size: 32px; line-height: 40px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.stage-status { margin-top: auto; color: var(--muted); }
+.stop-button { min-width: 160px; padding: 0 var(--s5); border: 0; border-radius: var(--r1); background: var(--ink); color: var(--surface); font-weight: 600; }
+.stage-debug { grid-column: 1 / -1; margin-top: var(--s7); }
+.rep-blocks { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--s1); max-width: 180px; margin-top: var(--s1); }
+.rep-blocks span { width: 16px; height: 16px; border: 2px solid var(--ink); border-radius: 3px; }
+.rep-blocks span.done { border-color: var(--good-text); background: var(--good-text); }
 
 /* Patient: one instruction under the picture */
-.instruction { display: grid; place-items: center; width: min(100%, calc(72vh * var(--camera-aspect, 1.333))); min-height: 72px; margin: var(--s2) auto 0; padding: var(--s2) var(--s4); border-radius: var(--r1); background: var(--ink); color: var(--surface); font-size: 32px; line-height: 40px; font-weight: 500; text-align: center; }
+.instruction { grid-column: 1 / -1; justify-self: center; display: grid; place-items: center; width: min(100%, calc(var(--camera-height) * var(--camera-aspect, 1.333))); min-height: 72px; margin: 0; padding: var(--s2) var(--s4); border-radius: var(--r1); background: var(--ink); color: var(--surface); font-size: 32px; line-height: 40px; font-weight: 500; text-align: center; }
 .instruction.near, .instruction.position { background: var(--near); color: var(--ink); }
 .instruction.good, .instruction.done { background: var(--good-text); }
 .instruction.fix, .instruction.over { background: var(--fix-text); font-weight: 600; }
@@ -185,4 +185,15 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 
 @media (max-width: 800px) {
   .today { grid-template-columns: 1fr; }
+}
+
+/* A tall or narrow window: the numbers and buttons go under the picture. */
+@media (max-aspect-ratio: 3/2) {
+  .exercise-stage { grid-template-columns: 1fr 1fr; --camera-height: 62vh; }
+  .camera-frame { grid-column: 1 / -1; justify-self: center; width: min(calc(var(--camera-height) * var(--camera-aspect, 1.333)), calc(100vw - 24px)); }
+  .instruction { grid-row: 2; }
+  .stage-band { grid-row: 3; }
+  .stage-left { grid-column: 1; align-items: flex-start; text-align: left; }
+  .stage-right { grid-column: 2; align-items: flex-end; }
+  .rep-blocks { justify-content: flex-start; }
 }

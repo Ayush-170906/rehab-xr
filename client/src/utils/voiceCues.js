@@ -7,6 +7,14 @@ let lastCueTimes = new Map();
 let activeUtterance = null;
 let activePriority = PRIORITY.coaching;
 let positioningAlertActive = false;
+let muted = false;
+
+export const isVoiceMuted = () => muted;
+
+export function setVoiceMuted(value) {
+  muted = Boolean(value);
+  if (muted && typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+}
 
 export function setPositioningAlertActive(active) {
   positioningAlertActive = Boolean(active);
@@ -25,7 +33,8 @@ export function cancelVoiceCues() {
 
 export function speakCue(message, { priority = "coaching" } = {}) {
   if (
-    !message
+    muted
+    || !message
     || typeof window === "undefined"
     || !("speechSynthesis" in window)
     || typeof SpeechSynthesisUtterance === "undefined"

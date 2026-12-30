@@ -4,7 +4,7 @@ import PoseTracker from "./components/PoseTracker.jsx";
 import SessionSummary from "./components/SessionSummary.jsx";
 import TodayScreen from "./components/TodayScreen.jsx";
 import TherapistDash from "./components/TherapistDash.jsx";
-import { completePlan, EXERCISES } from "./utils/exercises.js";
+import { completePlan } from "./utils/exercises.js";
 import { DEFAULT_EXERCISE, PATIENT_KEY } from "./utils/patient.js";
 import { loadPatients, loadPlan, loadSessions, postJson, samplePlan } from "./utils/api.js";
 import { suggestedTarget } from "./utils/suggestion.js";
@@ -118,7 +118,8 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <Navbar mode={mode} onModeChange={changeMode} patients={people.patients} patient={patient} onPatientChange={choosePatient} />
+      {/* The exercise fills the window, so the header is not there to tab into. */}
+      {!(mode === "patient" && screen === "exercise") && <Navbar mode={mode} onModeChange={changeMode} patients={people.patients} patient={patient} onPatientChange={choosePatient} />}
       <main className="page-container">
         {!patient ? (
           <p className="muted">Loading…</p>
@@ -126,20 +127,15 @@ export default function App() {
           <TodayScreen key={patientId} patient={patient} plan={plan} best={best} onStart={startExercise} />
         ) : mode === "patient" ? (
           <section aria-label="Exercise">
-            <div className="panel tracking-panel">
-              <div className="panel-heading">
-                <h2>{EXERCISES[plan.exercise].name}</h2>
-                <button type="button" className="secondary-button" onClick={leaveExercise}>Back</button>
-              </div>
-              <PoseTracker
-                key={patientId}
-                startInMock={startInMock}
-                onComplete={handleComplete}
-                sessionKey={sessionKey}
-                plan={plan}
-                best={best}
-              />
-            </div>
+            <PoseTracker
+              key={patientId}
+              startInMock={startInMock}
+              onBack={leaveExercise}
+              onComplete={handleComplete}
+              sessionKey={sessionKey}
+              plan={plan}
+              best={best}
+            />
             {summary && (
               <SessionSummary
                 summary={summary}

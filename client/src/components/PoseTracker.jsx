@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { cancelVoiceCues, setPositioningAlertActive, speakCue } from "../utils/voiceCues.js";
+import { cancelVoiceCues, isVoiceMuted, setPositioningAlertActive, setVoiceMuted, speakCue } from "../utils/voiceCues.js";
+import { cameraProblem } from "../utils/cameraProblem.js";
 import { createExerciseSession, finishExerciseSession, stepExerciseSession } from "../utils/exerciseSession.js";
 import { EXERCISES, exerciseReading } from "../utils/exercises.js";
 import { mockFrame } from "../utils/mockFrame.js";
@@ -85,7 +86,7 @@ function prepareCanvas(canvas, { width, height }) {
 
 const EMPTY_VIEW = { angle: 0, reps: 0, maxAngle: 0, formMessage: "Start the camera or try mock mode to begin.", tone: "normal" };
 
-export default function PoseTracker({ onComplete, sessionKey = 0, plan, best = null, startInMock = false }) {
+export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, best = null, startInMock = false }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
@@ -110,6 +111,7 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan, best = n
   const [mockMode, setMockMode] = useState(startInMock);
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [partlyVisible, setPartlyVisible] = useState(false);
+  const [muted, setMuted] = useState(isVoiceMuted);
   const [positionStatus, setPositionStatus] = useState(null);
   const [aspect, setAspect] = useState(4 / 3);
   const planKey = [plan.exercise, plan.side, plan.targetAngle, plan.targetReps, plan.maxSafeAngle].join("|");
@@ -290,6 +292,11 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan, best = n
     };
   }, [mockMode]);
 
+  function toggleMute() {
+    setVoiceMuted(!muted);
+    setMuted(!muted);
+  }
+
   // One instruction at a time: over the limit, form, position, then encouragement.
   const running = cameraStatus === "ready" || cameraStatus === "mock";
   let instruction = { text: view.formMessage, tone: view.tone };
@@ -300,77 +307,68 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan, best = n
     } else if (running && partlyVisible) instruction = { text: "I can't see your whole arm.", tone: "position" };
   }
 
+  const statusText = {
+    mock: "Mock mode", ready: "Camera on", loading: "Camera loading", error: "Camera problem", off: "Camera off",
+  }[cameraStatus];
+
+  function toggleCamera() {
+    if (cameraStatus === "ready" || cameraStatus === "loading") setCameraEnabled(false);
+    else setCameraEnabled(true);
+  }
+
+  function toggleMock() {
+    if (mockMode) setCameraEnabled(true);
+    setMockMode(!mockMode);
+  }
+
   return (
-    <div className="pose-tracker" style={{ "--camera-aspect": aspect }}>
-      <div className={`camera-frame ${mockMode ? "mock-frame" : ""}`}>
-        <video
-          ref={videoRef}
-          className={`camera-video ${mockMode ? "camera-video-hidden" : ""}`}
-          autoPlay
-          playsInline
-          muted
-          aria-label="Live webcam feed"
-        />
-        <canvas
-          ref={canvasRef}
-          className="pose-canvas"
-          aria-hidden="true"
-        />
-        <ArcOverlay arcRef={arcRef} />
-        <div className="hud">
-          {running && <div className="hud-angle">{Math.round(view.angle)}°</div>}
-          <div className="hud-reps">
-            {view.reps} of {plan.targetReps} reps
-            {plan.targetReps <= 20 && (
-              <div className="rep-blocks" aria-hidden="true">
-                {Array.from({ length: plan.targetReps }, (_, i) => <span key={i} className={i < view.reps ? "done" : ""} />)}
-              </div>
-            )}
-          </div>
-        </div>
-        {cameraStatus !== "ready" && !mockMode && <div className="camera-placeholder"><span>Camera preview appears here</span></div>}
-        {(cameraStatus === "ready" || cameraStatus === "mock") && (
-          <button type="button" className="stop-button" onClick={stopSession}>Stop</button>
-        )}
-        <div className="camera-status">
-          
-          {cameraStatus === "mock" ? "Mock mode" : cameraStatus === "ready" ? "Camera on" : cameraStatus === "loading" ? "Camera loading" : "Camera off"}
-        </div>
-      </div>
-      <p className={`instruction ${instruction.tone}`} role="status" aria-live="polite">{instruction.text}</p>
-      {cameraError && !mockMode && <p className="camera-error" role="alert">{cameraError}</p>}
-      <div className="tracker-controls">
-        <div className="tracker-actions">
-          <button
-            className={`mock-toggle ${mockMode ? "selected" : ""}`}
-            type="button"
-            onClick={() => {
-              if (mockMode) setCameraEnabled(true);
-              setMockMode(!mockMode);
-            }}
-          >
-            {mockMode ? "Use camera" : "Try mock mode"}
-          </button>
-          {!mockMode && (
-            <button
-              className="mock-toggle camera-action-button"
-              type="button"
-              onClick={() => {
-                if (cameraStatus === "ready" || cameraStatus === "loading") setCameraEnabled(false);
-                else if (cameraStatus === "error") tracking.restart();
-                else setCameraEnabled(true);
-              }}
-            >
-              {cameraStatus === "ready" || cameraStatus === "loading"
-                ? "Turn off camera"
-                : cameraStatus === "error"
-                  ? "Retry camera"
-                  : "Start camera"}
-            </button>
+    <div className="exercise-stage" style={{ "--camera-aspect": aspect }}>
+      <div className="stage-band stage-left">
+        <h1>{EXERCISES[plan.exercise].name}</h1>
+        <p>{plan.side === "left" ? "Left" : "Right"} arm</p>
+        <div className="stage-angle">{running ? Math.round(view.angle) : 0}°</div>
+        <div className="stage-reps">
+          {view.reps} of {plan.targetReps} reps
+          {plan.targetReps <= 20 && (
+            <div className="rep-blocks" aria-hidden="true">
+              {Array.from({ length: plan.targetReps }, (_, i) => <span key={i} className={i < view.reps ? "done" : ""} />)}
+            </div>
           )}
         </div>
       </div>
-      {DEBUG && <DebugPanel statsRef={statsRef} />}
+
+      <div className="camera-frame">
+        <video ref={videoRef} className={`camera-video ${mockMode ? "camera-video-hidden" : ""}`} autoPlay playsInline muted aria-label="Live webcam feed" />
+        <canvas ref={canvasRef} className="pose-canvas" aria-hidden="true" />
+        <ArcOverlay arcRef={arcRef} />
+        {!running && cameraStatus !== "error" && <p className="camera-placeholder">{statusText}</p>}
+        {cameraStatus === "error" && (
+          <div className="camera-problem" role="alert">
+            <p>{cameraProblem(cameraError)}</p>
+            <div className="today-actions">
+              <button type="button" className="primary-button" onClick={tracking.restart}>Try again</button>
+              <button type="button" className="secondary-button" onClick={toggleMock}>Use mock mode</button>
+              <button type="button" className="secondary-button" onClick={onBack}>Back</button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <div className="stage-band stage-right">
+        <button type="button" className="secondary-button" onClick={onBack}>Back</button>
+        <button type="button" className="secondary-button" aria-pressed={muted} onClick={toggleMute}>{muted ? "Unmute voice" : "Mute voice"}</button>
+        <button type="button" className="secondary-button" onClick={toggleMock}>{mockMode ? "Use camera" : "Use mock mode"}</button>
+        {!mockMode && cameraStatus !== "error" && (
+          <button type="button" className="secondary-button" onClick={toggleCamera}>
+            {cameraStatus === "off" ? "Start camera" : "Turn off camera"}
+          </button>
+        )}
+        <p className="stage-status">{statusText}</p>
+        {running && <button type="button" className="stop-button" onClick={stopSession}>Stop</button>}
+      </div>
+
+      <p className={`instruction ${instruction.tone}`} role="status" aria-live="polite">{instruction.text}</p>
+      {DEBUG && <div className="stage-debug"><DebugPanel statsRef={statsRef} /></div>}
     </div>
   );
 }

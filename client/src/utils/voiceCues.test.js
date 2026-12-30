@@ -1,6 +1,6 @@
 import { beforeEach, mock, test } from "node:test";
 import assert from "node:assert/strict";
-import { cancelVoiceCues, speakCue } from "./voiceCues.js";
+import { cancelVoiceCues, isVoiceMuted, setVoiceMuted, speakCue } from "./voiceCues.js";
 
 // A stand-in for the browser's speech engine.
 const speech = {
@@ -58,4 +58,17 @@ test("nothing but safety interrupts a safety cue", () => {
   later(3000);
   speakCue("Step back", { priority: "critical" });
   assert.deepEqual(speech.spoken, ["Lower your arm"]);
+});
+
+test("nothing is spoken while muted, and muting stops the current cue", () => {
+  speakCue("Step back", { priority: "critical" });
+  setVoiceMuted(true);
+  assert.equal(speech.speaking, false);
+  later(6000);
+  speakCue("Lower your arm", { priority: "safety" });
+  assert.deepEqual(speech.spoken, ["Step back"]);
+  assert.equal(isVoiceMuted(), true);
+  setVoiceMuted(false);
+  speakCue("Lower your arm", { priority: "safety" });
+  assert.equal(speech.spoken.length, 2);
 });
