@@ -62,6 +62,9 @@ Healthy person only, safe limit well inside their comfortable range. Run `npm ru
 | 24 | Someone new copies the figure, arm and hand | Right arm, right way to stand, no explanation | |
 | 25 | Two exercises in a row with a real camera: finish, save, press "Next" | The second starts with its own target and limit | Passed (owner, 30 Dec; no numbers recorded) |
 | 26 | After row 25, open the therapist's list and that patient | "2 of 2 done today"; both sessions in History | Passed (owner, 30 Dec) |
+| 27 | "Arm backwards", side-on: 8 reps back, then raise the arm forward | 8 counted going back, none going forward | Works (owner's report, 30 Dec; no numbers recorded) |
+| 28 | "Thumb to fingertips": 8 touches, each hand | 8 counted, the next finger named each time | Works (owner's report, 30 Dec; no numbers recorded) |
+| 29 | Slide the thumb from finger to finger without opening | Nothing counted | Works (owner's report, 30 Dec; no numbers recorded) |
 
 ## 1. Tracking speed (Phase 1)
 Same laptop, plugged in, same room and light. 30 seconds each, from the developer panel (R-27).

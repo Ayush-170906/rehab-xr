@@ -53,6 +53,20 @@ export function fingerOpenings(hand, size) {
   return fingerRatios(hand, size)?.map((ratio, i) => percent(ratio, FINGERS[i].closed, FINGERS[i].open)) ?? null;
 }
 
+// Thumb tip to a fingertip, in palm lengths: touching, and clearly apart. Starting values; adjust
+// them after camera checks.
+export const TOUCHING = 0.25;
+export const APART = 0.9;
+export const THUMB_TIP = 4;
+
+// `finger`: 0 index to 3 little. 100 is touching. Null when a needed point is missing.
+export function pinchCloseness(hand, size, finger) {
+  const tip = TIPS[finger];
+  if (![WRIST, MIDDLE_KNUCKLE, THUMB_TIP, tip].every((i) => Number.isFinite(hand?.[i]?.x) && Number.isFinite(hand[i].y))) return null;
+  const palm = palmLength(hand, size);
+  return palm ? percent(distance(pixel(hand[THUMB_TIP], size), pixel(hand[tip], size)) / palm, APART, TOUCHING) : null;
+}
+
 // Which fingers have reached the target. `before` is the last answer, or null.
 export function reachedFingers(openings, target, before) {
   return openings.map((opening, i) => opening >= target - (before?.[i] ? LET_GO : 0));

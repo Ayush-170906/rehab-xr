@@ -33,7 +33,7 @@ function forwardOf(points, side, stand) {
 
 // { x, y, length, rest, forward }: the joint, the reach, the direction of 0 degrees.
 export function armArc(frame, plan) {
-  const { stand, pivot } = EXERCISES[plan.exercise];
+  const { stand, pivot, backward } = EXERCISES[plan.exercise];
   const points = frame.landmarks;
   if (!points) return null;
   const arm = ARMS[plan.side];
@@ -43,7 +43,7 @@ export function armArc(frame, plan) {
   const elbow = pixel(arm.elbow);
   const wrist = isSeen(points[arm.wrist]) ? pixel(arm.wrist) : null;
   const upperArm = distance(shoulder, elbow);
-  const forward = forwardOf(points, plan.side, stand);
+  const forward = forwardOf(points, plan.side, stand) * (backward ? -1 : 1);
 
   if (pivot === "elbow") {
     const length = wrist ? distance(elbow, wrist) : HIDDEN_FOREARM * upperArm;

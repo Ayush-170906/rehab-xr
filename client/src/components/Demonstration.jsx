@@ -1,7 +1,7 @@
 import { Canvas, useThree } from "@react-three/fiber";
 import { useEffect, useState } from "react";
 import * as THREE from "three";
-import { demoValue, demoYaw } from "../utils/demoPose.js";
+import { demoFinger, demoValue, demoYaw } from "../utils/demoPose.js";
 import { EXERCISES } from "../utils/exercises.js";
 import { createRig } from "../utils/humanRig.js";
 
@@ -52,7 +52,7 @@ function Figure({ plan, model, rig }) {
   useEffect(() => {
     const hand = EXERCISES[plan.exercise].part === "hand";
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const draw = (value) => { rig.pose(plan, value); invalidate(); };
+    const draw = (value) => { rig.pose(plan, value, EXERCISES[plan.exercise].touch ? demoFinger(performance.now()) : undefined); invalidate(); };
     draw(plan.targetAngle);
     const look = new THREE.Vector3(0, 1.3, 0);
     if (hand) {

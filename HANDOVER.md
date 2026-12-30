@@ -7,6 +7,7 @@ Rewrite "Now" after every approved change. Keep it short.
 - **Built:** everything through Phase 9, then several exercises with days and pause, therapist tabs, today's list with pain carried over, reviewed alerts, change history, message, comment, My progress, phone-size screens.
 - **Verified:** 237 client and 9 server tests; browser checks with a pretend camera at 360, 375, 768 and 1366 px, and with the database off.
 - **Real camera (owner, 2026-12-30):** two exercises in a row passed (rows 25, 26); before Phase 4, raise arm forward twice and elbow bend once, 8 of 8 reps each.
+- **Six exercises:** "Arm backwards" and "Thumb to fingertips" are merged into `gaurav`. 259 tests pass; the owner reports both work with a real camera (rows 27 to 29, no numbers).
 - **Not verified:** a real phone; a real PDF of the new report line; accuracy figures; Wi-Fi off; start after a restart.
 - **Next (owner):** push `gaurav`, restart the app. Still open from before: TEST-PLAN rows 23, 24 and section 0b, the video, five rehearsals, `git tag final-ready`.
 - **After merging:** `npm run reset` loads the new sample plans, and deletes any sessions recorded for the three sample patients.

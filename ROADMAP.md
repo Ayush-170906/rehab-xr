@@ -145,6 +145,11 @@ Branch `dashboards`. Feature stop 12 Jan; unfinished steps are dropped so Phase 
 
 **Gate:** passed. Owner's camera check, then merged into `gaurav`.
 
+| | ID | Task | FR | Done when |
+|---|---|---|---|---|
+| [x] | R-68 | Arm backwards | 45 | TEST-PLAN row 27 passes with a real camera |
+| [x] | R-69 | Thumb to fingertips | 46 | TEST-PLAN rows 28 and 29 pass with a real hand |
+
 ## Final (17 – 18 Jan)
 Tag the rehearsed version first (`git tag final-ready`). Then fix only what breaks the demo, and rehearse.
 

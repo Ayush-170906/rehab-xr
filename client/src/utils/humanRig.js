@@ -29,8 +29,15 @@ export function createRig(model) {
     turnBy(joint, new THREE.Quaternion().setFromUnitVectors(now, new THREE.Vector3(...direction).normalize()));
   };
 
+  // Just past a finger's last joint: about where its tip is.
+  const tipOf = ([, middle, last]) => {
+    const end = place(last);
+    return end.clone().add(end.sub(place(middle)).multiplyScalar(0.9));
+  };
+
   // Fingers up, palm forward, then each joint bent toward the palm by how closed the hand is.
-  function holdUp(letter, out, value) {
+  // `touch` (0 index to 3 little): `value` is then how close the thumb is to that finger.
+  function holdUp(letter, out, value, touch) {
     aim(bone(`${letter}_UpperArm`), bone(`${letter}_Forearm`), [out * 0.25, -1, 0.15]);
     aim(bone(`${letter}_Forearm`), bone(`${letter}_Hand`), [-out * 0.05, 1, 0.45]);
     const hand = bone(`${letter}_Hand`);
@@ -46,8 +53,11 @@ export function createRig(model) {
     const wanted = frame(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-out, 0, 0));
     turnBy(hand, wanted.multiply(now.invert()));
 
-    const closed = 1 - Math.min(Math.max(value, 0), 100) / 100;
+    const share = Math.min(Math.max(value, 0), 100) / 100;
     for (let finger = 1; finger <= 4; finger++) {
+      // Touching: only the finger whose turn it is bends, part of the way.
+      let closed = 1 - share;
+      if (touch !== undefined) closed = finger === touch + 1 ? 0.55 * share : 0;
       const joints = ["", "1", "2"].map((part) => bone(`${letter}_Finger${finger}${part}`));
       // Straight first: the model's hand is slightly curled at rest.
       aim(joints[0], joints[1], [-out * (2.5 - finger) * 0.08, 1, 0]);
@@ -59,17 +69,31 @@ export function createRig(model) {
         else turnBy(joint, new THREE.Quaternion().setFromAxisAngle(X, radians(CURL[i] * closed)));
       });
     }
+    if (touch !== undefined) {
+      // The thumb's tip travels to the fingertip: each of its joints in turn, a few times over.
+      const chain = (name) => ["", "1", "2"].map((part) => bone(`${letter}_${name}${part}`));
+      const thumb = ["Finger0", "Finger01", "Finger02"].map((name) => bone(`${letter}_${name}`));
+      const goal = tipOf(thumb).lerp(tipOf(chain(`Finger${touch + 1}`)), share);
+      for (let pass = 0; pass < 8; pass++) {
+        for (const joint of [thumb[1], thumb[0]]) {
+          const from = place(joint);
+          turnBy(joint, new THREE.Quaternion().setFromUnitVectors(tipOf(thumb).sub(from).normalize(), goal.clone().sub(from).normalize()));
+        }
+      }
+      return;
+    }
     // The thumb folds across the palm.
+    const closed = 1 - share;
     turnBy(bone(`${letter}_Finger0`), new THREE.Quaternion().setFromAxisAngle(Z, radians(-out * 45 * closed)));
     turnBy(bone(`${letter}_Finger01`), new THREE.Quaternion().setFromAxisAngle(X, radians(35 * closed)));
   }
 
   return {
-    pose(plan, value) {
+    pose(plan, value, touch) {
       rest.forEach((quaternion, object) => object.quaternion.copy(quaternion));
       const hand = EXERCISES[plan.exercise].part === "hand";
       for (const [side, letter, out] of [["right", "R", -1], ["left", "L", 1]]) {
-        if (hand && side === plan.side) holdUp(letter, out, value);
+        if (hand && side === plan.side) holdUp(letter, out, value, touch);
         else {
           const { upper, fore } = hand
             ? { upper: [out * 0.15, -1, 0], fore: [out * 0.08, -1, 0.1] }

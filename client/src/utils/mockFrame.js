@@ -15,7 +15,7 @@ const STILL_UPPER_ARM = 5; // degrees from the body during an elbow bend
 const radians = (degrees) => (degrees * Math.PI) / 180;
 
 export function mockFrame({ exercise, side }, value, fault = 0) {
-  const { stand, needsWrist } = EXERCISES[exercise];
+  const { stand, needsWrist, backward } = EXERCISES[exercise];
   const facing = stand === "front";
   // In the unmirrored picture: a right side nearest the camera looks right; facing, it is on the left.
   const forward = (side === "right" ? 1 : -1) * (facing ? -1 : 1);
@@ -37,6 +37,6 @@ export function mockFrame({ exercise, side }, value, fault = 0) {
   put(0, facing ? WIDTH / 2 : shoulderX + forward * 36, 128); // nose
   arm(ARMS[other], otherX, 4, 4, -forward);
   if (needsWrist) arm(ARMS[side], shoulderX, STILL_UPPER_ARM + fault, STILL_UPPER_ARM + fault + value, forward);
-  else arm(ARMS[side], shoulderX, value, value + fault, forward);
+  else arm(ARMS[side], shoulderX, value, value + fault, backward ? -forward : forward);
   return { landmarks, world: null, width: WIDTH, height: HEIGHT, mock: true };
 }

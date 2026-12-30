@@ -33,6 +33,7 @@ function describe(plan) {
 function PlanForm({ draft, setDraft, choices, onChoose, onSave, onCancel, busy }) {
   const { part, limited, unit } = EXERCISES[draft.exercise];
   const hand = part === "hand";
+  const { touch } = EXERCISES[draft.exercise];
   const ready = !draft.loading;
   const errors = ready ? planErrors(toPlan(draft)) : {};
   const valid = ready && Object.keys(errors).length === 0;
@@ -64,7 +65,7 @@ function PlanForm({ draft, setDraft, choices, onChoose, onSave, onCancel, busy }
               </fieldset>
             </div>
             {[
-              hand ? ["targetAngle", "Target opening", "percent", unit] : ["targetAngle", "Target angle", "degrees", unit],
+              hand ? ["targetAngle", touch ? "Target closeness" : "Target opening", touch ? "100 is touching" : "percent", unit] : ["targetAngle", "Target angle", "degrees", unit],
               limited && ["maxSafeAngle", "Safe limit", "warn above", unit],
               ["targetReps", "Repetitions", "per session", "reps"],
             ].filter(Boolean).map(([field, label, help, suffix]) => (

@@ -331,6 +331,7 @@ h1[tabindex="-1"]:focus { outline: none; }
 .figure-bone { stroke: var(--line); stroke-width: 5; }
 .figure-tip { fill: var(--hand-tip); stroke: var(--brand); stroke-width: 3; }
 .figure-track { stroke: var(--rule); stroke-width: 4; }
+.figure-touch { fill: none; stroke: var(--brand); stroke-width: 5; }
 .figure-reach { stroke: var(--brand); stroke-width: 9; }
 .figure-target { fill: var(--surface); stroke: var(--brand); stroke-width: 7; }
 .figure-limit { stroke: var(--fix); stroke-width: 7; }

@@ -8,7 +8,20 @@ export const ARMS = {
 
 export const isSeen = (point) => Boolean(point) && (point.visibility ?? 0) >= VISIBILITY_THRESHOLD;
 
-// Shoulder and elbow angle of one arm.
+// Side-on, is the elbow behind the line of the body? The nose shows which way the person faces.
+function isBehind({ landmarks, width, height }, side) {
+  const arm = ARMS[side];
+  const shoulder = landmarks[arm.shoulder];
+  const hip = landmarks[arm.hip];
+  // Which side of the shoulder-to-hip line a point is on: +1, -1 or 0.
+  const sideOf = (point) => Math.sign((hip.x - shoulder.x) * width * (point.y - shoulder.y) * height - (hip.y - shoulder.y) * height * (point.x - shoulder.x) * width);
+  const nose = landmarks[0];
+  // Without the nose: a right side nearest the camera faces right in the unmirrored picture.
+  const facing = (isSeen(nose) && sideOf(nose)) || (side === "right" ? -1 : 1);
+  return sideOf(landmarks[arm.elbow]) === -facing;
+}
+
+// Shoulder and elbow angle of one arm, and whether the elbow is behind the body.
 // "2d" uses the picture, corrected for its shape; "3d" uses MediaPipe's estimated depth.
 export function armMetrics(frame, side, method) {
   const points = method === "3d" ? frame.world : frame.landmarks;
@@ -22,7 +35,8 @@ export function armMetrics(frame, side, method) {
   if (![shoulder, elbow, hip].every(isSeen)) return null;
   const angle = jointAngle(flat(hip), flat(shoulder), flat(elbow));
   if (angle === null) return null;
-  return { angle, elbowAngle: isSeen(wrist) ? jointAngle(flat(shoulder), flat(elbow), flat(wrist)) : null };
+  const behind = Boolean(frame.landmarks) && isBehind(frame, side);
+  return { angle, behind, elbowAngle: isSeen(wrist) ? jointAngle(flat(shoulder), flat(elbow), flat(wrist)) : null };
 }
 
 // Tilt of the hip-to-shoulder line from upright, in degrees, in the picture. Null if hidden.

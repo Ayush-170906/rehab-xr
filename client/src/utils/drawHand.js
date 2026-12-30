@@ -16,8 +16,9 @@ function line(context, points) {
 }
 
 // `value`: the opening now. `reached`: a flag per finger, thumb first. During a range check there is
-// no target, so no curve and no ticks.
-export function drawHand(canvas, frame, { targetAngle }, { value = null, best = null, reached = null, checking = false } = {}) {
+// no target, so no curve and no ticks. `touch` (0 index to 3 little) is the finger whose turn it is
+// in the touching exercise, where `value` is how close the thumb is to it.
+export function drawHand(canvas, frame, { targetAngle }, { value = null, best = null, reached = null, checking = false, touch = null } = {}) {
   const context = canvas.getContext("2d");
   if (!context || !frame.hand) return;
   const unit = Math.max(2.5, canvas.width / 280);
@@ -36,7 +37,17 @@ export function drawHand(canvas, frame, { targetAngle }, { value = null, best = 
   }
 
   // The curves go under the fingertips, so they never cross out a tick.
-  if (!checking) {
+  const turn = touch === null ? null : touch + 1; // its place among the fingertips, thumb first
+  if (touch !== null) {
+    // A dashed line from the thumb to the finger to touch.
+    context.setLineDash([unit * 2, unit * 2]);
+    context.strokeStyle = COLOURS.surface;
+    context.lineWidth = unit;
+    line(context, [points[FINGERTIPS[0]], points[FINGERTIPS[turn]]]);
+    context.stroke();
+    context.setLineDash([]);
+  }
+  if (!checking && touch === null) {
     const curve = (percent, colour, width, dash) => {
       context.setLineDash(dash);
       context.strokeStyle = colour;
@@ -53,9 +64,10 @@ export function drawHand(canvas, frame, { targetAngle }, { value = null, best = 
   const radius = Math.max(5, canvas.width / 90);
   FINGERTIPS.forEach((index, finger) => {
     const { x, y } = points[index];
-    const done = !checking && Boolean(reached?.[finger]);
-    const size = done ? radius * 1.5 : radius;
-    context.fillStyle = done ? COLOURS.good : COLOURS.handTip;
+    const next = finger === turn;
+    const done = !checking && (touch === null ? Boolean(reached?.[finger]) : next && value !== null && value >= targetAngle);
+    const size = next ? radius * 1.9 : done ? radius * 1.5 : radius;
+    context.fillStyle = done ? COLOURS.good : next ? COLOURS.surface : COLOURS.handTip;
     context.strokeStyle = COLOURS.hand;
     context.lineWidth = unit;
     context.beginPath();

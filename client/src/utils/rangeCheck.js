@@ -39,7 +39,7 @@ export function stepRangeCheck(check, pose, nowMs) {
   } else if (tone !== "over" && tone !== "fix") {
     if (step.phase === "reached") message = EXERCISES[exercise].returnCue;
     else if (step.phase === "void") message = "Go back to rest, then try again";
-    else message = "Go as far as is comfortable";
+    else message = EXERCISES[exercise].cueAt?.(reaches) ?? "Go as far as is comfortable";
     tone = "normal";
     cue = reached ? `Reach ${reaches}` : null;
   }

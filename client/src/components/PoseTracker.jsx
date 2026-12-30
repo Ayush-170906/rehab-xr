@@ -6,8 +6,8 @@ import { createRecorder, record } from "../utils/replay.js";
 import { createRangeCheck, REACHES, stepRangeCheck } from "../utils/rangeCheck.js";
 import { amount, EXERCISES, exerciseReading } from "../utils/exercises.js";
 import { mockFrame } from "../utils/mockFrame.js";
-import { mockHand } from "../utils/mockHand.js";
-import { fingerOpenings, fingerRatio, fingerRatios, handOpening, reachedFingers } from "../utils/handGrip.js";
+import { mockHand, mockPinch } from "../utils/mockHand.js";
+import { fingerOpenings, fingerRatio, fingerRatios, handOpening, pinchCloseness, reachedFingers } from "../utils/handGrip.js";
 import { drawHand } from "../utils/drawHand.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
@@ -196,6 +196,9 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     );
   }
 
+  // In the touching exercise, the finger whose turn it is: 0 index to 3 little.
+  const touchFinger = () => (rangeRef.current?.engine ?? engineRef.current).counter.reps % 4;
+
   // Returns the engine's step, or nothing when this frame couldn't be measured.
   function measure(frame) {
     const { exercise, side } = planRef.current;
@@ -220,8 +223,9 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
       publishIdle(guidanceFor(blocked, side).text);
       return;
     }
-    // For a hand, the engine's "angle" is how far it is open.
-    const pose = hand ? { angle: handOpening(frame.hand, frame), elbowAngle: null } : armMetrics(frame, side, METHOD);
+    // For a hand, the engine's "angle" is how far it is open, or how close the thumb is.
+    const opening = () => (EXERCISES[exercise].touch ? pinchCloseness(frame.hand, frame, touchFinger()) : handOpening(frame.hand, frame));
+    const pose = hand ? { angle: opening(), elbowAngle: null } : armMetrics(frame, side, METHOD);
     const now = performance.now();
     const range = rangeRef.current;
     const reading = pose && { ...pose, tilt: hand ? null : torsoTilt(frame, side) };
@@ -266,13 +270,15 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
 
   // Ticks only while the hand is being measured. They are shown, never saved or sent.
   function drawFingers(canvas, frame, step) {
-    const openings = step && fingerOpenings(frame.hand, frame);
+    const touches = EXERCISES[planRef.current.exercise].touch;
+    const openings = step && !touches && fingerOpenings(frame.hand, frame);
     if (openings) reachedRef.current = reachedFingers(openings, planRef.current.targetAngle, reachedRef.current);
     drawHand(canvas, frame, planRef.current, {
       value: step?.value ?? null,
       best: bestRef.current,
       reached: openings ? reachedRef.current : null,
       checking: Boolean(rangeRef.current),
+      touch: touches ? touchFinger() : null,
     });
   }
 
@@ -361,8 +367,9 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
       const now = performance.now();
       const moving = Math.max(0, now - startedAt - MOCK_LEAD_IN_MS);
       const value = rest + ((peak - rest) * (1 - Math.cos((2 * Math.PI * moving) / MOCK_REP_MS))) / 2;
-      const pretend = EXERCISES[current.exercise].part === "hand" ? mockHand : mockFrame;
-      handleFrameRef.current({ ...pretend(current, value), now });
+      const { part, touch } = EXERCISES[current.exercise];
+      const frame = touch ? mockPinch(current, value, touchFinger()) : (part === "hand" ? mockHand : mockFrame)(current, value);
+      handleFrameRef.current({ ...frame, now });
     }, 33);
     return () => {
       window.clearInterval(timer);

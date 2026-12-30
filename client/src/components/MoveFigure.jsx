@@ -1,6 +1,6 @@
 import { EXERCISES } from "../utils/exercises.js";
 import { mockFrame } from "../utils/mockFrame.js";
-import { mockHand } from "../utils/mockHand.js";
+import { mockHand, mockPinch } from "../utils/mockHand.js";
 import { targetCurve } from "../utils/handGrip.js";
 import { FINGERTIPS } from "../utils/drawHand.js";
 import { armArc, pointOnArc, videoToOverlay } from "../utils/overlayMath.js";
@@ -19,7 +19,8 @@ export default function MoveFigure(props) {
 const LINES = [[0, 1, 5, 9, 13, 17, 0], [1, 2, 3, 4], [5, 6, 7, 8], [9, 10, 11, 12], [13, 14, 15, 16], [17, 18, 19, 20]];
 
 function HandFigure({ plan, value, best = null }) {
-  const frame = mockHand(plan, value);
+  const { touch } = EXERCISES[plan.exercise];
+  const frame = touch ? mockPinch(plan, value, 0) : mockHand(plan, value);
   const size = { width: frame.width, height: frame.height };
   const mirror = (point) => videoToOverlay(point, size, size);
   const at = (index) => mirror({ x: frame.hand[index].x * size.width, y: frame.hand[index].y * size.height });
@@ -34,14 +35,20 @@ function HandFigure({ plan, value, best = null }) {
       className="move-figure"
       viewBox={viewBox}
       role="img"
-      aria-label={`${EXERCISES[plan.exercise].name}: ${plan.side} hand ${Math.round(value)} percent open. Target ${plan.targetAngle} percent.`}
+      aria-label={`${EXERCISES[plan.exercise].name}: ${plan.side} hand ${Math.round(value)} percent ${touch ? "of the way to touching" : "open"}. Target ${plan.targetAngle} percent.`}
     >
       {LINES.map((line) => <path key={line[1]} d={line.map((i, n) => `${n ? "L" : "M"}${at(i).x} ${at(i).y}`).join(" ")} className="figure-bone" />)}
       {FINGERTIPS.map((i) => <circle key={i} cx={at(i).x} cy={at(i).y} r={8} className="figure-tip" />)}
-      <path d={arc(plan.targetAngle)} className="figure-track" />
-      <path d={arc(value)} className="figure-reach" />
-      {best !== null && <path d={arc(best)} className="figure-best" strokeDasharray="4 8" />}
-      <text x={wrist.x} y={top + PAD / 2} className="figure-label" textAnchor="middle" dominantBaseline="middle">{plan.targetAngle}%</text>
+      {touch ? (
+        <circle cx={at(8).x} cy={at(8).y} r={22} className="figure-touch" />
+      ) : (
+        <>
+          <path d={arc(plan.targetAngle)} className="figure-track" />
+          <path d={arc(value)} className="figure-reach" />
+          {best !== null && <path d={arc(best)} className="figure-best" strokeDasharray="4 8" />}
+        </>
+      )}
+      <text x={wrist.x} y={top + PAD / 2} className="figure-label" textAnchor="middle" dominantBaseline="middle">{touch ? "Each finger in turn" : `${plan.targetAngle}%`}</text>
     </svg>
   );
 }

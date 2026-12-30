@@ -1,5 +1,5 @@
 // The ghost arm shows the movement: up in 3 seconds, down in 3.
-const CYCLE_MS = 6000;
+export const CYCLE_MS = 6000;
 const LOW = 5;
 const FOLLOWING = 15; // this far above rest, the patient is doing the movement
 const IDLE_MS = 6000;

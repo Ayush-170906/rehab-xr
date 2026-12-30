@@ -33,7 +33,9 @@ export default function FinishScreen({ summary, painBefore, saveState, suggestio
           <PainScale legend="How much pain do you feel now?" value={painAfter} onChange={setPainAfter} disabled={saving || saved} />
         )}
         <h1 id="finish-title">
-          {nothingDone ? "No reps completed." : `You completed ${reps} of ${targetReps} reps and ${EXERCISES[summary.exercise].part === "hand" ? "opened your hand to" : "reached"} ${amount(summary.exercise, maxAngle)}.`}
+          {nothingDone ? "No reps completed."
+            : EXERCISES[summary.exercise].touch ? `You completed ${reps} of ${targetReps} touches.`
+              : `You completed ${reps} of ${targetReps} reps and ${EXERCISES[summary.exercise].part === "hand" ? "opened your hand to" : "reached"} ${amount(summary.exercise, maxAngle)}.`}
         </h1>
         {summary.startingRange != null && <p>Range check: {amount(summary.exercise, summary.startingRange)}</p>}
         {!nothingDone && (

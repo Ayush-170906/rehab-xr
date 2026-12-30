@@ -29,12 +29,31 @@ const shoulder = {
   read: straightElbowRaise,
 };
 
+export const TOUCH_ORDER = ["index", "middle", "ring", "little"];
+const touchCue = (reps) => `Touch your thumb to your ${TOUCH_ORDER[reps % TOUCH_ORDER.length]} finger`;
+
 export const EXERCISES = {
   "shoulder-flexion": {
     ...shoulder, name: "Raise arm forward", stand: "side", standText: SIDE_ON, defaultTarget: 120, startCue: "Raise your arm toward the target",
   },
   "shoulder-abduction": {
     ...shoulder, name: "Raise arm sideways", stand: "front", standText: "Face the camera, about 2 m away.", defaultTarget: 90, startCue: "Raise your arm out to the side",
+  },
+  "shoulder-extension": {
+    ...shoulder,
+    name: "Arm backwards",
+    stand: "side",
+    standText: SIDE_ON,
+    backward: true, // the target is behind the body
+    min: 30,
+    max: 60,
+    defaultTarget: 40,
+    rest: 15,
+    startCue: "Take your arm back toward the target",
+    overCue: "Bring your arm forward",
+    returnCue: "Good. Now bring it back slowly",
+    // In front of the body counts as rest: only a backward reach is measured.
+    read: ({ angle, elbowAngle, behind }) => (angle === null ? null : { value: behind ? angle : 0, formOk: elbowAngle === null || elbowAngle >= ELBOW_STRAIGHT }),
   },
   "elbow-flexion": {
     ...ARM,
@@ -76,13 +95,33 @@ export const EXERCISES = {
     // The engine's "angle" is the opening in percent here.
     read: ({ angle }) => (angle === null ? null : { value: Math.min(angle, 100), formOk: true }),
   },
+  "finger-touch": {
+    name: "Thumb to fingertips",
+    unit: "%",
+    part: "hand",
+    limited: false,
+    scored: false,
+    stand: "hand",
+    standText: "Sit facing the camera, about half a metre away. Hold up your {side} palm.",
+    min: 50,
+    max: 100,
+    defaultTarget: 90,
+    rest: 30,
+    touch: true, // one rep is one touch, finger after finger
+    startCue: touchCue(0),
+    cueAt: touchCue,
+    returnCue: "Good. Now open your hand",
+    needsWrist: false,
+    // The engine's "angle" is how close the thumb is to the finger whose turn it is, in percent.
+    read: ({ angle }) => (angle === null ? null : { value: angle, formOk: true }),
+  },
 };
 
 export const isExercise = (id) => typeof id === "string" && Object.hasOwn(EXERCISES, id);
 
 // The number that is tracked, and whether the form is acceptable. Null when a joint is hidden.
-export function exerciseReading(id, { angle, elbowAngle }) {
-  return EXERCISES[id].read({ angle, elbowAngle });
+export function exerciseReading(id, pose) {
+  return EXERCISES[id].read(pose);
 }
 
 // An old record may name an exercise that no longer exists; those were all angles.

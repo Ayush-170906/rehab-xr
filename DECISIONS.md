@@ -150,3 +150,6 @@ Add an entry when picking a library or pattern: what, why, what was rejected.
 | D-269 | Comments and messages are text, a change to "numbers only" in CONSTRAINTS | Owner | Asked for both directions |
 | D-270 | A review clears the list only, never the report or the block on +5° | Plan | Seeing an alert doesn't make it safe |
 | D-271 | A session with no reps leaves the exercise to do | Plan | Stopping at once is not doing it |
+| D-272 | Two more exercises: Arm backwards and Thumb to fingertips | Owner | Completes the shoulder movements; fine finger control |
+| D-273 | A backward reach is told from a forward one by the side of the body the elbow is on, using the nose for which way the person faces | Proposed while building | The angle alone is the same both ways |
+| D-274 | One rep is one touch; fingers go index to little. Touching is 0.25 palm lengths or less, apart is 0.9 | Proposed while building | Starting values; adjust after camera checks |

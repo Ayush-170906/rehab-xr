@@ -27,7 +27,7 @@ The PDF's figures (0.6 physiotherapists per 10,000 people, 50–71% non-adherenc
 One product serves all three through the same settings: arm, exercise, target, maximum safe angle, reps.
 
 ## 4. Scope
-**In:** four exercises, target drawn over the live camera, form checks, pain and safe-angle checks, demo patients, dashboard, alerts, printable report, 3D replay, English voice and text, everything running on one laptop.
+**In:** six exercises (four at first; "Arm backwards" and "Thumb to fingertips" added by the owner, 30 Dec), target drawn over the live camera, form checks, pain and safe-angle checks, demo patients, dashboard, alerts, printable report, 3D replay, English voice and text, everything running on one laptop.
 
 Phone-size screens (360–430 px) are in scope since Phase 10; the app still runs only on the laptop.
 
@@ -95,6 +95,8 @@ Status: Done / Part / New.
 | FR-42 | Comment after exercise | One optional line, shown in the therapist's history | Could | Built |
 | FR-43 | My progress | The patient's own chart, last 7 days and past sessions; no alerts, no lower reach pointed out | Could | Built |
 | FR-44 | Phone-size screens | No sideways scrolling and controls at least 44 px at 360 to 430 px | Should | Built |
+| FR-45 | Arm backwards (shoulder extension) | Only a backward reach counts; target and safe limit from 30 to 60°; elbow straight, no leaning | Could | Built; owner's camera check passed |
+| FR-46 | Thumb to fingertips | One rep per touch, index to little and round again; the next finger is named; no form score | Could | Built; owner's camera check passed |
 | FR-32 | WebXR view | Opens in an emulator without breaking webcam mode | Could | Dropped (owner, Phase 7) |
 
 ## 7. Quality targets

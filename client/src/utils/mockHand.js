@@ -1,6 +1,6 @@
 // A pretend hand: the 21 points the hand model would give for a palm facing the camera, opened to
 // `value` percent. Used by mock mode and by the drawing on the Today and Finish screens.
-import { CLOSED } from "./handGrip.js";
+import { APART, CLOSED, THUMB_TIP, TIPS, TOUCHING } from "./handGrip.js";
 
 const WIDTH = 640;
 const HEIGHT = 480;
@@ -10,6 +10,35 @@ const PALM = 110;
 const FINGERS = [[21, 0.96], [0, 1], [-18, 0.93], [-36, 0.86]];
 const THUMB = [[52, 0.3], [56, 0.6]]; // the two joints that hardly move
 const FLAT = [1.85, 1.95, 1.85, 1.55]; // fingertip distance of a flat hand, index to little
+
+// Where the thumb and a finger meet, in front of the palm: degrees and palm lengths, index to little.
+const MEET = [[24, 1.15], [8, 1.2], [-8, 1.15], [-22, 1.05]];
+
+// A pretend hand with the thumb `value` percent of the way to touching one finger (0 index to 3).
+export function mockPinch(plan, value, finger) {
+  const frame = mockHand(plan, 90);
+  const share = Math.min(Math.max(value, 0), 100) / 100;
+  const thumbSide = plan.side === "right" ? 1 : -1;
+  const [degrees, reach] = MEET[finger];
+  const meet = {
+    x: WRIST.x + thumbSide * reach * PALM * Math.sin((degrees * Math.PI) / 180),
+    y: WRIST.y - reach * PALM * Math.cos((degrees * Math.PI) / 180),
+  };
+  const pixels = frame.hand.map((point) => ({ x: point.x * WIDTH, y: point.y * HEIGHT }));
+  const at = TIPS[finger];
+  const openThumb = pixels[THUMB_TIP];
+  // The finger bends to meet the thumb, which stays exactly far enough away to read as `value`.
+  const tip = { x: pixels[at].x + (meet.x - pixels[at].x) * share, y: pixels[at].y + (meet.y - pixels[at].y) * share };
+  const gap = (APART - share * (APART - TOUCHING)) * PALM;
+  const length = Math.hypot(openThumb.x - tip.x, openThumb.y - tip.y) || 1;
+  const thumb = { x: tip.x + ((openThumb.x - tip.x) / length) * gap, y: tip.y + ((openThumb.y - tip.y) / length) * gap };
+  const middle = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
+  pixels[at] = tip;
+  pixels[at - 1] = middle(pixels[at - 2], tip);
+  pixels[THUMB_TIP] = thumb;
+  pixels[THUMB_TIP - 1] = middle(pixels[THUMB_TIP - 2], thumb);
+  return { ...frame, hand: pixels.map(({ x, y }) => ({ x: x / WIDTH, y: y / HEIGHT })) };
+}
 
 // `value`: one opening for the whole hand, or five, thumb first.
 export function mockHand({ side }, value) {

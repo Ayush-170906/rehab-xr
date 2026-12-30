@@ -58,12 +58,13 @@ export function finishExerciseSession(session, nowMs, { early = false } = {}) {
 }
 
 // One reading from the camera or mock mode. Returns null when a needed joint is hidden.
-export function stepExerciseSession(session, { angle, elbowAngle, tilt = null }, nowMs) {
+export function stepExerciseSession(session, { angle, elbowAngle, behind, tilt = null }, nowMs) {
   const exercise = EXERCISES[session.plan.exercise];
   const smooth = (filter, value) => (value === null ? null : filter(value, nowMs));
   const reading = exerciseReading(session.plan.exercise, {
     angle: smooth(session.filters.angle, angle),
     elbowAngle: smooth(session.filters.elbow, elbowAngle),
+    behind,
   });
   if (!reading) return null;
   const { value } = reading;
@@ -92,7 +93,7 @@ export function stepExerciseSession(session, { angle, elbowAngle, tilt = null },
   const finishedNow = repCompleted && session.counter.reps >= session.plan.targetReps;
   if (finishedNow) finishExerciseSession(session, nowMs);
 
-  let message = exercise.startCue;
+  let message = exercise.cueAt?.(session.counter.reps) ?? exercise.startCue;
   let tone = "normal";
   let cue = null;
   let fixAt = null;
@@ -110,7 +111,8 @@ export function stepExerciseSession(session, { angle, elbowAngle, tilt = null },
     fixAt = badJoint ? exercise.fixAt : "shoulder";
   } else if (repCompleted) {
     message = "Rep completed — nice work!";
-    cue = `Rep ${session.counter.reps}`;
+    // Where the finger changes each time, the voice names the next one.
+    cue = exercise.cueAt ? `Rep ${session.counter.reps}. ${exercise.cueAt(session.counter.reps)}` : `Rep ${session.counter.reps}`;
   } else if (session.counter.phase === "void") {
     message = "Go back to rest, then try again";
   } else if (session.counter.phase === "reached") {
