@@ -354,6 +354,67 @@ h1[tabindex="-1"]:focus { outline: none; }
   .rep-blocks { justify-content: flex-start; }
 }
 
+/* Phones. `screen` only: printed A4 also counts as narrow and must keep its layout. */
+@media screen and (max-width: 600px) {
+  h1 { font-size: 26px; line-height: 32px; }
+  .topbar { min-height: 0; gap: var(--s2); padding: var(--s2) var(--s3); }
+  .brand { display: inline-flex; align-items: center; min-height: 44px; }
+  .mode-button { min-width: 44px; min-height: 44px; padding: 0 var(--s3); }
+  .patient-picker { width: 100%; }
+  .patient-picker select { flex: 1; min-height: 44px; }
+  .page-container { padding: var(--s4) var(--s3); }
+  .page-heading { gap: var(--s3); margin-bottom: var(--s4); }
+
+  /* Patient */
+  .today { min-height: 0; gap: var(--s4); }
+  .today-text { font-size: 18px; line-height: 26px; }
+  .today-heading { align-items: flex-start; }
+  .today-plan { font-size: 24px; line-height: 32px; }
+  .move-figure { max-height: 280px; }
+  .pain-options { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  /* The buttons join the column, so the main one can stay in reach once it can be pressed. */
+  .today-text .today-actions { display: contents; }
+  .today-actions .primary-button.large { padding: 0 var(--s4); }
+  .today-actions .primary-button.large:not(:disabled) { position: sticky; bottom: var(--s2); z-index: 5; }
+
+  /* Exercising: one column, Stop first, the demonstration last. */
+  .exercise-stage, .exercise-stage.with-demo { grid-template-columns: minmax(0, 1fr); --camera-width: min(calc(var(--camera-height) * var(--camera-aspect, 1.333)), calc(100vw - 32px)); }
+  .camera-frame { grid-column: 1; }
+  .instruction { min-height: max-content; font-size: 24px; line-height: 32px; } /* a set minimum would let the row clip it */
+  .stage-right { grid-column: 1; grid-row: 3; flex-direction: row; flex-wrap: wrap; align-items: center; }
+  .stage-right button { flex: 1 1 40%; font-size: 18px; }
+  .stage-right .stop-button { order: -1; flex-basis: 100%; }
+  .stage-status { flex-basis: 100%; margin: 0; }
+  .stage-left { grid-column: 1; grid-row: 4; align-items: stretch; }
+  .stage-angle { order: -1; margin: 0; }
+  .arc-label { font-size: 16px; line-height: 20px; }
+
+  /* Therapist */
+  .tabs { gap: 0; }
+  .tabs button { flex: 1; padding: 0 var(--s2); }
+  .chart-panel, .plan-tab > .panel, .notes-panel, .my-progress > .panel, .history-panel { padding: var(--s4); }
+  .chart-area { height: 240px; }
+  .chart-picker select { flex: 1; min-width: 0; }
+  .patient-list li { position: relative; padding: var(--s4); }
+  .patient-list button::after { content: ""; position: absolute; inset: 0; } /* the whole card opens */
+  .exercise-list .row-buttons { flex-wrap: nowrap; align-self: stretch; width: 100%; }
+  .exercise-list .row-buttons button { flex: 1; min-width: 44px; padding: 0 var(--s1); }
+  .add-patient label, .add-patient input, .add-patient select { width: 100%; }
+  .report { padding: var(--s4); min-height: 0; }
+  .report header { flex-direction: column; }
+  .report-meta { text-align: left; }
+  .replay input[type="range"] { min-height: 44px; }
+
+  /* History as cards: each cell carries its column's name. */
+  .history, .history caption, .history tbody, .history tr, .history td { display: block; }
+  .history thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .history tr { display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--s4); padding: var(--s3) 0; border-bottom: 1px solid var(--rule); }
+  .history th, .history td, .report .history th, .report .history td { padding: 2px 0; border: 0; }
+  .history td { display: flex; align-items: center; gap: var(--s2); min-width: 0; }
+  .history td[data-label="Exercise"], .history td[data-label="Result"], .history td[data-label="Replay"] { grid-column: 1 / -1; }
+  .history td::before { content: attr(data-label); flex: none; font-weight: 600; color: var(--muted); text-align: left; }
+}
+
 /* Printing the report. Last in the file: paper is narrower than 800px, so the rules above also apply. */
 @page { size: A4; margin: 12mm; }
 @media print {

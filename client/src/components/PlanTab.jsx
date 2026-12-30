@@ -5,6 +5,8 @@ import { ALL_DAYS, changeText, DAY_NAMES, daysText, nameOf, WEEK } from "../util
 import { shortDate } from "../utils/redFlags.js";
 import { suggestedTarget } from "../utils/suggestion.js";
 
+const RECENT = 4; // changes shown before "Show all"
+
 const toDraft = (plan) => ({
   exercise: plan.exercise,
   side: plan.side,
@@ -98,6 +100,7 @@ export default function PlanTab({ patient, connected, sessions, onPatientChanged
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [changes, setChanges] = useState([]);
+  const [allShown, setAllShown] = useState(false);
   const [saves, setSaves] = useState(0); // the history is read again after each one
   useEffect(() => {
     let active = true;
@@ -248,10 +251,11 @@ export default function PlanTab({ patient, connected, sessions, onPatientChanged
         <div className="panel">
           <h2>Changes</h2>
           <ul className="change-list">
-            {changes.map((change, index) => (
+            {changes.slice(0, allShown ? changes.length : RECENT).map((change, index) => (
               <li key={change._id ?? index}><span className="muted">{shortDate(change.createdAt)}</span> {changeText(change)}</li>
             ))}
           </ul>
+          {changes.length > RECENT && !allShown && <button type="button" className="secondary-button" onClick={() => setAllShown(true)}>Show all {changes.length}</button>}
         </div>
       )}
     </div>
