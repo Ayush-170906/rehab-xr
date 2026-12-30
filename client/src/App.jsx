@@ -16,6 +16,7 @@ export default function App() {
   const [mode, setMode] = useState("patient");
   const [screen, setScreen] = useState("today"); // "today" | "exercise" | "finish"
   const [startInMock, setStartInMock] = useState(false);
+  const [painBefore, setPainBefore] = useState(undefined); // asked on Today, saved with the session
   const [people, setPeople] = useState({ patients: [], connected: true });
   const [chosenId, setChosenId] = useState(() => localStorage.getItem(PATIENT_KEY));
   const patient = people.patients.find((person) => person.patientId === chosenId) ?? people.patients[0] ?? null;
@@ -59,7 +60,7 @@ export default function App() {
     setSuggestion(null);
   }, []);
 
-  async function saveSession() {
+  async function saveSession(painAfter) {
     setSaveState({ status: "saving", message: "" });
     try {
       await postJson("/api/sessions", {
@@ -76,6 +77,8 @@ export default function App() {
         maxSafeAngle: summary.maxSafeAngle,
         overLimitCount: summary.overLimitCount,
         endedEarly: summary.endedEarly,
+        painBefore,
+        painAfter,
       });
       setSaveState({ status: "saved", message: "" });
       setSavedCount((count) => count + 1);
@@ -93,8 +96,11 @@ export default function App() {
     setSessionKey((key) => key + 1);
   }
 
-  function startExercise(mock) {
+  const skipToday = (pain) => postJson("/api/sessions", { patientId, exercise: plan.exercise, painBefore: pain, skipped: true });
+
+  function startExercise(mock, pain) {
     setStartInMock(mock);
+    setPainBefore(pain);
     startNewSession();
     setScreen("exercise");
   }
@@ -102,6 +108,7 @@ export default function App() {
   // Leaving the exercise, by any route, unmounts the camera and switches it off.
   function leaveExercise() {
     startNewSession();
+    setPainBefore(undefined);
     setScreen("today");
   }
 
@@ -125,15 +132,16 @@ export default function App() {
         {!patient ? (
           <p className="muted">Loading…</p>
         ) : mode === "patient" && screen === "today" ? (
-          <TodayScreen key={patientId} patient={patient} plan={plan} best={best} onStart={startExercise} />
+          <TodayScreen key={patientId} patient={patient} plan={plan} best={best} onStart={startExercise} onSkip={skipToday} />
         ) : mode === "patient" && screen === "finish" && summary ? (
           <FinishScreen
             summary={summary}
+            painBefore={painBefore}
             saveState={saveState}
             suggestion={suggestion}
             onSave={saveSession}
             onDone={leaveExercise}
-            onRestart={() => startExercise(summary.mock)}
+            onRestart={() => startExercise(summary.mock, painBefore)}
           />
         ) : mode === "patient" ? (
           <section aria-label="Exercise">
