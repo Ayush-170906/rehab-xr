@@ -1,6 +1,8 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { EXERCISES } from "../utils/exercises.js";
+import { ghostAngle, ghostShown } from "../utils/ghost.js";
 import { placeArc, videoToOverlay } from "../utils/overlayMath.js";
 
 // Everything is built once in "unit arm" space: 0 degrees points right and degrees turn
@@ -15,6 +17,8 @@ const radians = (degrees) => (degrees * Math.PI) / 180;
 const local = (degrees, radius = 1) => [Math.cos(radians(degrees)) * radius, -Math.sin(radians(degrees)) * radius, 0];
 const COLOURS = { normal: "#ffffff", near: "#f59e0b", good: "#10b981", done: "#10b981", fix: "#ffffff", over: "#ffffff" };
 const CLOSE_MS = 400; // the ring closes when the target is reached
+const GHOST_OPACITY = 0.4;
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 class HalfCircle extends THREE.Curve {
   getPoint(share, target = new THREE.Vector3()) {
@@ -39,6 +43,10 @@ function Arc({ arcRef, labels }) {
   const disc = useRef(null);
   const cross = useRef(null);
   const closedRef = useRef(0);
+  const ghost = useRef(null);
+  const ghostMaterial = useRef(null);
+  const ghostState = useRef({ opacity: 0, since: 0, restingSince: null });
+  const [still] = useState(reducedMotion);
   const materials = useRef([]);
   const fillMaterial = useRef(null);
   const ringMaterial = useRef(null);
@@ -52,6 +60,8 @@ function Arc({ arcRef, labels }) {
       ring: new THREE.TorusGeometry(0.09, 0.016, 12, 48),
       bar: new THREE.PlaneGeometry(0.2, 0.04),
       disc: new THREE.CircleGeometry(0.09, 48),
+      limb: new THREE.PlaneGeometry(1, 0.09).translate(0.5, 0, 0),
+      hand: new THREE.CircleGeometry(0.075, 32).translate(1, 0, 0),
       stroke: new THREE.PlaneGeometry(36, 8),
     };
   }, []);
@@ -86,8 +96,28 @@ function Arc({ arcRef, labels }) {
     bar.current.position.set(...local(maxSafeAngle));
     bar.current.rotation.z = -radians(maxSafeAngle);
 
+    // The ghost arm shows the movement while the patient rests.
+    const now = performance.now();
+    const state = ghostState.current;
+    const { rest } = EXERCISES[plan.exercise];
+    if (value > rest + 15) state.restingSince = null;
+    else state.restingSince ??= now;
+    const wanted = ghostShown({
+      reps: data.reps,
+      value,
+      rest,
+      restingMs: state.restingSince === null ? 0 : now - state.restingSince,
+    });
+    if (wanted && state.opacity === 0) state.since = now;
+    state.opacity = Math.max(0, Math.min(1, state.opacity + ((wanted ? 1 : -1) * delta * 1000) / CLOSE_MS));
+    ghost.current.visible = state.opacity > 0;
+    // Reduced motion: a still arm at the target instead of a moving one.
+    ghost.current.rotation.z = -radians(still ? targetAngle : ghostAngle(now - state.since, targetAngle));
+    ghostMaterial.current.opacity = opacity * state.opacity * GHOST_OPACITY;
+
     // The ring fills as the target is reached.
-    closedRef.current = tone === "good" || tone === "done" ? Math.min(1, closedRef.current + (delta * 1000) / CLOSE_MS) : 0;
+    const reached = tone === "good" || tone === "done";
+    closedRef.current = reached ? Math.min(1, still ? 1 : closedRef.current + (delta * 1000) / CLOSE_MS) : 0;
     disc.current.position.set(...local(targetAngle));
     disc.current.scale.setScalar(closedRef.current);
 
@@ -124,6 +154,14 @@ function Arc({ arcRef, labels }) {
   return (
     <>
     <group ref={group} visible={false}>
+      <group ref={ghost} visible={false}>
+        <mesh geometry={geometry.limb}>
+          <meshBasicMaterial ref={ghostMaterial} color="#ffffff" {...flat} />
+        </mesh>
+        <mesh geometry={geometry.hand}>
+          <meshBasicMaterial color="#ffffff" {...flat} opacity={0.25} />
+        </mesh>
+      </group>
       <mesh geometry={geometry.track} renderOrder={1}>
         <meshBasicMaterial ref={keep(0)} color="#ffffff" userData={{ base: 0.55 }} {...flat} />
       </mesh>

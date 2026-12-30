@@ -193,6 +193,7 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
         arc: smootherRef.current(arc, now),
         video: { width: frame.width, height: frame.height },
         value: step.value,
+        reps: step.reps,
         tone: step.tone,
         plan: planRef.current,
         fix: joint ? { x: joint.x * frame.width, y: joint.y * frame.height } : null,
