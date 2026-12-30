@@ -10,6 +10,7 @@ import { DEFAULT_EXERCISE, PATIENT_KEY } from "./utils/patient.js";
 import { loadPatients, loadPlan, loadSessions, postJson, samplePlan } from "./utils/api.js";
 import { suggestedTarget } from "./utils/suggestion.js";
 import { personalBest } from "./utils/personalBest.js";
+import { patientProgress } from "./utils/patientProgress.js";
 
 const idleSave = { status: "idle", message: "" };
 
@@ -32,6 +33,7 @@ export default function App() {
   const [suggestion, setSuggestion] = useState(null);
   const [best, setBest] = useState(null);
   const [savedCount, setSavedCount] = useState(0);
+  const [progressLines, setProgressLines] = useState([]);
 
   useEffect(() => {
     let active = true;
@@ -53,7 +55,12 @@ export default function App() {
     if (!patientId) return undefined;
     let active = true;
     setBest(null);
-    loadSessions(patientId, plan.exercise).then((sessions) => { if (active) setBest(personalBest(sessions, plan)); });
+    setProgressLines([]);
+    loadSessions(patientId).then((sessions) => {
+      if (!active) return;
+      setBest(personalBest(sessions, plan));
+      setProgressLines(patientProgress(sessions, plan, new Date()));
+    });
     return () => { active = false; };
   }, [patientId, plan.exercise, plan.side, plan.maxSafeAngle, savedCount]);
 
@@ -157,7 +164,7 @@ export default function App() {
         {!patient ? (
           <p className="muted">Loading…</p>
         ) : mode === "patient" && screen === "today" ? (
-          <TodayScreen key={patientId} patient={patient} plan={plan} best={best} onStart={startExercise} onSkip={skipToday} />
+          <TodayScreen key={patientId} patient={patient} plan={plan} best={best} progress={progressLines} onStart={startExercise} onSkip={skipToday} />
         ) : mode === "patient" && screen === "finish" && summary ? (
           <FinishScreen
             summary={summary}

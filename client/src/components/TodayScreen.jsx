@@ -11,7 +11,7 @@ function greeting(hour) {
 }
 
 // What to do today. The camera is not switched on until Start is pressed.
-export default function TodayScreen({ patient, plan, best, onStart, onSkip }) {
+export default function TodayScreen({ patient, plan, best, progress, onStart, onSkip }) {
   const [pain, setPain] = useState(null);
   const [skip, setSkip] = useState("idle"); // "idle" | "saving" | "saved" | "error"
   const high = pain !== null && pain >= HIGH_PAIN;
@@ -37,6 +37,7 @@ export default function TodayScreen({ patient, plan, best, onStart, onSkip }) {
         <h1 id="today-title" ref={heading} tabIndex={-1}>{greeting(new Date().getHours())}, {patient.name}</h1>
         <h2>{EXERCISES[plan.exercise].name}, {which}</h2>
         <p className="today-plan">{plan.targetReps} reps to {amount(plan.exercise, plan.targetAngle)}{limited ? `. Don't pass ${amount(plan.exercise, plan.maxSafeAngle)}.` : " open."}</p>
+        {progress.length > 0 && <p className="today-progress">{progress.join(" ")}</p>}
         <p>{standText(plan)}</p>
         <PainScale legend="How much pain do you feel right now?" value={pain} onChange={setPain} disabled={skip === "saving" || skip === "saved"} />
         {skip === "saved" ? (
