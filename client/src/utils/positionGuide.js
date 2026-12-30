@@ -10,6 +10,7 @@ const EDGE = 0.2;
 const GUIDANCE = {
   not_visible: { text: "Step back so I can see your arm and hip.", tone: "red" },
   turn_side: { text: "Turn sideways, with your {side} arm nearest the camera.", tone: "amber" },
+  turn_front: { text: "Turn to face the camera.", tone: "amber" },
   too_close: { text: "Step back a little.", tone: "red" },
   too_far: { text: "Come a little closer.", tone: "amber" },
   center: { text: "Move to the middle of the picture.", tone: "amber" },
@@ -24,14 +25,20 @@ export function createPositionTracker() {
   return { activeKey: null, candidateKey: null, candidateSince: 0 };
 }
 
-function classify({ landmarks, width, height }, side) {
+// Standing the wrong way: angles can't be trusted, so nothing is measured.
+const WRONG = ["turn_side", "turn_front", "not_visible"];
+
+function classify({ landmarks, width, height }, side, stand, needsWrist) {
   const shoulder = landmarks?.[ARMS[side].shoulder];
   const hip = landmarks?.[ARMS[side].hip];
   if (!isSeen(shoulder) || !isSeen(hip)) return "not_visible";
+  if (needsWrist && !isSeen(landmarks[ARMS[side].wrist])) return "not_visible";
   const torso = Math.hypot((hip.x - shoulder.x) * width, (hip.y - shoulder.y) * height);
   // The far shoulder is often hidden when side-on, but its position is still estimated.
   const other = landmarks[ARMS[side === "left" ? "right" : "left"].shoulder];
-  if (other && (Math.abs(other.x - shoulder.x) * width) / torso > FACING_RATIO) return "turn_side";
+  const facing = Boolean(other) && (Math.abs(other.x - shoulder.x) * width) / torso > FACING_RATIO;
+  if (stand === "side" && facing) return "turn_side";
+  if (stand === "front" && !facing) return "turn_front";
   if (torso / height > TORSO_MAX) return "too_close";
   if (torso / height < TORSO_MIN) return "too_far";
   if (shoulder.x < EDGE || shoulder.x > 1 - EDGE) return "center";
@@ -39,8 +46,9 @@ function classify({ landmarks, width, height }, side) {
 }
 
 // A new message is shown only after the same position has held for a second.
-export function stabilizePosition(frame, side, now, tracker) {
-  const key = classify(frame, side);
+// `stand` is "side" or "front", as the exercise needs.
+export function stabilizePosition(frame, side, now, tracker, stand = "side", needsWrist = false) {
+  const key = classify(frame, side, stand, needsWrist);
   if (key === tracker.activeKey) {
     tracker.candidateKey = null;
     return { changed: false, key };
@@ -57,7 +65,7 @@ export function stabilizePosition(frame, side, now, tracker) {
 
 // Why nothing may be measured right now, or null. Reacts at once, before the message settles.
 export function blockingKey({ activeKey, candidateKey }) {
-  const wrong = [candidateKey, activeKey].find((key) => key === "turn_side" || key === "not_visible");
+  const wrong = [candidateKey, activeKey].find((key) => WRONG.includes(key));
   if (wrong) return wrong;
   return activeKey ? null : "settling";
 }

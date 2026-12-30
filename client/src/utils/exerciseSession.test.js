@@ -125,3 +125,30 @@ test("a bent elbow is named before a lean", () => {
   const { steps } = move(session, { peak: 125, frame: (v) => ({ angle: v, elbowAngle: 130, tilt: v > 40 ? 25 : 0 }) });
   assert.ok(!steps.some((step) => step.message.startsWith("Stand tall")));
 });
+
+const abduction = { ...plan, exercise: "shoulder-abduction", targetAngle: 90, maxSafeAngle: 105 };
+const elbow = { ...plan, exercise: "elbow-flexion", targetAngle: 120, maxSafeAngle: 135 };
+const bend = (upperArm) => (value) => ({ angle: upperArm, elbowAngle: 180 - value, tilt: 0 });
+
+for (const [name, base, good, bad, peaks] of [
+  ["sideways raise", abduction, straight, (v) => ({ angle: v, elbowAngle: 130, tilt: 0 }), [95, 70, 125]],
+  ["elbow bend", elbow, bend(5), bend(40), [125, 100, 150]],
+]) {
+  const [normal, short, over] = peaks;
+  test(`${name}: 10 good reps count, bad form and short reps do not`, () => {
+    const reps = (frame, peak, count) => move(createExerciseSession(base), { peak, reps: count, frame }).steps.at(-1).reps;
+    assert.equal(reps(good, normal, 10), 10);
+    assert.equal(reps(bad, normal, 5), 0);
+    assert.equal(reps(good, short, 5), 0);
+  });
+  test(`${name}: passing the limit warns and earns nothing`, () => {
+    const session = createExerciseSession(base);
+    const { steps } = move(session, { peak: over, reps: 5, frame: good });
+    assert.equal(steps.at(-1).reps, 0);
+    assert.equal(session.stats.overLimitCount, 5);
+  });
+}
+
+test("a hidden wrist gives no elbow reading", () => {
+  assert.equal(stepExerciseSession(createExerciseSession(elbow), { angle: 5, elbowAngle: null, tilt: 0 }, 0), null);
+});

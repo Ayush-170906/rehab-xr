@@ -189,7 +189,8 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
     const video = videoRef.current;
     const canvas = canvasRef.current;
     const positionTracker = positionTrackerRef.current;
-    const position = stabilizePosition(frame, planRef.current.side, now, positionTracker);
+    const { stand, needsWrist } = EXERCISES[planRef.current.exercise];
+    const position = stabilizePosition(frame, planRef.current.side, now, positionTracker, stand, needsWrist);
     if (position.changed) updatePositionBanner(position.key);
     if (landmarks) measure(frame);
     else if (overRef.current) showOverWarning("");
@@ -256,7 +257,7 @@ export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKe
     const timer = window.setInterval(() => {
       const { plan: current, summary } = engineRef.current;
       if (summary) return;
-      const rest = 20;
+      const rest = EXERCISES[current.exercise].rest - 15;
       // Peaks between the target and the safe limit, so pretend movement never warns.
       const peak = current.targetAngle + Math.min(8, (current.maxSafeAngle - current.targetAngle) / 2);
       const now = performance.now();

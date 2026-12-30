@@ -59,3 +59,31 @@ test("nothing is measured until the first position has settled", () => {
   stabilizePosition(frame(), "right", 0, tracker);
   assert.equal(blockingKey(tracker), "settling");
 });
+
+function settleFor(input, stand, needsWrist = false) {
+  const tracker = createPositionTracker();
+  stabilizePosition(input, "right", 0, tracker, stand, needsWrist);
+  return stabilizePosition(input, "right", 1000, tracker, stand, needsWrist).key;
+}
+
+test("a sideways raise is done facing the camera", () => {
+  assert.equal(settleFor(frame({ otherX: 0.66 }), "front"), "perfect");
+  assert.equal(settleFor(frame(), "front"), "turn_front");
+  assert.equal(settleFor(frame({ otherX: 0.66 }), "side"), "turn_side");
+});
+
+test("turning away stops measuring a sideways raise at once", () => {
+  const tracker = createPositionTracker();
+  const facing = frame({ otherX: 0.66 });
+  stabilizePosition(facing, "right", 0, tracker, "front");
+  stabilizePosition(facing, "right", 1000, tracker, "front");
+  stabilizePosition(frame(), "right", 1033, tracker, "front");
+  assert.equal(blockingKey(tracker), "turn_front");
+});
+
+test("an elbow bend also needs the wrist in view", () => {
+  const input = frame();
+  input.landmarks[16] = { x: 0.5, y: 0.7, visibility: 0.1 };
+  assert.equal(settleFor(input, "side", true), "not_visible");
+  assert.equal(settleFor(input, "side", false), "perfect");
+});
