@@ -1,6 +1,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { COLOURS } from "../utils/colours.js";
 import { EXERCISES } from "../utils/exercises.js";
 import { ghostAngle, ghostShown } from "../utils/ghost.js";
 import { placeArc, videoToOverlay } from "../utils/overlayMath.js";
@@ -15,7 +16,9 @@ const LABEL_GAP = 24;
 
 const radians = (degrees) => (degrees * Math.PI) / 180;
 const local = (degrees, radius = 1) => [Math.cos(radians(degrees)) * radius, -Math.sin(radians(degrees)) * radius, 0];
-const COLOURS = { normal: "#ffffff", near: "#f59e0b", good: "#10b981", done: "#10b981", fix: "#ffffff", over: "#ffffff" };
+const TONE = {
+  normal: COLOURS.surface, near: COLOURS.near, good: COLOURS.good, done: COLOURS.good, fix: COLOURS.surface, over: COLOURS.surface,
+};
 const CLOSE_MS = 400; // the ring closes when the target is reached
 const GHOST_OPACITY = 0.4;
 const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -137,8 +140,8 @@ function Arc({ arcRef, labels }) {
     }
 
     materials.current.forEach((material) => { if (material) material.opacity = opacity * (material.userData.base ?? 1); });
-    fillMaterial.current.color.set(COLOURS[tone] ?? COLOURS.normal);
-    ringMaterial.current.color.set(COLOURS[tone] ?? COLOURS.normal);
+    fillMaterial.current.color.set(TONE[tone] ?? TONE.normal);
+    ringMaterial.current.color.set(TONE[tone] ?? TONE.normal);
 
     // Labels are plain text, so they are never mirrored.
     const at = (degrees, reach) => {
@@ -168,38 +171,38 @@ function Arc({ arcRef, labels }) {
     <group ref={group} visible={false}>
       <group ref={ghost} visible={false}>
         <mesh geometry={geometry.limb}>
-          <meshBasicMaterial ref={ghostMaterial} color="#ffffff" {...flat} />
+          <meshBasicMaterial ref={ghostMaterial} color={COLOURS.surface} {...flat} />
         </mesh>
         <mesh geometry={geometry.hand}>
-          <meshBasicMaterial color="#ffffff" {...flat} opacity={0.25} />
+          <meshBasicMaterial color={COLOURS.surface} {...flat} opacity={0.25} />
         </mesh>
       </group>
       <mesh geometry={geometry.track} renderOrder={1}>
-        <meshBasicMaterial ref={keep(0)} color="#ffffff" userData={{ base: 0.55 }} {...flat} />
+        <meshBasicMaterial ref={keep(0)} color={COLOURS.surface} userData={{ base: 0.55 }} {...flat} />
       </mesh>
       <mesh geometry={geometry.fill} renderOrder={2}>
         <meshBasicMaterial ref={(material) => { keep(1)(material); fillMaterial.current = material; }} {...flat} />
       </mesh>
       <mesh geometry={geometry.over} renderOrder={3}>
-        <meshBasicMaterial ref={keep(2)} color="#ef4444" {...flat} />
+        <meshBasicMaterial ref={keep(2)} color={COLOURS.fix} {...flat} />
       </mesh>
       <mesh ref={ring} geometry={geometry.ring} renderOrder={4}>
         <meshBasicMaterial ref={(material) => { keep(3)(material); ringMaterial.current = material; }} {...flat} />
       </mesh>
       <mesh ref={bar} geometry={geometry.bar} renderOrder={5}>
-        <meshBasicMaterial ref={keep(4)} color="#ef4444" {...flat} />
+        <meshBasicMaterial ref={keep(4)} color={COLOURS.fix} {...flat} />
       </mesh>
       <mesh ref={notch} geometry={geometry.notch} renderOrder={5}>
-        <meshBasicMaterial ref={keep(6)} color="#ffffff" {...flat} />
+        <meshBasicMaterial ref={keep(6)} color={COLOURS.surface} {...flat} />
       </mesh>
       <mesh ref={disc} geometry={geometry.disc} renderOrder={4}>
-        <meshBasicMaterial ref={keep(5)} color="#10b981" {...flat} />
+        <meshBasicMaterial ref={keep(5)} color={COLOURS.good} {...flat} />
       </mesh>
     </group>
     <group ref={cross} visible={false}>
       {[Math.PI / 4, -Math.PI / 4].map((turn) => (
         <mesh key={turn} geometry={geometry.stroke} rotation={[0, 0, turn]} renderOrder={6}>
-          <meshBasicMaterial color="#ef4444" {...flat} />
+          <meshBasicMaterial color={COLOURS.fix} {...flat} />
         </mesh>
       ))}
     </group>

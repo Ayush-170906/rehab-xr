@@ -104,24 +104,20 @@ export default function App() {
           <section aria-labelledby="patient-title">
             <div className="page-heading">
               <div>
-                <p className="eyebrow">YOUR MOVEMENT SESSION</p>
                 <h1 id="patient-title">Small moves. Strong progress.</h1>
                 <p className="muted">Raise your arm to the ring at a pace that feels comfortable.</p>
               </div>
-              <div className="session-pill"><span className="status-dot" /> Session ready</div>
             </div>
 
             <div className="patient-stage">
               <div className="panel tracking-panel">
                 <div className="panel-heading">
                   <div>
-                    <p className="eyebrow">CAMERA TRACKING</p>
                     <h2>{EXERCISES[plan.exercise].name}</h2>
                     <p className="plan-line">
                       {plan.side === "left" ? "Left" : "Right"} arm. {plan.targetReps} reps to {plan.targetAngle}°. Safe limit {plan.maxSafeAngle}°.
                     </p>
                   </div>
-                  <span className="live-tag">LIVE</span>
                 </div>
                 <PoseTracker
                   onComplete={handleComplete}
@@ -145,7 +141,7 @@ export default function App() {
           <TherapistDash onPlanSaved={setPlan} />
         )}
       </main>
-      <footer className="app-footer">RehabXR prototype · Movement data stays on this device during pose tracking.</footer>
+      <footer className="app-footer">RehabXR prototype. Movement data stays on this device during pose tracking.</footer>
     </div>
   );
 }

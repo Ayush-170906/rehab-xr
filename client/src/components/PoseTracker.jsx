@@ -5,6 +5,7 @@ import { EXERCISES, exerciseReading } from "../utils/exercises.js";
 import { mockFrame } from "../utils/mockFrame.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
+import { COLOURS } from "../utils/colours.js";
 import { armArc, createArcSmoother } from "../utils/overlayMath.js";
 import ArcOverlay from "./ArcOverlay.jsx";
 import { ARMS, armMetrics, torsoTilt } from "../utils/poseMetrics.js";
@@ -31,8 +32,9 @@ function drawPose(canvas, { landmarks, mock }, over) {
   if (!context) return;
   // Thin and quiet, so the arc stands out.
   context.lineWidth = Math.max(2, canvas.width / 320);
-  context.strokeStyle = over ? "#ef4444" : "rgba(255, 255, 255, 0.6)";
-  context.fillStyle = "rgba(255, 255, 255, 0.8)";
+  context.globalAlpha = over ? 1 : 0.65;
+  context.strokeStyle = over ? COLOURS.fix : COLOURS.surface;
+  context.fillStyle = COLOURS.surface;
   const toCanvas = (point) => ({
     x: point.x * canvas.width,
     y: point.y * canvas.height,
@@ -326,13 +328,13 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan, best = n
             )}
           </div>
         </div>
-        {cameraStatus !== "ready" && !mockMode && <div className="camera-placeholder"><span className="camera-icon">◎</span><span>Camera preview appears here</span></div>}
+        {cameraStatus !== "ready" && !mockMode && <div className="camera-placeholder"><span>Camera preview appears here</span></div>}
         {(cameraStatus === "ready" || cameraStatus === "mock") && (
           <button type="button" className="stop-button" onClick={stopSession}>Stop</button>
         )}
         <div className="camera-status">
-          <span className="status-dot" />
-          {cameraStatus === "mock" ? "MOCK MODE" : cameraStatus === "ready" ? "CAMERA ON" : cameraStatus === "loading" ? "CAMERA LOADING" : "CAMERA OFF"}
+          
+          {cameraStatus === "mock" ? "Mock mode" : cameraStatus === "ready" ? "Camera on" : cameraStatus === "loading" ? "Camera loading" : "Camera off"}
         </div>
       </div>
       <p className={`instruction ${instruction.tone}`} role="status" aria-live="polite">{instruction.text}</p>

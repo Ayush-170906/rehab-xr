@@ -10,6 +10,7 @@ import {
 } from "recharts";
 import { completePlan, EXERCISES, planErrors } from "../utils/exercises.js";
 import { DEFAULT_EXERCISE, PATIENT_ID } from "../utils/patient.js";
+import { COLOURS } from "../utils/colours.js";
 
 const SAMPLE_ROM = [
   { week: "Week 1", rom: 75 },
@@ -127,21 +128,20 @@ export default function TherapistDash({ onPlanSaved }) {
     <section aria-labelledby="dashboard-title">
       <div className="page-heading">
         <div>
-          <p className="eyebrow">THERAPIST WORKSPACE</p>
           <h1 id="dashboard-title">Progress, at a glance.</h1>
           <p className="muted">Review range of motion and set the next exercise plan.</p>
         </div>
-        <div className="patient-chip"><span className="avatar">A</span><div><strong>Alex Morgan</strong><small>Patient · Demo profile</small></div></div>
+        <div className="patient-chip"><div><strong>Alex Morgan</strong><small>Patient · Demo profile</small></div></div>
       </div>
 
       <div className="dashboard-grid">
         <div className="panel chart-panel">
           <div className="panel-heading">
-            <div><p className="eyebrow">{name}</p><h2>Range of motion</h2></div>
+            <h2>{name}: range of motion</h2>
             {latest !== undefined && <span className="trend-chip">{delta < 0 ? "↘" : "↗ +"}{delta}° overall</span>}
           </div>
           {latest !== undefined && (
-            <div className="chart-summary"><strong>{latest}°</strong><span>latest reach</span><span className={`source-pill ${sample ? "sample" : "live"}`}>{sample ? "SAMPLE DATA" : "LIVE DATA"}</span></div>
+            <div className="chart-summary"><strong>{latest}°</strong><span>latest reach</span><span className={`source-pill ${sample ? "sample" : "live"}`}>{sample ? "Sample data" : "Recorded"}</span></div>
           )}
           <div className="chart-area">
             {latest === undefined ? (
@@ -149,11 +149,11 @@ export default function TherapistDash({ onPlanSaved }) {
             ) : (
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 16, right: 12, bottom: 4, left: -16 }}>
-                  <CartesianGrid stroke="#e9edf2" strokeDasharray="4 5" vertical={false} />
-                  <XAxis dataKey="week" axisLine={false} tickLine={false} tick={{ fill: "#82909b", fontSize: 12 }} />
-                  <YAxis domain={[0, 180]} ticks={[0, 45, 90, 135, 180]} axisLine={false} tickLine={false} tick={{ fill: "#82909b", fontSize: 12 }} />
-                  <Tooltip formatter={(value) => [`${value}°`, "ROM"]} contentStyle={{ borderRadius: 12, border: "1px solid #e8edf1" }} />
-                  <Line type="monotone" dataKey="rom" stroke="#16b89a" strokeWidth={3} dot={{ r: 5, fill: "#16b89a", strokeWidth: 3, stroke: "#ffffff" }} activeDot={{ r: 7 }} />
+                  <CartesianGrid stroke={COLOURS.rule} strokeDasharray="4 5" vertical={false} />
+                  <XAxis dataKey="week" axisLine={false} tickLine={false} tick={{ fill: COLOURS.muted, fontSize: 14 }} />
+                  <YAxis domain={[0, 180]} ticks={[0, 45, 90, 135, 180]} axisLine={false} tickLine={false} tick={{ fill: COLOURS.muted, fontSize: 14 }} />
+                  <Tooltip formatter={(value) => [`${value}°`, "ROM"]} contentStyle={{ borderRadius: 12, border: `1px solid ${COLOURS.rule}` }} />
+                  <Line type="monotone" dataKey="rom" stroke={COLOURS.brand} strokeWidth={3} dot={{ r: 5, fill: COLOURS.brand, strokeWidth: 2, stroke: COLOURS.surface }} activeDot={{ r: 7 }} />
                 </LineChart>
               </ResponsiveContainer>
             )}
@@ -165,7 +165,7 @@ export default function TherapistDash({ onPlanSaved }) {
 
         <aside className="panel protocol-panel">
           <div className="panel-heading">
-            <div><p className="eyebrow">NEXT SESSION</p><h2>Exercise plan</h2></div>
+            <h2>Exercise plan</h2>
           </div>
           <form onSubmit={savePlan} noValidate>
             <label htmlFor="exercise">Exercise</label>
@@ -202,7 +202,7 @@ export default function TherapistDash({ onPlanSaved }) {
             <button type="submit" className="primary-button" disabled={saving || !valid}>{saving ? "Saving…" : "Save plan"}</button>
           </form>
           {notice && <p className="form-notice" role="status">{notice}</p>}
-          <div className="protocol-footnote"><span>ⓘ</span> The safe limit gives a warning; it cannot stop a movement.</div>
+          <div className="protocol-footnote">The safe limit gives a warning; it cannot stop a movement.</div>
         </aside>
       </div>
     </section>

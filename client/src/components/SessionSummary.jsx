@@ -14,7 +14,6 @@ export default function SessionSummary({ summary, saveState, suggestion, onSave,
   return (
     <div className="modal-backdrop">
       <section className="session-modal" role="dialog" aria-modal="true" aria-labelledby="summary-title">
-        <p className="eyebrow">{endedEarly ? "SESSION STOPPED" : "SESSION COMPLETE"}</p>
         <h2 id="summary-title">{title}</h2>
         <dl className="summary-grid">
           <div><dt>Repetitions</dt><dd>{reps} / {targetReps}</dd></div>
