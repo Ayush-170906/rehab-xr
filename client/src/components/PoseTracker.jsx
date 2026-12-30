@@ -130,6 +130,12 @@ export default function PoseTracker({
   }
 
   function measure(frame) {
+    if (DEBUG) {
+      statsRef.current.angles = {
+        flat: armMetrics(frame, sideRef.current, "2d"),
+        depth: armMetrics(frame, sideRef.current, "3d"),
+      };
+    }
     const pose = armMetrics(frame, sideRef.current, METHOD);
     const activeKey = positionTrackerRef.current.activeKey;
     // Standing wrong gives wrong angles, so nothing is shown, counted or saved.

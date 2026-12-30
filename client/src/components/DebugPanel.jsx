@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { summarizeStats } from "../utils/trackingStats.js";
 
 function graphicsChip() {
@@ -10,12 +10,45 @@ function graphicsChip() {
 }
 
 const show = (value, digits = 0) => (Number.isFinite(value) ? value.toFixed(digits) : "–");
+const readAngles = ({ flat, depth } = {}) => [flat?.angle, depth?.angle, flat?.elbowAngle, depth?.elbowAngle];
+const describeAngles = ([shoulder2d, shoulder3d, elbow2d, elbow3d]) => (
+  `shoulder 2D ${show(shoulder2d)}°, 3D ${show(shoulder3d)}° · elbow 2D ${show(elbow2d)}°, 3D ${show(elbow3d)}°`
+);
+const WAIT_MS = 5000;
+const AVERAGE_MS = 3000;
 
 // Developer-only tracking numbers, shown with ?debug=1.
 export default function DebugPanel({ statsRef }) {
   const [chip] = useState(graphicsChip);
   const [copied, setCopied] = useState("");
   const [, refresh] = useState(0);
+  const [measured, setMeasured] = useState("");
+  const timerRef = useRef(null);
+
+  useEffect(() => () => window.clearInterval(timerRef.current), []);
+
+  // Time to take position, then average 3 seconds while holding still.
+  function measureAngles() {
+    window.clearInterval(timerRef.current);
+    const startedAt = performance.now();
+    const samples = [];
+    setMeasured("Get into position…");
+    timerRef.current = window.setInterval(() => {
+      const elapsed = performance.now() - startedAt;
+      if (elapsed < WAIT_MS) return;
+      if (elapsed < WAIT_MS + AVERAGE_MS) {
+        samples.push(readAngles(statsRef.current.angles));
+        setMeasured("Hold still…");
+        return;
+      }
+      window.clearInterval(timerRef.current);
+      const averages = [0, 1, 2, 3].map((column) => {
+        const values = samples.map((sample) => sample[column]).filter(Number.isFinite);
+        return values.reduce((sum, value) => sum + value, 0) / values.length;
+      });
+      setMeasured(`Done: ${describeAngles(averages)}`);
+    }, 100);
+  }
 
   useEffect(() => {
     const timer = window.setInterval(() => refresh((count) => count + 1), 250);
@@ -51,6 +84,9 @@ export default function DebugPanel({ statsRef }) {
       <button type="button" className="secondary-button" onClick={copyRow}>Copy row</button>
       <span role="status">{copied}</span>
       <code>{row}</code>
+      <p>Live: {describeAngles(readAngles(statsRef.current.angles))}</p>
+      <button type="button" className="secondary-button" onClick={measureAngles}>Measure in 5 seconds</button>
+      <span role="status">{measured}</span>
     </section>
   );
 }
