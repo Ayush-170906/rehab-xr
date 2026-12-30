@@ -175,6 +175,7 @@ export default function App() {
               key={patientId}
               startInMock={startInMock}
               rangeFirst={rangeFirst}
+              patientId={patientId}
               onBack={leaveExercise}
               onComplete={handleComplete}
               sessionKey={sessionKey}

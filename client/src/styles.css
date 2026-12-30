@@ -89,6 +89,15 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .stage-left { grid-column: 1; align-items: flex-end; text-align: right; }
 .stage-right { grid-column: 3; align-items: flex-start; }
 .stage-right button { min-height: 64px; font-size: 20px; }
+.exercise-stage.with-demo { --camera-width: min(calc(var(--camera-height) * var(--camera-aspect, 1.333)), calc(100vw - 600px)); }
+.demo { display: flex; flex: 1; flex-direction: column; align-self: stretch; gap: var(--s2); min-height: 0; text-align: left; }
+.demo p { margin: 0; }
+.demo-title { font-weight: 600; }
+.demo-note { color: var(--muted); font-size: 16px; line-height: 24px; }
+.demo-stage { position: relative; flex: 1; min-height: 220px; overflow: hidden; border-radius: var(--r2); background: var(--surface); }
+.demo-stage > div { position: absolute; inset: 0; }
+.demo-stage p { padding: var(--s3); }
+.demo-bodies { display: flex; gap: var(--s2); }
 .stage-angle { margin-top: auto; font-size: 72px; line-height: 80px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stage-reps { font-size: 32px; line-height: 40px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .stage-status { margin-top: auto; color: var(--muted); }
@@ -267,6 +276,8 @@ h1[tabindex="-1"]:focus { outline: none; }
 @media (max-aspect-ratio: 3/2) {
   .exercise-stage { grid-template-columns: 1fr 1fr; --camera-height: 62vh; --camera-width: min(calc(var(--camera-height) * var(--camera-aspect, 1.333)), calc(100vw - 48px)); } /* leaves room for a scrollbar */
   .camera-frame { grid-column: 1 / -1; justify-self: center; }
+  .exercise-stage.with-demo { --camera-width: min(calc(var(--camera-height) * var(--camera-aspect, 1.333)), calc(100vw - 48px)); }
+  .demo-stage { flex: none; height: 320px; }
   .instruction { grid-row: 2; }
   .stage-band { grid-row: 3; }
   .stage-left { grid-column: 1; align-items: flex-start; text-align: left; }

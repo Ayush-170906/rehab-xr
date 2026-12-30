@@ -49,7 +49,7 @@ function Arc({ arcRef, labels }) {
   const closedRef = useRef(0);
   const ghost = useRef(null);
   const ghostMaterial = useRef(null);
-  const ghostState = useRef({ opacity: 0, since: 0, restingSince: null });
+  const ghostState = useRef({ opacity: 0, restingSince: null });
   const [still] = useState(reducedMotion);
   const materials = useRef([]);
   const fillMaterial = useRef(null);
@@ -125,11 +125,10 @@ function Arc({ arcRef, labels }) {
       rest,
       restingMs: state.restingSince === null ? 0 : now - state.restingSince,
     });
-    if (wanted && state.opacity === 0) state.since = now;
     state.opacity = Math.max(0, Math.min(1, state.opacity + ((wanted ? 1 : -1) * delta * 1000) / CLOSE_MS));
     ghost.current.visible = state.opacity > 0;
     // Reduced motion: a still arm at the target instead of a moving one.
-    ghost.current.rotation.z = -radians(still ? targetAngle : ghostAngle(now - state.since, targetAngle));
+    ghost.current.rotation.z = -radians(still ? targetAngle : ghostAngle(now, targetAngle));
     ghostMaterial.current.opacity = opacity * state.opacity * GHOST_OPACITY;
 
     // The ring fills as the target is reached.

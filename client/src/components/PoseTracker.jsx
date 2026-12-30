@@ -14,6 +14,7 @@ import { createPublisher } from "../utils/publisher.js";
 import { COLOURS } from "../utils/colours.js";
 import { armArc, createArcSmoother } from "../utils/overlayMath.js";
 import ArcOverlay from "./ArcOverlay.jsx";
+import Demonstration from "./Demonstration.jsx";
 import { ARMS, armMetrics, torsoTilt } from "../utils/poseMetrics.js";
 import { blockingKey, createPositionTracker, guidanceFor, stabilizePosition } from "../utils/positionGuide.js";
 import DebugPanel from "./DebugPanel.jsx";
@@ -92,7 +93,7 @@ function prepareCanvas(canvas, { width, height }) {
 
 const EMPTY_VIEW = { angle: 0, reps: 0, maxAngle: 0, formMessage: "Start the camera or try mock mode to begin.", tone: "normal" };
 
-export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, best = null, startInMock = false, rangeFirst = false }) {
+export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, best = null, startInMock = false, rangeFirst = false, patientId }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
@@ -105,6 +106,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
   const reachedRef = useRef(null); // which fingers are at the target, for their ticks
   const doneAtRef = useRef(null);
   const [checking, setChecking] = useState(rangeFirst);
+  const [demo, setDemo] = useState(() => localStorage.getItem("rehabxr-demo") !== "off");
   const planRef = useRef(plan);
   const bestRef = useRef(best);
   bestRef.current = best;
@@ -392,16 +394,25 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
     else setCameraEnabled(true);
   }
 
+  function toggleDemo() {
+    localStorage.setItem("rehabxr-demo", demo ? "off" : "on");
+    setDemo(!demo);
+  }
+
+  // Not during a range check: a figure reaching the target would set a goal.
+  const showDemo = demo && !checking;
+
   function toggleMock() {
     if (mockMode) setCameraEnabled(true);
     setMockMode(!mockMode);
   }
 
   return (
-    <div className="exercise-stage" style={{ "--camera-aspect": aspect }}>
+    <div className={showDemo ? "exercise-stage with-demo" : "exercise-stage"} style={{ "--camera-aspect": aspect }}>
       <div className="stage-band stage-left">
         <h1>{EXERCISES[plan.exercise].name}</h1>
         <p>{plan.side === "left" ? "Left" : "Right"} {EXERCISES[plan.exercise].part}</p>
+        {showDemo && <Demonstration plan={plan} patientId={patientId} />}
         <div className="stage-angle">{amount(plan.exercise, running ? view.angle : 0)}</div>
         {checking ? (
           <div className="stage-reps">
@@ -446,6 +457,7 @@ export default function PoseTracker({ onComplete, onBack, sessionKey = 0, plan, 
             {cameraStatus === "off" ? "Start camera" : "Turn off camera"}
           </button>
         )}
+        {!checking && <button type="button" className="secondary-button" onClick={toggleDemo}>{demo ? "Hide demonstration" : "Show demonstration"}</button>}
         <p className="stage-status">{statusText}</p>
         {running && <button type="button" className="stop-button" onClick={stopSession}>Stop</button>}
       </div>
