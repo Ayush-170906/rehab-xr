@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Navbar from "./components/Navbar.jsx";
 import PoseTracker from "./components/PoseTracker.jsx";
-import SessionSummary from "./components/SessionSummary.jsx";
+import FinishScreen from "./components/FinishScreen.jsx";
 import TodayScreen from "./components/TodayScreen.jsx";
 import TherapistDash from "./components/TherapistDash.jsx";
 import { completePlan } from "./utils/exercises.js";
@@ -54,6 +54,7 @@ export default function App() {
 
   const handleComplete = useCallback((result) => {
     setSummary(result);
+    setScreen("finish"); // leaving the exercise screen switches the camera off
     setSaveState(idleSave);
     setSuggestion(null);
   }, []);
@@ -76,7 +77,7 @@ export default function App() {
         overLimitCount: summary.overLimitCount,
         endedEarly: summary.endedEarly,
       });
-      setSaveState({ status: "saved", message: "Session saved. The therapist chart is updated." });
+      setSaveState({ status: "saved", message: "" });
       setSavedCount((count) => count + 1);
       // The patient only sees the suggestion; the therapist decides.
       setSuggestion(suggestedTarget(await loadSessions(patientId, summary.exercise), plan));
@@ -118,13 +119,22 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      {/* The exercise fills the window, so the header is not there to tab into. */}
-      {!(mode === "patient" && screen === "exercise") && <Navbar mode={mode} onModeChange={changeMode} patients={people.patients} patient={patient} onPatientChange={choosePatient} />}
+      {/* No header while exercising or deciding whether to save: nothing to leave by accident. */}
+      {!(mode === "patient" && screen !== "today") && <Navbar mode={mode} onModeChange={changeMode} patients={people.patients} patient={patient} onPatientChange={choosePatient} />}
       <main className="page-container">
         {!patient ? (
           <p className="muted">Loading…</p>
         ) : mode === "patient" && screen === "today" ? (
           <TodayScreen key={patientId} patient={patient} plan={plan} best={best} onStart={startExercise} />
+        ) : mode === "patient" && screen === "finish" && summary ? (
+          <FinishScreen
+            summary={summary}
+            saveState={saveState}
+            suggestion={suggestion}
+            onSave={saveSession}
+            onDone={leaveExercise}
+            onRestart={() => startExercise(summary.mock)}
+          />
         ) : mode === "patient" ? (
           <section aria-label="Exercise">
             <PoseTracker
@@ -136,15 +146,6 @@ export default function App() {
               plan={plan}
               best={best}
             />
-            {summary && (
-              <SessionSummary
-                summary={summary}
-                saveState={saveState}
-                suggestion={suggestion}
-                onSave={saveSession}
-                onNewSession={startNewSession}
-              />
-            )}
           </section>
         ) : (
           <TherapistDash key={patientId} patient={patient} connected={people.connected} onPlanSaved={setPlan} />
