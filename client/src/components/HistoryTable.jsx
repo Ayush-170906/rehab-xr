@@ -10,11 +10,11 @@ function pain({ painBefore, painAfter }) {
 const times = (count) => `${count} ${count === 1 ? "time" : "times"}`;
 
 // Every exercise, newest first. Also the chart in words.
-export default function HistoryTable({ sessions }) {
+export default function HistoryTable({ sessions, caption = "History" }) {
   return (
     <div className="panel history-panel">
       <table className="history">
-        <caption>History</caption>
+        <caption>{caption}</caption>
         <thead>
           <tr>{["Date", "Exercise", "Reach", "Reps", "Form", "Pain"].map((title) => <th key={title} scope="col">{title}</th>)}</tr>
         </thead>

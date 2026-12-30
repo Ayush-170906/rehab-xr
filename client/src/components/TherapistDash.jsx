@@ -1,22 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
+import { ResponsiveContainer } from "recharts";
 import { loadAllSessions, loadPlan, postJson } from "../utils/api.js";
-import { COLOURS } from "../utils/colours.js";
 import { completePlan, EXERCISES, planErrors } from "../utils/exercises.js";
 import { DEFAULT_EXERCISE } from "../utils/patient.js";
 import { progress } from "../utils/progress.js";
-import { redFlags, shortDate } from "../utils/redFlags.js";
+import { redFlags } from "../utils/redFlags.js";
+import { chartRows } from "../utils/report.js";
 import { CONDITIONS } from "../utils/sampleData.js";
 import { suggestedTarget } from "../utils/suggestion.js";
 import HistoryTable from "./HistoryTable.jsx";
+import ReachChart, { ChartKey } from "./ReachChart.jsx";
+import Report from "./Report.jsx";
 
 const toDraft = (plan) => ({
   side: plan.side,
@@ -24,13 +18,6 @@ const toDraft = (plan) => ({
   maxSafeAngle: String(plan.maxSafeAngle),
   targetReps: String(plan.targetReps),
 });
-
-// Hollow dot for a sample session, solid for a recorded one.
-function Dot({ cx, cy, payload }) {
-  return <circle cx={cx} cy={cy} r={5} fill={payload.sample ? COLOURS.surface : COLOURS.brand} stroke={COLOURS.brand} strokeWidth={2} />;
-}
-
-const tick = { fill: COLOURS.muted, fontSize: 14 };
 
 // Mounted again for each patient (App gives it a key), so nothing carries over.
 export default function TherapistDash({ patient, connected, onBack, onPlanSaved }) {
@@ -43,6 +30,9 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
   const [saving, setSaving] = useState(false);
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus(); }, []);
+  const [showReport, setShowReport] = useState(false); // instead of this page, which keeps its unsaved edits
+  const cameFrom = useRef(null);
+  useEffect(() => { if (!showReport && cameFrom.current) document.getElementById(cameFrom.current)?.focus(); }, [showReport]);
 
   // Open on the exercise the patient is doing now.
   useEffect(() => {
@@ -105,20 +95,15 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
   const numbers = progress(all, chosen, now);
   const flags = redFlags(all, now);
   const suggestion = saved && draft?.side === saved.side ? suggestedTarget(all, saved, now) : null;
-  const chartData = all
-    .filter((session) => !session.skipped && session.exercise === chosen.exercise && session.side === chosen.side)
-    .slice(0, 12)
-    .reverse()
-    .map((session, index) => ({
-      key: index,
-      date: shortDate(session.createdAt),
-      reach: Math.round(session.maxAngle),
-      target: session.targetAngle,
-      limit: session.maxSafeAngle,
-      sample: Boolean(session.sample),
-    }));
+  const chartData = chartRows(all, chosen);
   const name = EXERCISES[exercise ?? DEFAULT_EXERCISE].name;
   const show = (value, unit) => (value === null ? "–" : `${value}${unit}`);
+
+  if (showReport) {
+    return (
+      <Report patient={patient} connected={connected} sessions={all} plan={saved} exercise={exercise} side={saved?.side ?? draft.side} onBack={() => setShowReport(false)} />
+    );
+  }
 
   return (
     <section aria-labelledby="dashboard-title">
@@ -129,6 +114,7 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
           <p className="muted">{CONDITIONS[patient.condition]}{patient.sample && ". Sample patient for demonstration"}</p>
         </div>
         {!connected && <span className="source-pill sample">Sample data, not connected</span>}
+        <button type="button" id="open-report" className="secondary-button" disabled={!sessions || !draft} onClick={() => { cameFrom.current = "open-report"; setShowReport(true); }}>Open report</button>
       </div>
 
       {sessions === null && <p className="camera-error" role="alert">Couldn't load sessions. Check the API, then open this patient again.</p>}
@@ -151,26 +137,11 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
               <p className="chart-empty">{sessions === undefined ? "Loading…" : "No sessions for this exercise and arm yet."}</p>
             ) : (
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 16, right: 12, bottom: 4, left: -16 }}>
-                  <CartesianGrid stroke={COLOURS.rule} vertical={false} />
-                  <XAxis dataKey="key" tickFormatter={(key) => chartData[key]?.date} axisLine={false} tickLine={false} tick={tick} />
-                  <YAxis domain={[0, 180]} ticks={[0, 45, 90, 135, 180]} axisLine={false} tickLine={false} tick={tick} />
-                  <Tooltip labelFormatter={(key) => chartData[key]?.date} formatter={(value, label) => [`${value}°`, label]} contentStyle={{ borderRadius: 6, border: `1px solid ${COLOURS.rule}` }} />
-                  <Line name="Safe limit" type="stepAfter" dataKey="limit" stroke={COLOURS.fix} strokeWidth={4} dot={false} isAnimationActive={false} />
-                  <Line name="Target" type="stepAfter" dataKey="target" stroke={COLOURS.ink} strokeWidth={2} strokeDasharray="6 4" dot={false} isAnimationActive={false} />
-                  <Line name="Best reach" type="monotone" dataKey="reach" stroke={COLOURS.brand} strokeWidth={3} dot={<Dot />} isAnimationActive={false} />
-                </LineChart>
+                <ReachChart data={chartData} />
               </ResponsiveContainer>
             )}
           </div>
-          {chartData.length > 0 && (
-            <p className="chart-key">
-              <span className="key-line reach" /> Best reach
-              <span className="key-line target" /> Target
-              <span className="key-line limit" /> Safe limit
-              <span className="key-dot sample spaced" /> Sample session <span className="key-dot" /> Recorded session
-            </p>
-          )}
+          {chartData.length > 0 && <ChartKey />}
         </div>
 
         <aside className="panel protocol-panel">

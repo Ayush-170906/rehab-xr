@@ -179,6 +179,20 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .history th, .history td { padding: var(--s2) var(--s3) var(--s2) 0; border-bottom: 1px solid var(--rule); }
 .over-note { color: var(--fix-text); }
 
+/* Therapist: report, one A4 page */
+.report-actions { display: flex; justify-content: space-between; gap: var(--s4); max-width: 210mm; margin: 0 auto var(--s4); }
+.report { display: flex; flex-direction: column; gap: var(--s2); width: 210mm; max-width: 100%; min-height: 297mm; margin: 0 auto; padding: 12mm; overflow-x: auto; background: var(--surface); font-size: 14px; line-height: 20px; }
+.report header { display: flex; justify-content: space-between; gap: var(--s4); padding-bottom: var(--s2); border-bottom: 1px solid var(--line); }
+.report h1 { font-size: 24px; line-height: 32px; }
+.report h2, .report .history caption { margin: var(--s1) 0 0; font-size: 16px; line-height: 24px; font-weight: 600; }
+.report-meta { text-align: right; }
+.report-flags { margin: 0; padding-left: var(--s4); border-left: 4px solid var(--fix); list-style: none; font-weight: 500; }
+.report .chart-key { margin-top: 0; }
+.report .history-panel { margin: 0; padding: 0; overflow: visible; }
+.report .history th, .report .history td { padding: 2px var(--s2) 2px 0; }
+.report-notes { flex: 1; min-height: 25mm; border: 1px solid var(--line); border-radius: var(--r1); }
+.report footer { color: var(--muted); }
+
 /* Developer panel (?debug=1) */
 .debug-panel { margin-top: var(--s4); padding: var(--s4); border: 1px solid var(--line); border-radius: var(--r2); background: var(--page); font-size: 14px; }
 .debug-panel dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: var(--s2); margin: 0 0 var(--s3); }
@@ -228,4 +242,16 @@ h1[tabindex="-1"]:focus { outline: none; }
   .stage-left { grid-column: 1; align-items: flex-start; text-align: left; }
   .stage-right { grid-column: 2; align-items: flex-end; }
   .rep-blocks { justify-content: flex-start; }
+}
+
+/* Printing the report. Last in the file: paper is narrower than 800px, so the rules above also apply. */
+@page { size: A4; margin: 12mm; }
+@media print {
+  :root, .app-shell { background: none; }
+  body, .app-shell { min-height: 0; }
+  .topbar, .app-footer, .report-actions { display: none; }
+  .page-container { max-width: none; padding: 0; }
+  /* A little under 297 - 24 mm, so rounding never adds a second page. */
+  .report { width: auto; min-height: 270mm; padding: 0; overflow: visible; }
+  .key-dot { print-color-adjust: exact; }
 }
