@@ -1,5 +1,6 @@
 // A pretend patient: the same body points the camera would give, with the chosen arm raised
-// (or bent) to `value` degrees. Mock mode sends it through the camera path.
+// (or bent) to `value` degrees. Mock mode sends it through the camera path. `fault` shows bad form:
+// an elbow bent, or an upper arm moved, by that many degrees.
 import { EXERCISES } from "./exercises.js";
 import { ARMS } from "./poseMetrics.js";
 
@@ -13,7 +14,7 @@ const STILL_UPPER_ARM = 5; // degrees from the body during an elbow bend
 
 const radians = (degrees) => (degrees * Math.PI) / 180;
 
-export function mockFrame({ exercise, side }, value) {
+export function mockFrame({ exercise, side }, value, fault = 0) {
   const { stand, needsWrist } = EXERCISES[exercise];
   const facing = stand === "front";
   // In the unmirrored picture: a right side nearest the camera looks right; facing, it is on the left.
@@ -35,7 +36,7 @@ export function mockFrame({ exercise, side }, value) {
 
   put(0, facing ? WIDTH / 2 : shoulderX + forward * 36, 128); // nose
   arm(ARMS[other], otherX, 4, 4, -forward);
-  if (needsWrist) arm(ARMS[side], shoulderX, STILL_UPPER_ARM, STILL_UPPER_ARM + value, forward);
-  else arm(ARMS[side], shoulderX, value, value, forward);
+  if (needsWrist) arm(ARMS[side], shoulderX, STILL_UPPER_ARM + fault, STILL_UPPER_ARM + fault + value, forward);
+  else arm(ARMS[side], shoulderX, value, value + fault, forward);
   return { landmarks, world: null, width: WIDTH, height: HEIGHT, mock: true };
 }

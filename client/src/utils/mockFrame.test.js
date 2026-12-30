@@ -5,6 +5,15 @@ import { mockFrame } from "./mockFrame.js";
 import { armMetrics } from "./poseMetrics.js";
 import { createPositionTracker, stabilizePosition } from "./positionGuide.js";
 
+test("bad form can be shown", () => {
+  for (const exercise of Object.keys(EXERCISES)) {
+    const plan = completePlan({ exercise, side: "right" });
+    const reading = exerciseReading(exercise, armMetrics(mockFrame(plan, 60, 40), "right", "2d"));
+    assert.ok(Math.abs(reading.value - 60) < 0.5, exercise);
+    assert.equal(reading.formOk, false, exercise);
+  }
+});
+
 for (const exercise of Object.keys(EXERCISES)) {
   for (const side of ["left", "right"]) {
     const plan = completePlan({ exercise, side });

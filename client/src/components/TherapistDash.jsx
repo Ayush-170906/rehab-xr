@@ -10,6 +10,7 @@ import { CONDITIONS } from "../utils/sampleData.js";
 import { suggestedTarget } from "../utils/suggestion.js";
 import HistoryTable from "./HistoryTable.jsx";
 import ReachChart, { ChartKey } from "./ReachChart.jsx";
+import ReplayView from "./ReplayView.jsx";
 import Report from "./Report.jsx";
 
 const toDraft = (plan) => ({
@@ -30,9 +31,14 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
   const [saving, setSaving] = useState(false);
   const heading = useRef(null);
   useEffect(() => { heading.current?.focus(); }, []);
-  const [showReport, setShowReport] = useState(false); // instead of this page, which keeps its unsaved edits
+  // The report or one session's replay, instead of this page, which keeps its unsaved edits.
+  const [view, setView] = useState(null); // null | "report" | session
   const cameFrom = useRef(null);
-  useEffect(() => { if (!showReport && cameFrom.current) document.getElementById(cameFrom.current)?.focus(); }, [showReport]);
+  useEffect(() => { if (!view && cameFrom.current) document.getElementById(cameFrom.current)?.focus(); }, [view]);
+  function open(next, buttonId) {
+    cameFrom.current = buttonId;
+    setView(next);
+  }
 
   // Open on the exercise the patient is doing now.
   useEffect(() => {
@@ -99,11 +105,12 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
   const name = EXERCISES[exercise ?? DEFAULT_EXERCISE].name;
   const show = (value, unit) => (value === null ? "–" : `${value}${unit}`);
 
-  if (showReport) {
+  if (view === "report") {
     return (
-      <Report patient={patient} connected={connected} sessions={all} plan={saved} exercise={exercise} side={saved?.side ?? draft.side} onBack={() => setShowReport(false)} />
+      <Report patient={patient} connected={connected} sessions={all} plan={saved} exercise={exercise} side={saved?.side ?? draft.side} onBack={() => setView(null)} />
     );
   }
+  if (view) return <ReplayView session={view} name={patient.name} onBack={() => setView(null)} />;
 
   return (
     <section aria-labelledby="dashboard-title">
@@ -114,7 +121,7 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
           <p className="muted">{CONDITIONS[patient.condition]}{patient.sample && ". Sample patient for demonstration"}</p>
         </div>
         {!connected && <span className="source-pill sample">Sample data, not connected</span>}
-        <button type="button" id="open-report" className="secondary-button" disabled={!sessions || !draft} onClick={() => { cameFrom.current = "open-report"; setShowReport(true); }}>Open report</button>
+        <button type="button" id="open-report" className="secondary-button" disabled={!sessions || !draft} onClick={() => open("report", "open-report")}>Open report</button>
       </div>
 
       {sessions === null && <p className="camera-error" role="alert">Couldn't load sessions. Check the API, then open this patient again.</p>}
@@ -195,7 +202,7 @@ export default function TherapistDash({ patient, connected, onBack, onPlanSaved 
         </aside>
       </div>
 
-      {all.length > 0 && <HistoryTable sessions={all} />}
+      {all.length > 0 && <HistoryTable sessions={all} onPlay={open} />}
     </section>
   );
 }

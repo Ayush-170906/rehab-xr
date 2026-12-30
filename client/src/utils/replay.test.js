@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createRecorder, JOINTS, MAX_FRAMES, record, replayError } from "./replay.js";
+import { angleLines, createRecorder, errorStarts, JOINTS, MAX_FRAMES, poseAt, record, replayError, replayLength } from "./replay.js";
 
 // 33 body points; each carries its own index in x, so a wrong joint is easy to see.
 const world = (shift = 0) => Array.from({ length: 33 }, (_, i) => ({ x: i / 100 + shift, y: 0.12345, z: -0.5, visibility: 1 }));
@@ -81,4 +81,38 @@ test("what the server refuses", () => {
     "half a mark": [frame({ 25: 0.5 })],
   };
   for (const [name, frames] of Object.entries(refused)) assert.equal(typeof replayError(frames), "string", name);
+});
+
+const at = (x, angle, mark = 0) => [...Array(24).fill(x), angle, mark];
+
+test("between two frames the pose is in between", () => {
+  const pose = poseAt([at(0, 80), at(1, 90, 1)], 0.05);
+  assert.deepEqual(pose.joints[11], [0.5, 0.5, 0.5]);
+  assert.deepEqual(Object.keys(pose.joints).map(Number), JOINTS);
+  assert.deepEqual([pose.angle, pose.mark], [85, 0]);
+});
+
+test("lost tracking is never blended", () => {
+  const frames = [at(0, 80), [], at(1, 90)];
+  assert.equal(poseAt(frames, 0.05).angle, 80);
+  assert.equal(poseAt(frames, 0.15), null);
+  assert.equal(poseAt(frames, 0.2).angle, 90);
+});
+
+test("before the start is the first frame, after the end the last", () => {
+  const frames = [at(0, 80), at(1, 90)];
+  assert.equal(poseAt(frames, -1).angle, 80);
+  assert.equal(poseAt(frames, 99).angle, 90);
+  assert.equal(replayLength(frames), 0.1);
+});
+
+test("the angle line breaks where nothing was tracked", () => {
+  assert.deepEqual(angleLines([[], at(0, 5), at(0, 6), [], at(0, 7)]), [[[1, 5], [2, 6]], [[4, 7]]]);
+});
+
+test("each error is marked once, where it starts", () => {
+  const frames = [0, 1, 1, 0, 2, 1, 1].map((mark, i) => at(0, i, mark)).concat([[]], [at(0, 9, 1)]);
+  assert.deepEqual(errorStarts(frames), [
+    { index: 1, mark: 1, angle: 1 }, { index: 4, mark: 2, angle: 4 }, { index: 5, mark: 1, angle: 5 }, { index: 8, mark: 1, angle: 9 },
+  ]);
 });

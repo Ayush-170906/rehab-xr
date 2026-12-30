@@ -1,6 +1,7 @@
 // Talking to the API. Without it, the three sample patients are shown instead.
 import { completePlan } from "./exercises.js";
 import { sampleData } from "./sampleData.js";
+import { sampleReplay } from "./sampleReplay.js";
 
 const sample = sampleData(new Date());
 
@@ -66,6 +67,12 @@ export async function loadSessions(patientId, exercise) {
   } catch {
     return sampleSessions(patientId, exercise);
   }
+}
+
+// The frames of one session. Sample sessions have no recording, so theirs are made up.
+export async function loadReplay(session) {
+  if (session.sample) return sampleReplay(session);
+  return (await getJson(`/api/sessions/${session._id}/replay`)).replay.frames;
 }
 
 // Every patient's sessions for the therapist's list. A failed load is null, never an empty history.

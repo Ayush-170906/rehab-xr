@@ -41,3 +41,39 @@ export function replayError(frames) {
   if (!frames.every((frame) => Array.isArray(frame) && (!frame.length || isFrame(frame)))) return `each frame must be empty or ${FRAME_LENGTH} numbers in range`;
   return frames.some((frame) => frame.length) ? null : "frames hold no movement";
 }
+
+// Seconds from the first frame to the last.
+export const replayLength = (frames) => (frames.length - 1) / HZ;
+
+// The body at one moment: { joints: { 11: [x, y, z], … }, angle, mark }, or null when not tracked.
+export function poseAt(frames, seconds) {
+  const place = Math.min(Math.max(seconds * HZ, 0), frames.length - 1);
+  const index = Math.floor(place + 1e-6); // 0.3 * 10 is a little under 3
+  const from = frames[index];
+  if (!from.length) return null;
+  const next = frames[index + 1];
+  const to = next?.length ? next : from;
+  const share = Math.max(place - index, 0);
+  const at = (i) => from[i] + (to[i] - from[i]) * share;
+  return {
+    joints: Object.fromEntries(JOINTS.map((joint, i) => [joint, [at(i * 3), at(i * 3 + 1), at(i * 3 + 2)]])),
+    angle: at(ANGLE),
+    mark: from[MARK],
+  };
+}
+
+// Where each form error or passed limit begins.
+export const errorStarts = (frames) => frames
+  .map((frame, index) => ({ index, mark: frame[MARK], angle: frame[ANGLE] }))
+  .filter(({ index, mark }) => mark > 0 && frames[index - 1]?.[MARK] !== mark);
+
+// The angle over time as [index, angle] lines, broken where nothing was tracked.
+export function angleLines(frames) {
+  const lines = [];
+  frames.forEach((frame, index) => {
+    if (!frame.length) return;
+    if (!frames[index - 1]?.length) lines.push([]);
+    lines.at(-1).push([index, frame[ANGLE]]);
+  });
+  return lines;
+}

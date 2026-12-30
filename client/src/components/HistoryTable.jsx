@@ -9,17 +9,17 @@ function pain({ painBefore, painAfter }) {
 
 const times = (count) => `${count} ${count === 1 ? "time" : "times"}`;
 
-// Every exercise, newest first. Also the chart in words.
-export default function HistoryTable({ sessions, caption = "History" }) {
+// Every exercise, newest first. Also the chart in words. Without `onPlay` there is no replay column.
+export default function HistoryTable({ sessions, caption = "History", onPlay }) {
   return (
     <div className="panel history-panel">
       <table className="history">
         <caption>{caption}</caption>
         <thead>
-          <tr>{["Date", "Exercise", "Reach", "Reps", "Form", "Pain"].map((title) => <th key={title} scope="col">{title}</th>)}</tr>
+          <tr>{["Date", "Exercise", "Reach", "Reps", "Form", "Pain", ...(onPlay ? ["Replay"] : [])].map((title) => <th key={title} scope="col">{title}</th>)}</tr>
         </thead>
         <tbody>
-          {sessions.map((session) => (
+          {sessions.map((session, index) => (
             <tr key={session._id ?? `${session.createdAt}-${session.exercise}`}>
               <td>{shortDate(session.createdAt)}</td>
               <td>{EXERCISES[session.exercise]?.name ?? session.exercise}</td>
@@ -34,6 +34,13 @@ export default function HistoryTable({ sessions, caption = "History" }) {
                 </>
               )}
               <td>{pain(session)}</td>
+              {onPlay && (
+                <td>
+                  {!session.skipped && (session.sample || session.hasReplay) ? (
+                    <button type="button" id={`play-${index}`} className="play-button" onClick={() => onPlay(session, `play-${index}`)} aria-label={`Play ${shortDate(session.createdAt)}, ${EXERCISES[session.exercise]?.name ?? session.exercise}`}>Play</button>
+                  ) : "–"}
+                </td>
+              )}
             </tr>
           ))}
         </tbody>
