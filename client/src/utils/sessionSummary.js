@@ -10,23 +10,22 @@ export function createSession() {
     activeFrames: 0,
     badFrames: 0,
     formErrors: 0,
-    elbowBent: false,
-    finished: false,
+    badForm: false,
   };
 }
 
-// Records one tracked frame. Returns true when the elbow is bent during active movement,
-// which pauses rep credit. Accuracy = share of active frames with an acceptable elbow.
-export function recordFrame(session, { angle, elbowBent, now }) {
+// Records one tracked frame. Returns true for bad form during active movement,
+// which pauses rep credit. Accuracy = share of active frames with an acceptable form.
+export function recordFrame(session, { angle, badForm, now }) {
   if (session.startedAt === null) session.startedAt = now;
   session.maxAngle = Math.max(session.maxAngle, angle);
-  const bent = Boolean(elbowBent) && angle > ACTIVE_ANGLE;
+  const bent = Boolean(badForm) && angle > ACTIVE_ANGLE;
   if (angle > ACTIVE_ANGLE) {
     session.activeFrames += 1;
     if (bent) session.badFrames += 1;
   }
-  if (bent && !session.elbowBent) session.formErrors += 1;
-  session.elbowBent = bent;
+  if (bent && !session.badForm) session.formErrors += 1;
+  session.badForm = bent;
   return bent;
 }
 

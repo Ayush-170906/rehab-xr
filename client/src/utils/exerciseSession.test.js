@@ -1,0 +1,70 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createExerciseSession, finishExerciseSession, stepExerciseSession } from "./exerciseSession.js";
+
+const STEP = 1000 / 30;
+const plan = {
+  exercise: "shoulder-flexion", side: "right", targetAngle: 120, targetReps: 20, maxSafeAngle: 135,
+};
+
+// One rep: 2 s up and 2 s down, 30 readings a second. `frame(value)` builds each reading.
+function move(session, { peak, reps = 1, frame, start = 0, from = 10 }) {
+  let now = start;
+  const steps = [];
+  for (let rep = 0; rep < reps; rep += 1) {
+    for (let i = 0; i < 120; i += 1) {
+      const value = from + ((peak - from) * (1 - Math.cos((2 * Math.PI * i) / 120))) / 2;
+      steps.push(stepExerciseSession(session, frame(value), now));
+      now += STEP;
+    }
+  }
+  // Rest so the last rep can be counted.
+  for (let i = 0; i < 30; i += 1) {
+    steps.push(stepExerciseSession(session, frame(from), now));
+    now += STEP;
+  }
+  return { steps, now };
+}
+
+const straight = (value) => ({ angle: value, elbowAngle: 178, tilt: 0 });
+
+test("10 good reps count 10", () => {
+  const session = createExerciseSession(plan);
+  const { steps } = move(session, { peak: 125, reps: 10, frame: straight });
+  assert.equal(steps.at(-1).reps, 10);
+});
+
+test("reps with a bent elbow do not count", () => {
+  const session = createExerciseSession(plan);
+  const { steps } = move(session, { peak: 125, reps: 5, frame: (v) => ({ angle: v, elbowAngle: 130, tilt: 0 }) });
+  assert.equal(steps.at(-1).reps, 0);
+  assert.ok(steps.some((step) => step.message === "Keep your elbow straight — rep paused" && step.tone === "fix"));
+});
+
+test("reps that stop short do not count", () => {
+  const session = createExerciseSession(plan);
+  const { steps } = move(session, { peak: 100, reps: 5, frame: straight });
+  assert.equal(steps.at(-1).reps, 0);
+});
+
+test("the session finishes once, at the target number of reps", () => {
+  const session = createExerciseSession({ ...plan, targetReps: 2 });
+  const { steps } = move(session, { peak: 125, reps: 4, frame: straight });
+  assert.equal(steps.filter((step) => step.finishedNow).length, 1);
+  assert.equal(steps.at(-1).reps, 2);
+  assert.equal(session.summary.reps, 2);
+  assert.equal(session.summary.endedEarly, false);
+  assert.equal(session.summary.targetReps, 2);
+  assert.equal(session.summary.exercise, "shoulder-flexion");
+});
+
+test("finishing twice keeps the first summary", () => {
+  const session = createExerciseSession(plan);
+  move(session, { peak: 125, reps: 1, frame: straight });
+  const first = finishExerciseSession(session, 9000, { early: true });
+  assert.equal(finishExerciseSession(session, 99000), first);
+});
+
+test("a hidden joint gives no step", () => {
+  assert.equal(stepExerciseSession(createExerciseSession(plan), { angle: null, elbowAngle: null, tilt: null }, 0), null);
+});

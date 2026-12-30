@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from "react";
-import { createRepCounter, updateRepCounter } from "../utils/angleMath.js";
 import { cancelVoiceCues, setPositioningAlertActive, speakCue } from "../utils/voiceCues.js";
-import { createSession, recordFrame, summarize } from "../utils/sessionSummary.js";
+import { createExerciseSession, stepExerciseSession } from "../utils/exerciseSession.js";
+import { EXERCISES, exerciseReading, mockArm } from "../utils/exercises.js";
 import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
-import { createOneEuro } from "../utils/oneEuro.js";
 import { armMetrics } from "../utils/poseMetrics.js";
 import { blockingKey, createPositionTracker, guidanceFor, stabilizePosition } from "../utils/positionGuide.js";
 import DebugPanel from "./DebugPanel.jsx";
@@ -14,7 +13,6 @@ const SKELETON_VISIBILITY_THRESHOLD = 0.2;
 const DEBUG = new URLSearchParams(window.location.search).get("debug") === "1";
 // 2D is correct when side-on; "?method=3d" compares MediaPipe's estimated depth.
 const METHOD = new URLSearchParams(window.location.search).get("method") === "3d" ? "3d" : "2d";
-const ELBOW_BEND_LIMIT = 160;
 const UPPER_BODY_CONNECTIONS = [
   [11, 12], [11, 13], [13, 15], [12, 14], [14, 16],
   [11, 23], [23, 24], [24, 12],
@@ -72,19 +70,16 @@ function prepareCanvas(canvas, video) {
   return true;
 }
 
-export default function PoseTracker({
-  onMetrics, onComplete, angleRef, sessionKey = 0, targetAngle = 120, targetReps = 8, side = "right",
-}) {
+export default function PoseTracker({ onMetrics, onComplete, angleRef, sessionKey = 0, plan }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
-  const counterRef = useRef(createRepCounter({ targetAngle }));
-  const sessionRef = useRef(createSession());
-  const filtersRef = useRef({ angle: createOneEuro(), elbow: createOneEuro() });
+  const engineRef = useRef(null);
+  engineRef.current ??= createExerciseSession(plan);
+  const planRef = useRef(plan);
+  const mockRef = useRef(false);
   const statsRef = useRef({ stats: createStats(), width: 0, height: 0, delegate: null, raw: null, smoothed: null });
   const onMetricsRef = useRef(onMetrics);
   const onCompleteRef = useRef(onComplete);
-  const targetRepsRef = useRef(targetReps);
-  const sideRef = useRef(side);
   const publisherRef = useRef(null);
   publisherRef.current ??= createPublisher((metrics) => onMetricsRef.current?.(metrics));
   const positionTrackerRef = useRef(createPositionTracker());
@@ -95,6 +90,7 @@ export default function PoseTracker({
   const [partlyVisible, setPartlyVisible] = useState(false);
   const [positionStatus, setPositionStatus] = useState(null);
   const [positionBannerDimmed, setPositionBannerDimmed] = useState(false);
+  const planKey = [plan.exercise, plan.side, plan.targetAngle, plan.targetReps, plan.maxSafeAngle].join("|");
 
   const tracking = usePoseTracking({ videoRef, enabled: !mockMode && cameraEnabled, onFrame: handleFrame });
   let cameraStatus = cameraEnabled ? tracking.status : "off";
@@ -112,7 +108,7 @@ export default function PoseTracker({
 
   function updatePositionBanner(key) {
     if (!key || positionStatusRef.current?.key === key) return;
-    const status = { key, ...guidanceFor(key, sideRef.current) };
+    const status = { key, ...guidanceFor(key, planRef.current.side) };
     positionStatusRef.current = status;
     setPositionStatus(status);
     setPositionBannerDimmed(false);
@@ -129,64 +125,54 @@ export default function PoseTracker({
     }
   }
 
+  // Sends one engine step to the screen, the voice and, at the end, the summary.
+  function publishStep(step, now) {
+    if (angleRef) angleRef.current = step.value;
+    publisherRef.current({
+      angle: step.value,
+      reps: step.reps,
+      maxAngle: step.maxAngle,
+      formMessage: step.message,
+      tone: step.tone,
+    }, now);
+    if (step.finishedNow) onCompleteRef.current?.({ ...engineRef.current.summary, mock: mockRef.current });
+    if (step.cue) speakCue(step.cue);
+  }
+
+  // Keeps the rep count on screen while nothing is being measured.
+  function publishIdle(formMessage) {
+    if (angleRef) angleRef.current = 0;
+    const { counter, stats } = engineRef.current;
+    publisherRef.current(
+      { angle: 0, reps: counter.reps, maxAngle: stats.maxAngle, formMessage, tone: "normal" },
+      performance.now(),
+    );
+  }
+
   function measure(frame) {
+    const { exercise, side } = planRef.current;
     if (DEBUG) {
       statsRef.current.angles = {
-        flat: armMetrics(frame, sideRef.current, "2d"),
-        depth: armMetrics(frame, sideRef.current, "3d"),
+        flat: armMetrics(frame, side, "2d"),
+        depth: armMetrics(frame, side, "3d"),
       };
     }
-    const pose = armMetrics(frame, sideRef.current, METHOD);
     // Standing wrong gives wrong angles, so nothing is shown, counted or saved.
     const blocked = blockingKey(positionTrackerRef.current);
     if (blocked === "settling") return;
     if (blocked) {
       setPartlyVisible(false);
-      if (angleRef) angleRef.current = 0;
-      publisherRef.current({
-        angle: 0,
-        reps: counterRef.current.reps,
-        maxAngle: sessionRef.current.maxAngle,
-        formMessage: guidanceFor(blocked, sideRef.current).text,
-      }, performance.now());
+      publishIdle(guidanceFor(blocked, side).text);
       return;
     }
-    if (!pose) {
-      setPartlyVisible(true);
-      return;
-    }
-    setPartlyVisible(false);
-    const session = sessionRef.current;
+    const pose = armMetrics(frame, side, METHOD);
     const now = performance.now();
-    const smoothed = filtersRef.current.angle(pose.angle, now);
-    const elbow = pose.elbowAngle === null ? null : filtersRef.current.elbow(pose.elbowAngle, now);
-    statsRef.current.raw = pose.angle;
-    statsRef.current.smoothed = smoothed;
-    const elbowBent = elbow !== null && elbow < ELBOW_BEND_LIMIT;
-    const bentNow = recordFrame(session, { angle: smoothed, elbowBent, now: Date.now() });
-    let repCompleted = false;
-    if (!session.finished && !bentNow) {
-      const counted = updateRepCounter(counterRef.current, smoothed);
-      counterRef.current = counted.state;
-      repCompleted = counted.repCompleted;
-      if (repCompleted && counted.state.reps >= targetRepsRef.current) {
-        session.finished = true;
-        onCompleteRef.current?.({ ...summarize(session, counted.state.reps, Date.now()), mock: false });
-      }
-    }
-    let formMessage = "Raise your arm toward the target";
-    if (session.finished) formMessage = "Session complete — well done!";
-    else if (bentNow) formMessage = "Keep your elbow straight — rep paused";
-    else if (repCompleted) formMessage = "Rep completed — nice work!";
-    if (angleRef) angleRef.current = smoothed;
-    publisherRef.current({
-      angle: smoothed,
-      reps: counterRef.current.reps,
-      maxAngle: session.maxAngle,
-      formMessage,
-    }, now);
-    if (repCompleted) speakCue("Rep completed");
-    else if (bentNow) speakCue("Keep your elbow straight");
+    const step = pose && stepExerciseSession(engineRef.current, pose, now);
+    setPartlyVisible(!step);
+    if (!step) return;
+    statsRef.current.raw = exerciseReading(exercise, pose)?.value;
+    statsRef.current.smoothed = step.value;
+    publishStep(step, now);
   }
 
   function handleFrame(frame) {
@@ -194,11 +180,11 @@ export default function PoseTracker({
     const video = videoRef.current;
     const canvas = canvasRef.current;
     const positionTracker = positionTrackerRef.current;
-    const position = stabilizePosition(frame, sideRef.current, now, positionTracker);
+    const position = stabilizePosition(frame, planRef.current.side, now, positionTracker);
     if (position.changed) updatePositionBanner(position.key);
     if (prepareCanvas(canvas, video) && landmarks) {
       const { activeKey } = positionTracker;
-      drawPose(canvas, video, landmarks, activeKey ? guidanceFor(activeKey, sideRef.current).tone : "amber");
+      drawPose(canvas, video, landmarks, activeKey ? guidanceFor(activeKey, planRef.current.side).tone : "amber");
     }
     if (landmarks) measure(frame);
     statsRef.current.width = width;
@@ -211,50 +197,37 @@ export default function PoseTracker({
 
   useEffect(() => { onMetricsRef.current = onMetrics; }, [onMetrics]);
   useEffect(() => { onCompleteRef.current = onComplete; }, [onComplete]);
-  useEffect(() => { targetRepsRef.current = targetReps; }, [targetReps]);
+  useEffect(() => { mockRef.current = mockMode; }, [mockMode]);
+  // A new exercise session: asked for, plan changed, or switched between mock and camera,
+  // so pretend movement is never mixed into a real result. Camera off and on keeps it.
   useEffect(() => {
-    sideRef.current = side;
+    planRef.current = plan;
+    engineRef.current = createExerciseSession(plan);
+  }, [sessionKey, planKey, mockMode]);
+  useEffect(() => {
     positionTrackerRef.current = createPositionTracker();
     positionStatusRef.current = null;
     setPositionStatus(null);
-  }, [side]);
+  }, [plan.exercise, plan.side]);
   useEffect(() => {
     if (tracking.delegate) statsRef.current = { ...statsRef.current, stats: createStats(), delegate: tracking.delegate };
   }, [tracking.delegate]);
   useEffect(() => {
-    sessionRef.current = createSession();
-    filtersRef.current = { angle: createOneEuro(), elbow: createOneEuro() };
-    counterRef.current = createRepCounter({ targetAngle });
-  }, [sessionKey]);
-  useEffect(() => {
-    counterRef.current = createRepCounter({ targetAngle });
-  }, [targetAngle]);
-
-  useEffect(() => {
     if (cameraStatus === "ready") return;
-    filtersRef.current = { angle: createOneEuro(), elbow: createOneEuro() };
     clearCanvas(canvasRef.current);
     positionTrackerRef.current = createPositionTracker();
     positionStatusRef.current = null;
     setPositionStatus(null);
     setPositionBannerDimmed(false);
     setPartlyVisible(false);
-    counterRef.current = createRepCounter({ targetAngle });
     window.clearTimeout(positionBannerDimTimerRef.current);
     setPositioningAlertActive(false);
     cancelVoiceCues();
     publisherRef.current = createPublisher((metrics) => onMetricsRef.current?.(metrics));
-    if (angleRef) angleRef.current = 0;
 
-    if (!mockMode) {
-      onMetricsRef.current?.({
-        angle: 0,
-        reps: 0,
-        maxAngle: 0,
-        formMessage: "Start the camera or try mock mode to begin.",
-      });
-    }
-  }, [cameraStatus, mockMode, targetAngle]);
+    if (!mockMode) publishIdle("Start the camera or try mock mode to begin.");
+    else if (angleRef) angleRef.current = 0;
+  }, [cameraStatus, mockMode]);
 
   useEffect(() => () => {
     window.clearTimeout(positionBannerDimTimerRef.current);
@@ -264,40 +237,24 @@ export default function PoseTracker({
 
   useEffect(() => {
     if (!mockMode) return undefined;
-    const counter = createRepCounter({ targetAngle });
-    sessionRef.current = createSession();
-    const startedAt = Date.now();
+    const startedAt = performance.now();
     const timer = window.setInterval(() => {
-      const elapsed = (Date.now() - startedAt) / 1000;
-      const peakAngle = Math.min(180, Math.max(75, targetAngle + 8));
-      const angle = 20 + (peakAngle - 20) * ((1 - Math.cos((elapsed % 8) * (Math.PI / 4))) / 2);
-      const session = sessionRef.current;
-      if (session.finished) return;
-      recordFrame(session, { angle, elbowBent: false, now: Date.now() });
-      const counted = updateRepCounter(counterRef.current, angle);
-      counterRef.current = counted.state;
-      if (counted.repCompleted && counted.state.reps >= targetRepsRef.current) {
-        session.finished = true;
-        onCompleteRef.current?.({ ...summarize(session, counted.state.reps, Date.now()), mock: true });
-      }
-      let formMessage = "Mock movement · follow the ring";
-      if (session.finished) formMessage = "Mock session complete";
-      else if (counted.repCompleted) formMessage = "Rep completed — nice work!";
-      if (angleRef) angleRef.current = angle;
-      onMetricsRef.current?.({
-        angle,
-        reps: counted.state.reps,
-        maxAngle: session.maxAngle,
-        formMessage,
-      });
-      if (counted.repCompleted) speakCue("Rep completed");
+      const { plan: current, summary } = engineRef.current;
+      if (summary) return;
+      const rest = 20;
+      const peak = Math.min(180, current.targetAngle + 8);
+      const now = performance.now();
+      const phase = (((now - startedAt) / 1000) % 8) * (Math.PI / 4);
+      const value = rest + ((peak - rest) * (1 - Math.cos(phase))) / 2;
+      const step = stepExerciseSession(engineRef.current, mockArm(current.exercise, value), now);
+      if (!step) return;
+      publishStep({ ...step, message: step.tone === "normal" && !step.cue ? "Mock movement · follow the ring" : step.message }, now);
     }, 140);
-    counterRef.current = counter;
     return () => {
       window.clearInterval(timer);
       cancelVoiceCues();
     };
-  }, [mockMode, targetAngle]);
+  }, [mockMode]);
 
   return (
     <div className="pose-tracker">
@@ -336,7 +293,7 @@ export default function PoseTracker({
       </div>
       {cameraError && !mockMode && <p className="camera-error" role="alert">{cameraError}</p>}
       <div className="tracker-controls">
-        <span className="tracker-status">{trackerStatus}{mockMode && ` · Goal ${targetAngle}° / ${targetReps} reps`}</span>
+        <span className="tracker-status">{trackerStatus}{mockMode && ` · Goal ${plan.targetAngle}° / ${plan.targetReps} reps`}</span>
         <div className="tracker-actions">
           <button
             className={`mock-toggle ${mockMode ? "selected" : ""}`}

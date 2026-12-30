@@ -24,11 +24,11 @@ test("no rep counts when the target is never reached", () => {
 
 test("bent elbow pauses rep credit and lowers accuracy", () => {
   const session = createSession();
-  assert.equal(recordFrame(session, { angle: 10, elbowBent: false, now: 0 }), false); // rest
-  assert.equal(recordFrame(session, { angle: 60, elbowBent: false, now: 1000 }), false); // active, straight
-  assert.equal(recordFrame(session, { angle: 70, elbowBent: true, now: 2000 }), true); // active, bent
-  assert.equal(recordFrame(session, { angle: 80, elbowBent: true, now: 3000 }), true); // still bent
-  assert.equal(recordFrame(session, { angle: 90, elbowBent: false, now: 4000 }), false); // straight again
+  assert.equal(recordFrame(session, { angle: 10, badForm: false, now: 0 }), false); // rest
+  assert.equal(recordFrame(session, { angle: 60, badForm: false, now: 1000 }), false); // active, straight
+  assert.equal(recordFrame(session, { angle: 70, badForm: true, now: 2000 }), true); // active, bent
+  assert.equal(recordFrame(session, { angle: 80, badForm: true, now: 3000 }), true); // still bent
+  assert.equal(recordFrame(session, { angle: 90, badForm: false, now: 4000 }), false); // straight again
   assert.equal(session.formErrors, 1);
   assert.equal(session.maxAngle, 90);
 

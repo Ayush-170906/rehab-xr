@@ -1,0 +1,93 @@
+// One table for every exercise. The browser and the server both use it, so keep it free of
+// browser code.
+
+const ELBOW_STRAIGHT = 160; // degrees; less than this counts as a bent elbow
+const UPPER_ARM_STILL = 30; // degrees from the body allowed during an elbow bend
+const SAFE_MARGIN = 15; // default safe limit above the target
+
+const straightElbowRaise = ({ angle, elbowAngle }) => (
+  angle === null ? null : { value: angle, formOk: elbowAngle === null || elbowAngle >= ELBOW_STRAIGHT }
+);
+
+const shoulder = {
+  min: 30,
+  max: 180,
+  rest: 35,
+  formCue: "Keep your elbow straight",
+  overCue: "Lower your arm",
+  checksLean: true,
+  needsWrist: false,
+  read: straightElbowRaise,
+};
+
+export const EXERCISES = {
+  "shoulder-flexion": {
+    ...shoulder, name: "Raise arm forward", stand: "side", defaultTarget: 120, startCue: "Raise your arm toward the target",
+  },
+  "shoulder-abduction": {
+    ...shoulder, name: "Raise arm sideways", stand: "front", defaultTarget: 90, startCue: "Raise your arm out to the side",
+  },
+  "elbow-flexion": {
+    name: "Bend elbow",
+    stand: "side",
+    min: 30,
+    max: 150,
+    defaultTarget: 120,
+    rest: 30,
+    formCue: "Keep your upper arm still",
+    overCue: "Open your elbow slowly",
+    startCue: "Bend your elbow",
+    checksLean: false,
+    needsWrist: true,
+    read: ({ angle, elbowAngle }) => (
+      angle === null || elbowAngle === null ? null : { value: 180 - elbowAngle, formOk: angle <= UPPER_ARM_STILL }
+    ),
+  },
+};
+
+export const isExercise = (id) => typeof id === "string" && Object.hasOwn(EXERCISES, id);
+
+// The number that is tracked, and whether the form is acceptable. Null when a joint is hidden.
+export function exerciseReading(id, { angle, elbowAngle }) {
+  return EXERCISES[id].read({ angle, elbowAngle });
+}
+
+// Arm angles that read back as `value`; used by mock mode.
+export function mockArm(id, value) {
+  return id === "elbow-flexion"
+    ? { angle: 0, elbowAngle: 180 - value }
+    : { angle: value, elbowAngle: 180 };
+}
+
+// Fills what older saved plans don't have.
+export function completePlan(plan) {
+  const exercise = EXERCISES[plan.exercise];
+  const targetAngle = plan.targetAngle ?? exercise.defaultTarget;
+  return {
+    exercise: plan.exercise,
+    side: plan.side ?? "right",
+    targetAngle,
+    targetReps: plan.targetReps ?? 8,
+    maxSafeAngle: plan.maxSafeAngle ?? Math.min(exercise.max, targetAngle + SAFE_MARGIN),
+  };
+}
+
+// { field: message }; empty when the plan is valid. `side` and `maxSafeAngle` may be left out.
+export function planErrors(plan) {
+  if (!isExercise(plan?.exercise)) return { exercise: "Choose an exercise." };
+  const { min, max } = EXERCISES[plan.exercise];
+  const inRange = (value) => Number.isFinite(value) && value >= min && value <= max;
+  const errors = {};
+  if (plan.side !== undefined && plan.side !== "left" && plan.side !== "right") errors.side = "Choose left or right.";
+  if (!inRange(plan.targetAngle)) errors.targetAngle = `Enter an angle from ${min} to ${max}.`;
+  if (plan.maxSafeAngle !== undefined) {
+    if (!inRange(plan.maxSafeAngle)) errors.maxSafeAngle = `Enter a limit from ${min} to ${max}.`;
+    else if (!errors.targetAngle && plan.targetAngle > plan.maxSafeAngle) {
+      errors.targetAngle = "The target can't be higher than the safe limit.";
+    }
+  }
+  if (!Number.isInteger(plan.targetReps) || plan.targetReps < 1 || plan.targetReps > 100) {
+    errors.targetReps = "Enter a whole number from 1 to 100.";
+  }
+  return errors;
+}

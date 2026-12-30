@@ -4,6 +4,7 @@ import PoseTracker from "./components/PoseTracker.jsx";
 import SessionSummary from "./components/SessionSummary.jsx";
 import TherapistDash from "./components/TherapistDash.jsx";
 import XRScene from "./components/XRScene.jsx";
+import { completePlan } from "./utils/exercises.js";
 import { EXERCISE, PATIENT_ID } from "./utils/patient.js";
 
 const emptyMetrics = { angle: 0, reps: 0, maxAngle: 0, formMessage: "Raise your arm toward the target" };
@@ -106,6 +107,8 @@ export default function App() {
     startNewSession();
   }
 
+  const plan = completePlan({ exercise: EXERCISE, side, ...protocol });
+
   return (
     <div className="app-shell">
       <Navbar mode={mode} onModeChange={setMode} />
@@ -140,13 +143,11 @@ export default function App() {
                   ))}
                 </fieldset>
                 <PoseTracker
-                  side={side}
                   onMetrics={handleMetrics}
                   angleRef={angleRef}
                   onComplete={handleComplete}
                   sessionKey={sessionKey}
-                  targetAngle={protocol.targetAngle}
-                  targetReps={protocol.targetReps}
+                  plan={plan}
                 />
               </div>
               <div className="panel scene-panel">
