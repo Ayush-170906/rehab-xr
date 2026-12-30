@@ -85,7 +85,7 @@ function prepareCanvas(canvas, { width, height }) {
 
 const EMPTY_VIEW = { angle: 0, reps: 0, maxAngle: 0, formMessage: "Start the camera or try mock mode to begin.", tone: "normal" };
 
-export default function PoseTracker({ onComplete, sessionKey = 0, plan, best = null }) {
+export default function PoseTracker({ onComplete, sessionKey = 0, plan, best = null, startInMock = false }) {
   const videoRef = useRef(null);
   const canvasRef = useRef(null);
   const engineRef = useRef(null);
@@ -107,7 +107,7 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan, best = n
   const positionStatusRef = useRef(null);
   const handleFrameRef = useRef(null);
   handleFrameRef.current = handleFrame;
-  const [mockMode, setMockMode] = useState(false);
+  const [mockMode, setMockMode] = useState(startInMock);
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [partlyVisible, setPartlyVisible] = useState(false);
   const [positionStatus, setPositionStatus] = useState(null);

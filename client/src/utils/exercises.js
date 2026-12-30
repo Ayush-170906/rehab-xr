@@ -8,6 +8,8 @@ const straightElbowRaise = ({ angle, elbowAngle }) => (
   angle === null ? null : { value: angle, formOk: elbowAngle === null || elbowAngle >= ELBOW_STRAIGHT }
 );
 
+const SIDE_ON = "Stand side-on, about 2 m away, with your {side} arm nearest the camera.";
+
 const shoulder = {
   min: 30,
   safeMargin: 15, // default safe limit above the target
@@ -25,14 +27,15 @@ const shoulder = {
 
 export const EXERCISES = {
   "shoulder-flexion": {
-    ...shoulder, name: "Raise arm forward", stand: "side", defaultTarget: 120, startCue: "Raise your arm toward the target",
+    ...shoulder, name: "Raise arm forward", stand: "side", standText: SIDE_ON, defaultTarget: 120, startCue: "Raise your arm toward the target",
   },
   "shoulder-abduction": {
-    ...shoulder, name: "Raise arm sideways", stand: "front", defaultTarget: 90, startCue: "Raise your arm out to the side",
+    ...shoulder, name: "Raise arm sideways", stand: "front", standText: "Face the camera, about 2 m away.", defaultTarget: 90, startCue: "Raise your arm out to the side",
   },
   "elbow-flexion": {
     name: "Bend elbow",
     stand: "side",
+    standText: "Sit or stand side-on, with your {side} arm nearest the camera and your hand in view.",
     min: 30,
     max: 150,
     safeMargin: 30, // a natural full bend is about 145 degrees
@@ -58,6 +61,8 @@ export const isExercise = (id) => typeof id === "string" && Object.hasOwn(EXERCI
 export function exerciseReading(id, { angle, elbowAngle }) {
   return EXERCISES[id].read({ angle, elbowAngle });
 }
+
+export const standText = ({ exercise, side }) => EXERCISES[exercise].standText.replace("{side}", side);
 
 // Fills what older saved plans don't have.
 export function completePlan(plan) {

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import Navbar from "./components/Navbar.jsx";
 import PoseTracker from "./components/PoseTracker.jsx";
 import SessionSummary from "./components/SessionSummary.jsx";
+import TodayScreen from "./components/TodayScreen.jsx";
 import TherapistDash from "./components/TherapistDash.jsx";
 import { completePlan, EXERCISES } from "./utils/exercises.js";
 import { DEFAULT_EXERCISE, PATIENT_KEY } from "./utils/patient.js";
@@ -13,6 +14,8 @@ const idleSave = { status: "idle", message: "" };
 
 export default function App() {
   const [mode, setMode] = useState("patient");
+  const [screen, setScreen] = useState("today"); // "today" | "exercise" | "finish"
+  const [startInMock, setStartInMock] = useState(false);
   const [people, setPeople] = useState({ patients: [], connected: true });
   const [chosenId, setChosenId] = useState(() => localStorage.getItem(PATIENT_KEY));
   const patient = people.patients.find((person) => person.patientId === chosenId) ?? people.patients[0] ?? null;
@@ -89,46 +92,53 @@ export default function App() {
     setSessionKey((key) => key + 1);
   }
 
+  function startExercise(mock) {
+    setStartInMock(mock);
+    startNewSession();
+    setScreen("exercise");
+  }
+
+  // Leaving the exercise, by any route, unmounts the camera and switches it off.
+  function leaveExercise() {
+    startNewSession();
+    setScreen("today");
+  }
+
+  function changeMode(nextMode) {
+    leaveExercise();
+    setMode(nextMode);
+  }
+
   function choosePatient(nextId) {
     localStorage.setItem(PATIENT_KEY, nextId);
     setChosenId(nextId);
     setPlan(samplePlan(nextId) ?? completePlan({ exercise: DEFAULT_EXERCISE }));
-    startNewSession();
+    leaveExercise();
   }
 
   return (
     <div className="app-shell">
-      <Navbar mode={mode} onModeChange={setMode} patients={people.patients} patient={patient} onPatientChange={choosePatient} />
+      <Navbar mode={mode} onModeChange={changeMode} patients={people.patients} patient={patient} onPatientChange={choosePatient} />
       <main className="page-container">
         {!patient ? (
           <p className="muted">Loading…</p>
+        ) : mode === "patient" && screen === "today" ? (
+          <TodayScreen key={patientId} patient={patient} plan={plan} best={best} onStart={startExercise} />
         ) : mode === "patient" ? (
-          <section aria-labelledby="patient-title">
-            <div className="page-heading">
-              <div>
-                <h1 id="patient-title">Small moves. Strong progress.</h1>
-                <p className="muted">Raise your arm to the ring at a pace that feels comfortable.</p>
+          <section aria-label="Exercise">
+            <div className="panel tracking-panel">
+              <div className="panel-heading">
+                <h2>{EXERCISES[plan.exercise].name}</h2>
+                <button type="button" className="secondary-button" onClick={leaveExercise}>Back</button>
               </div>
-            </div>
-
-            <div className="patient-stage">
-              <div className="panel tracking-panel">
-                <div className="panel-heading">
-                  <div>
-                    <h2>{EXERCISES[plan.exercise].name}</h2>
-                    <p className="plan-line">
-                      {plan.side === "left" ? "Left" : "Right"} arm. {plan.targetReps} reps to {plan.targetAngle}°. Safe limit {plan.maxSafeAngle}°.
-                    </p>
-                  </div>
-                </div>
-                <PoseTracker
-                  key={patientId}
-                  onComplete={handleComplete}
-                  sessionKey={sessionKey}
-                  plan={plan}
-                  best={best}
-                />
-              </div>
+              <PoseTracker
+                key={patientId}
+                startInMock={startInMock}
+                onComplete={handleComplete}
+                sessionKey={sessionKey}
+                plan={plan}
+                best={best}
+              />
             </div>
             {summary && (
               <SessionSummary

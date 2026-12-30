@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { completePlan, exerciseReading, planErrors } from "./exercises.js";
+import { completePlan, exerciseReading, planErrors, standText } from "./exercises.js";
 
 const plan = {
   exercise: "shoulder-flexion", side: "right", targetAngle: 120, targetReps: 8, maxSafeAngle: 135,
@@ -51,4 +51,11 @@ test("an elbow bend gets more room before the safe limit than a raise", () => {
   assert.equal(completePlan({ exercise: "elbow-flexion" }).maxSafeAngle, 150);
   assert.equal(completePlan({ exercise: "elbow-flexion", targetAngle: 90 }).maxSafeAngle, 120);
   assert.equal(completePlan({ exercise: "shoulder-abduction" }).maxSafeAngle, 105);
+});
+
+test("says where to stand, naming the arm", () => {
+  assert.equal(standText({ exercise: "shoulder-flexion", side: "left" }),
+    "Stand side-on, about 2 m away, with your left arm nearest the camera.");
+  assert.equal(standText({ exercise: "shoulder-abduction", side: "right" }), "Face the camera, about 2 m away.");
+  assert.match(standText({ exercise: "elbow-flexion", side: "right" }), /hand in view/);
 });
