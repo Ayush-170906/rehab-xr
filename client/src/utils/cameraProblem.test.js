@@ -8,3 +8,7 @@ test("says how to fix a blocked, busy or missing camera", () => {
   assert.match(cameraProblem("NotFoundError: Requested device not found"), /No camera was found/);
   assert.match(cameraProblem("TypeError: model failed"), /could not start/);
 });
+
+test("says what to do when the camera is unplugged", () => {
+  assert.match(cameraProblem("CameraLost: the camera stopped"), /camera stopped.*cable/i);
+});

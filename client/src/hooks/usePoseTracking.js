@@ -69,6 +69,13 @@ export default function usePoseTracking({ videoRef, enabled, onFrame, model = "p
       if (active) setState({ status: "error", error: describe(error), delegate: null });
     };
 
+    // Unplugged, or taken away by the system. Nothing else tells us: the picture just freezes.
+    const onLost = () => {
+      if (!active) return;
+      fail(Object.assign(new Error("The camera stopped."), { name: "CameraLost" }));
+      active = false; // a model still loading is closed when it arrives
+    };
+
     // One pose per new camera frame. The next frame is requested only after this one
     // is processed, so frames never queue.
     // shortcut: needs requestVideoFrameCallback (Chrome, Edge); add a fallback to support older browsers.
@@ -108,6 +115,7 @@ export default function usePoseTracking({ videoRef, enabled, onFrame, model = "p
           return;
         }
         stream = media;
+        stream.getVideoTracks()[0]?.addEventListener("ended", onLost);
         video.srcObject = stream;
         await video.play();
         if (!active) return;

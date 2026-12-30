@@ -6,11 +6,14 @@
 | ID | Sev | Bug | Where | Evidence | Fix |
 |---|---|---|---|---|---|
 | B-011 | High | Camera mode is laggy or gives wrong readings | `PoseTracker.jsx` | Reported by the owner: lag, wrong angle, missed reps, while facing the camera | Phase 1 fixes built, awaiting a camera check |
-| B-010 | High before real data | No authentication; CORS allows any origin, so any website open in the browser can read sessions and, since Phase 6, saved movement | `server/` | Code reading | CORS and address in R-56 (Phase 8); login before real patients |
+| B-010 | High before real data | No login: anyone using this laptop can read everything. Since Phase 8 the app answers only this laptop and no other website can read it | `server/` | Code reading | Login and consent before real patients |
 
 ## Fixed
 | ID | Fix | Commit |
 |---|---|---|
+| B-021 | An unplugged camera left a frozen picture and "Camera on"; now a message with "Try again" and mock mode | Phase 8 |
+| B-022 | A build while `npm run dev` ran crashed the dev server (it watched the copied engine files) | Phase 8 |
+| B-023 | The API quit when the database didn't answer; in one process that would have been a blank page | Phase 8 |
 | B-016 | Elbow reading flicker counted as bad form (19 errors in one real session); bad form must now last 300 ms | Phase 4 |
 | B-017 | Default elbow safe limit (135°) warned on a natural full bend; now target + 30° | Phase 4 |
 | B-020 | A request over the size limit answered 500 "Internal server error"; now 413 | Phase 6 |

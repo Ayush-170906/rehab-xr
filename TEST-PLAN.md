@@ -4,8 +4,20 @@ Write real numbers here, including bad ones. An empty cell means "not tested", n
 
 **2026-12-30:** the Phase 1 code is built, but no camera row has been measured. The "Starting point" can still be measured by running commit `6beb4f9`.
 
+## 0b. Before the final: the 30-minute list
+Start with `start-demo.cmd` (http://127.0.0.1:5000). Healthy person only.
+
+| # | Do | Pass | Result |
+|---|---|---|---|
+| A | Restart the laptop, Wi-Fi off, double-click `start-demo.cmd`, one full session, save, open the report | Everything works, and you hear the voice | |
+| B | Rows 12, 14 and 15 below: pain alert, replay, report as PDF | As written there | |
+| C | Rows 16 and 17 below: ten grips; hand ratio flat and fist | 10 counted | |
+| D | Raise arm forward at 45°, 90°, 135° against a protractor or a phone angle app: add `?debug=1`, "Measure in 5 seconds" | Within 10° | |
+| E | 10 good reps, then 2 past the safe limit | 10 counted, 2 warnings | |
+| F | Ask someone "who needs you today?" on the therapist screen | Right answer within 5 seconds | |
+
 ## 0. Combined camera check (Phases 1 to 3, about 30 minutes)
-Healthy person only, safe limit well inside their comfortable range. Run `npm run seed` in `server` first, choose a sample patient, press Start exercise. Afterwards: one session as each of the three patients. Laptop plugged in, Chrome or Edge, http://127.0.0.1:4173/?debug=1. Change exercise in the Therapist Dashboard and press "Save plan".
+Healthy person only, safe limit well inside their comfortable range. Run `npm run reset` first, choose a sample patient, press Start exercise. Afterwards: one session as each of the three patients. Laptop plugged in, Chrome or Edge, http://127.0.0.1:5000/?debug=1. Change exercise in the Therapist Dashboard and press "Save plan".
 
 **Owner's try, 2026-12-30** (not a substitute for the rows below, which need numbers):
 
@@ -78,12 +90,14 @@ Say in the pitch exactly what was measured: "average error of X° over N reading
 
 ## 4. Safety
 Test on a healthy person, with a safe limit well inside their comfortable range.
-- [ ] Passing the limit warns on screen and by voice, even right after another voice cue
-- [ ] No false warning in 10 reps at the target
-- [ ] The rep over the limit gets no credit and is stored as an event
-- [ ] Pain of 7 or more shows the advice before starting
-- [ ] Stop works mid-rep and saves the finished reps
-- [ ] A target above the limit is refused by the form and by the API
+Ticked rows were run on 2026-12-30 with a **pretend camera** (made-up body points): they prove the app's rules, not the camera's measuring. Voice was checked as a request to speak; nobody listened.
+
+- [x] Passing the limit warns on screen and by voice, even right after another voice cue
+- [x] No false warning in 8 reps at the target (10 real reps still to do: row E)
+- [x] The rep over the limit gets no credit and is stored as an event
+- [x] Pain of 7 or more shows the advice before starting
+- [x] Stop works mid-rep and saves the finished reps
+- [x] A target above the limit is refused by the form and by the API
 
 ## 5. Conditions
 | Condition | Tracks? | Notes |
@@ -112,11 +126,13 @@ Agree beforehand: they can stop at any time and no video is kept. Don't test on 
 4. What would stop you from using this with a patient?
 
 ## 8. Offline and recovery
-- [ ] Wi-Fi off, laptop restarted: full session, save, dashboard, report
-- [ ] Camera unplugged or blocked: clear message, mock mode works
-- [ ] MongoDB service stopped: results stay on screen, sample data is labelled
-- [ ] Page refreshed mid-session: the app returns to a usable screen
-- [ ] A stranger on the same Wi-Fi can't open the API
+Ticked rows: 2026-12-30, pretend camera.
+
+- [ ] Wi-Fi off, laptop restarted: full session, save, dashboard, report (row A. With all outside addresses blocked in Chrome, both real models loaded and ran)
+- [x] Camera unplugged or blocked: clear message, mock mode works (unplugging was imitated by ending the camera track)
+- [x] Database not answering: the app still opens with labelled sample data, a failed save keeps the results, and it reconnects by itself (imitated; the MongoDB service was not stopped)
+- [x] Page refreshed mid-session: the app returns to a usable screen
+- [x] A stranger on the same Wi-Fi can't open the API (the laptop's own network addresses are refused; not tried from a second device)
 
 ## 9. Automatic tests
 ```powershell
