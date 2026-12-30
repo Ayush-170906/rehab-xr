@@ -18,6 +18,8 @@ const shoulder = {
   checksLean: true,
   needsWrist: false,
   pivot: "shoulder",
+  fixAt: "elbow",
+  returnCue: "Good. Now lower slowly",
   read: straightElbowRaise,
 };
 
@@ -41,6 +43,8 @@ export const EXERCISES = {
     checksLean: false,
     needsWrist: true,
     pivot: "elbow",
+    fixAt: "shoulder",
+    returnCue: "Good. Now open slowly",
     read: ({ angle, elbowAngle }) => (
       angle === null || elbowAngle === null ? null : { value: 180 - elbowAngle, formOk: angle <= UPPER_ARM_STILL }
     ),

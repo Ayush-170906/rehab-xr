@@ -1,7 +1,7 @@
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
-import { placeArc } from "../utils/overlayMath.js";
+import { placeArc, videoToOverlay } from "../utils/overlayMath.js";
 
 // Everything is built once in "unit arm" space: 0 degrees points right and degrees turn
 // clockwise. One group then places, turns and sizes it on the patient.
@@ -14,6 +14,7 @@ const LABEL_GAP = 24;
 const radians = (degrees) => (degrees * Math.PI) / 180;
 const local = (degrees, radius = 1) => [Math.cos(radians(degrees)) * radius, -Math.sin(radians(degrees)) * radius, 0];
 const COLOURS = { normal: "#ffffff", near: "#f59e0b", good: "#10b981", done: "#10b981", fix: "#ffffff", over: "#ffffff" };
+const CLOSE_MS = 400; // the ring closes when the target is reached
 
 class HalfCircle extends THREE.Curve {
   getPoint(share, target = new THREE.Vector3()) {
@@ -35,6 +36,9 @@ function Arc({ arcRef, labels }) {
   const group = useRef(null);
   const ring = useRef(null);
   const bar = useRef(null);
+  const disc = useRef(null);
+  const cross = useRef(null);
+  const closedRef = useRef(0);
   const materials = useRef([]);
   const fillMaterial = useRef(null);
   const ringMaterial = useRef(null);
@@ -47,13 +51,15 @@ function Arc({ arcRef, labels }) {
       over: new THREE.TubeGeometry(curve, SEGMENTS, 0.026, SIDES),
       ring: new THREE.TorusGeometry(0.09, 0.016, 12, 48),
       bar: new THREE.PlaneGeometry(0.2, 0.04),
+      disc: new THREE.CircleGeometry(0.09, 48),
+      stroke: new THREE.PlaneGeometry(36, 8),
     };
   }, []);
   useEffect(() => () => Object.values(geometry).forEach((shape) => shape.dispose()), [geometry]);
 
   const keep = (index) => (material) => { materials.current[index] = material; };
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     const data = arcRef.current;
     const age = data ? performance.now() - data.seenAt : Infinity;
     const opacity = Math.max(0, Math.min(1, 1 - (age - LOST_MS) / FADE_MS));
@@ -61,9 +67,12 @@ function Arc({ arcRef, labels }) {
     group.current.visible = opacity > 0;
     if (targetLabel) targetLabel.style.opacity = opacity;
     if (limitLabel) limitLabel.style.opacity = opacity;
-    if (!data || opacity === 0) return;
+    if (!data || opacity === 0) {
+      cross.current.visible = false;
+      return;
+    }
 
-    const { arc, video, value, tone, plan } = data;
+    const { arc, video, value, tone, plan, fix } = data;
     const { x, y, length, rotation, flip } = placeArc(arc, video, size);
     const { targetAngle, maxSafeAngle } = plan;
     group.current.position.set(x - size.width / 2, size.height / 2 - y, 0);
@@ -76,6 +85,18 @@ function Arc({ arcRef, labels }) {
     ring.current.position.set(...local(targetAngle));
     bar.current.position.set(...local(maxSafeAngle));
     bar.current.rotation.z = -radians(maxSafeAngle);
+
+    // The ring fills as the target is reached.
+    closedRef.current = tone === "good" || tone === "done" ? Math.min(1, closedRef.current + (delta * 1000) / CLOSE_MS) : 0;
+    disc.current.position.set(...local(targetAngle));
+    disc.current.scale.setScalar(closedRef.current);
+
+    // A red cross on the joint that needs attention.
+    cross.current.visible = Boolean(fix);
+    if (fix) {
+      const joint = videoToOverlay(fix, video, size);
+      cross.current.position.set(joint.x - size.width / 2, size.height / 2 - joint.y, 1);
+    }
 
     materials.current.forEach((material) => { if (material) material.opacity = opacity * (material.userData.base ?? 1); });
     fillMaterial.current.color.set(COLOURS[tone] ?? COLOURS.normal);
@@ -101,6 +122,7 @@ function Arc({ arcRef, labels }) {
   });
 
   return (
+    <>
     <group ref={group} visible={false}>
       <mesh geometry={geometry.track} renderOrder={1}>
         <meshBasicMaterial ref={keep(0)} color="#ffffff" userData={{ base: 0.55 }} {...flat} />
@@ -117,11 +139,22 @@ function Arc({ arcRef, labels }) {
       <mesh ref={bar} geometry={geometry.bar} renderOrder={5}>
         <meshBasicMaterial ref={keep(4)} color="#ef4444" {...flat} />
       </mesh>
+      <mesh ref={disc} geometry={geometry.disc} renderOrder={4}>
+        <meshBasicMaterial ref={keep(5)} color="#10b981" {...flat} />
+      </mesh>
     </group>
+    <group ref={cross} visible={false}>
+      {[Math.PI / 4, -Math.PI / 4].map((turn) => (
+        <mesh key={turn} geometry={geometry.stroke} rotation={[0, 0, turn]} renderOrder={6}>
+          <meshBasicMaterial color="#ef4444" {...flat} />
+        </mesh>
+      ))}
+    </group>
+    </>
   );
 }
 
-// `arcRef.current` is { arc, video, value, tone, plan, seenAt } or null, written on every pose.
+// `arcRef.current` is { arc, video, value, tone, plan, fix, seenAt } or null, written on every pose.
 export default function ArcOverlay({ arcRef }) {
   const targetLabel = useRef(null);
   const limitLabel = useRef(null);

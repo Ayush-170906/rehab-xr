@@ -6,6 +6,7 @@ import { createSession, recordFrame, summarize } from "./sessionSummary.js";
 
 const LEAN_LIMIT = 15; // degrees away from the person's own upright
 const BASELINE_READINGS = 10;
+const NEAR = 15; // degrees short of the target that count as "almost there"
 
 // The safety warning wins over every other message.
 const overWarning = (exercise) => ({ message: exercise.overCue, tone: "over", cue: exercise.overCue });
@@ -57,7 +58,9 @@ export function stepExerciseSession(session, { angle, elbowAngle, tilt = null },
   });
   if (!reading) return null;
   const { value } = reading;
-  const state = () => ({ value, reps: session.counter.reps, maxAngle: session.stats.maxAngle });
+  const state = () => ({
+    value, reps: session.counter.reps, maxAngle: session.stats.maxAngle, phase: session.counter.phase, fixAt: null,
+  });
 
   if (session.summary) {
     // Nothing more is counted, but the safe limit is still watched.
@@ -81,20 +84,30 @@ export function stepExerciseSession(session, { angle, elbowAngle, tilt = null },
   let message = exercise.startCue;
   let tone = "normal";
   let cue = null;
+  let fixAt = null;
   if (overLimit) {
     ({ message, tone, cue } = overWarning(exercise));
   } else if (finishedNow) {
     message = "Session complete — well done!";
     tone = "done";
-    cue = "Rep completed";
+    cue = `Rep ${session.counter.reps}`;
   } else if (badForm) {
     const fix = reading.formOk ? "Stand tall" : exercise.formCue;
     message = `${fix} — rep paused`;
     tone = "fix";
     cue = fix;
+    fixAt = reading.formOk ? "shoulder" : exercise.fixAt;
   } else if (repCompleted) {
     message = "Rep completed — nice work!";
-    cue = "Rep completed";
+    cue = `Rep ${session.counter.reps}`;
+  } else if (session.counter.phase === "void") {
+    message = "Go back to rest, then try again";
+  } else if (session.counter.phase === "reached") {
+    message = exercise.returnCue;
+    tone = "good";
+  } else if (value >= session.plan.targetAngle - NEAR) {
+    message = "Almost there";
+    tone = "near";
   }
-  return { ...state(), message, tone, cue, finishedNow };
+  return { ...state(), message, tone, cue, finishedNow, fixAt };
 }

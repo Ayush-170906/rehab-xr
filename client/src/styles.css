@@ -46,21 +46,14 @@ h2 { margin: 0; font-size: 17px; letter-spacing: -.35px; }
 .pose-canvas { pointer-events: none; }
 .camera-placeholder { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 9px; color: #a4b8bf; font-size: 12px; }
 .camera-icon { color: #5de3c3; font-size: 38px; }
-.position-banner { position: absolute; z-index: 3; top: 48px; left: 50%; width: max-content; max-width: calc(100% - 24px); transform: translateX(-50%); padding: 8px 13px; border: 1px solid #ffffffd9; border-radius: 999px; color: #fff; text-align: center; font-size: 12px; font-weight: 800; line-height: 1.25; box-shadow: 0 5px 16px #0005; transition: opacity .35s ease, transform .35s ease; }
-.position-banner.red { background: #d62032; }
-.position-banner.amber { background: #bb6900; }
-.position-banner.green { background: #14834f; }
-.position-banner.dimmed { opacity: .24; transform: translate(-50%, -3px); }
 .camera-status { position: absolute; left: 13px; top: 13px; color: #f1fffb; background: #102a32c7; border: 1px solid #ffffff20; padding: 8px 10px; border-radius: 8px; font-size: 9px; font-weight: 800; letter-spacing: .8px; }
 .tracker-controls { min-height: 46px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.tracker-status { color: #7d8b93; font-size: 11px; }
 .tracker-actions { display: flex; align-items: center; gap: 8px; }
 .mock-toggle { flex-shrink: 0; border: 1px solid #dce6e8; background: white; border-radius: 8px; padding: 8px 13px; color: #536871; font-size: 11px; font-weight: 650; white-space: nowrap; }
 .camera-action-button { min-width: 116px; }
 .mock-toggle.selected { border-color: #b7eee0; background: #edfbf7; color: #11836f; }
 .camera-error { margin: 10px 0 2px; padding: 10px 12px; border-radius: 9px; background: #fff6ed; color: #915b24; font-size: 12px; }
 .mock-frame { display: grid; place-items: center; background: radial-gradient(ellipse at 50% 55%, #2d5861, #152832 72%); }
-.cue-text { margin: 0; padding: 10px 12px; border-radius: 9px; background: #f0fbf8; color: #188974; font-size: 11px; }
 .app-footer { padding: 15px 20px 24px; text-align: center; color: #9aa5aa; font-size: 10px; }
 .patient-chip { padding: 9px 12px; border: 1px solid #e9edf1; border-radius: 12px; background: white; }
 .patient-chip strong, .patient-chip small { display: block; }
@@ -103,7 +96,6 @@ h2 { margin: 0; font-size: 17px; letter-spacing: -.35px; }
   .mode-button { flex: 1; padding: 9px 6px; font-size: 11px; }
   .page-heading { align-items: flex-start; flex-direction: column; }
   .session-pill { align-self: flex-start; }
-  .position-banner { padding: 12px 14px; }
   .tracking-panel, .scene-panel, .chart-panel, .protocol-panel { padding: 17px; }
   .tracker-controls { align-items: flex-start; flex-direction: column; padding: 9px 0 0; }
   .tracker-actions { flex-wrap: wrap; }
@@ -133,8 +125,6 @@ h2 { margin: 0; font-size: 17px; letter-spacing: -.35px; }
 .debug-panel code { display: block; margin-top: 10px; overflow-x: auto; white-space: nowrap; }
 
 /* Safe limit warning */
-.over-limit { position: absolute; z-index: 4; left: 0; right: 0; bottom: 0; padding: 18px; background: #b91c1c; color: #fff; text-align: center; font-size: 28px; font-weight: 700; }
-.cue-text.over { background: #b91c1c; color: #fff; font-size: 20px; font-weight: 700; }
 
 /* Plan */
 .plan-line { margin: 4px 0 0; font-size: 14px; color: #4a5f66; }
@@ -160,3 +150,10 @@ h2 { margin: 0; font-size: 17px; letter-spacing: -.35px; }
 /* The arm moves through the top of the picture, so controls stay at the bottom. */
 .pose-tracker .stop-button { top: auto; bottom: 12px; }
 .pose-tracker .camera-status { top: 12px; left: 12px; right: auto; bottom: auto; }
+
+/* One instruction under the picture, so it never covers the arm. */
+.instruction { display: grid; place-items: center; width: min(100%, calc(72vh * var(--camera-aspect, 1.333))); min-height: 72px; margin: 8px auto 0; padding: 8px 16px; border-radius: 6px; background: #12262b; color: #fff; font-size: 32px; font-weight: 500; line-height: 1.25; text-align: center; }
+.instruction.near, .instruction.position { background: #f59e0b; color: #12262b; }
+.instruction.good, .instruction.done { background: #047857; }
+.instruction.fix, .instruction.over { background: #b91c1c; font-weight: 700; }
+.pose-tracker .tracker-controls { justify-content: flex-end; }

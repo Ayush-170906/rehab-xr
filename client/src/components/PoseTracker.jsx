@@ -7,7 +7,7 @@ import { addSample, createStats } from "../utils/trackingStats.js";
 import { createPublisher } from "../utils/publisher.js";
 import { armArc, createArcSmoother } from "../utils/overlayMath.js";
 import ArcOverlay from "./ArcOverlay.jsx";
-import { armMetrics, torsoTilt } from "../utils/poseMetrics.js";
+import { ARMS, armMetrics, torsoTilt } from "../utils/poseMetrics.js";
 import { blockingKey, createPositionTracker, guidanceFor, stabilizePosition } from "../utils/positionGuide.js";
 import DebugPanel from "./DebugPanel.jsx";
 import usePoseTracking from "../hooks/usePoseTracking.js";
@@ -101,15 +101,12 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
   smootherRef.current ??= createArcSmoother();
   const positionTrackerRef = useRef(createPositionTracker());
   const positionStatusRef = useRef(null);
-  const positionBannerDimTimerRef = useRef(null);
   const handleFrameRef = useRef(null);
   handleFrameRef.current = handleFrame;
   const [mockMode, setMockMode] = useState(false);
   const [cameraEnabled, setCameraEnabled] = useState(true);
   const [partlyVisible, setPartlyVisible] = useState(false);
   const [positionStatus, setPositionStatus] = useState(null);
-  const [positionBannerDimmed, setPositionBannerDimmed] = useState(false);
-  const [overMessage, setOverMessage] = useState("");
   const [aspect, setAspect] = useState(4 / 3);
   const planKey = [plan.exercise, plan.side, plan.targetAngle, plan.targetReps, plan.maxSafeAngle].join("|");
 
@@ -117,33 +114,13 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
   let cameraStatus = cameraEnabled ? tracking.status : "off";
   if (mockMode) cameraStatus = "mock";
   const cameraError = mockMode || !cameraEnabled ? "" : tracking.error;
-  const trackerStatus = {
-    mock: "Mock mode active",
-    loading: "Requesting camera access",
-    error: "Camera unavailable",
-    off: "Start the camera or try mock mode to begin.",
-    ready: partlyVisible
-      ? "Pose partly visible · follow the positioning guide"
-      : "Camera connected · stand back so your upper body is visible",
-  }[cameraStatus];
-
   function updatePositionBanner(key) {
     if (!key || positionStatusRef.current?.key === key) return;
     const status = { key, ...guidanceFor(key, planRef.current.side) };
     positionStatusRef.current = status;
     setPositionStatus(status);
-    setPositionBannerDimmed(false);
     setPositioningAlertActive(key !== "perfect");
-    window.clearTimeout(positionBannerDimTimerRef.current);
-
-    if (key === "perfect") {
-      speakCue(status.text, { priority: "positioning" });
-      positionBannerDimTimerRef.current = window.setTimeout(() => {
-        if (positionStatusRef.current?.key === "perfect") setPositionBannerDimmed(true);
-      }, 2000);
-    } else {
-      speakCue(status.text, { priority: key === "not_visible" ? "critical" : "positioning" });
-    }
+    speakCue(status.text, { priority: key === "not_visible" ? "critical" : "positioning" });
   }
 
   // Sends one engine step to the screen, the voice and, at the end, the summary.
@@ -159,7 +136,6 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
 
   function showOverWarning(message) {
     overRef.current = Boolean(message);
-    setOverMessage(message);
   }
 
   function publishStep(step, now) {
@@ -211,6 +187,7 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
     statsRef.current.smoothed = step.value;
     publishStep(step, now);
     const arc = armArc(frame, planRef.current);
+    const joint = step.fixAt && frame.landmarks[ARMS[side][step.fixAt]];
     if (arc) {
       arcRef.current = {
         arc: smootherRef.current(arc, now),
@@ -218,6 +195,7 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
         value: step.value,
         tone: step.tone,
         plan: planRef.current,
+        fix: joint ? { x: joint.x * frame.width, y: joint.y * frame.height } : null,
         seenAt: now,
       };
     }
@@ -270,9 +248,7 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
     positionTrackerRef.current = createPositionTracker();
     positionStatusRef.current = null;
     setPositionStatus(null);
-    setPositionBannerDimmed(false);
     setPartlyVisible(false);
-    window.clearTimeout(positionBannerDimTimerRef.current);
     setPositioningAlertActive(false);
     cancelVoiceCues();
     publisherRef.current = createPublisher(setView);
@@ -281,7 +257,6 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
   }, [cameraStatus, mockMode]);
 
   useEffect(() => () => {
-    window.clearTimeout(positionBannerDimTimerRef.current);
     setPositioningAlertActive(false);
     cancelVoiceCues();
   }, []);
@@ -306,9 +281,19 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
     };
   }, [mockMode]);
 
+  // One instruction at a time: over the limit, form, position, then encouragement.
+  const running = cameraStatus === "ready" || cameraStatus === "mock";
+  let instruction = { text: view.formMessage, tone: view.tone };
+  if (view.tone !== "over" && view.tone !== "fix") {
+    if (cameraStatus === "loading") instruction = { text: "Requesting camera access", tone: "normal" };
+    else if (running && positionStatus && positionStatus.key !== "perfect") {
+      instruction = { text: positionStatus.text, tone: "position" };
+    } else if (running && partlyVisible) instruction = { text: "I can't see your whole arm.", tone: "position" };
+  }
+
   return (
-    <div className="pose-tracker">
-      <div className={`camera-frame ${mockMode ? "mock-frame" : ""}`} style={{ "--camera-aspect": aspect }}>
+    <div className="pose-tracker" style={{ "--camera-aspect": aspect }}>
+      <div className={`camera-frame ${mockMode ? "mock-frame" : ""}`}>
         <video
           ref={videoRef}
           className={`camera-video ${mockMode ? "camera-video-hidden" : ""}`}
@@ -324,16 +309,10 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
         />
         <ArcOverlay arcRef={arcRef} />
         <div className="hud">
-          {(cameraStatus === "ready" || cameraStatus === "mock") && <div className="hud-angle">{Math.round(view.angle)}°</div>}
+          {running && <div className="hud-angle">{Math.round(view.angle)}°</div>}
           <div className="hud-reps">{view.reps} of {plan.targetReps} reps</div>
         </div>
         {cameraStatus !== "ready" && !mockMode && <div className="camera-placeholder"><span className="camera-icon">◎</span><span>Camera preview appears here</span></div>}
-        {(cameraStatus === "ready" || cameraStatus === "mock") && positionStatus && (
-          <div className={`position-banner ${positionStatus.tone} ${positionBannerDimmed ? "dimmed" : ""}`} role="status" aria-live="polite">
-            {positionStatus.text}
-          </div>
-        )}
-        {overMessage && <div className="over-limit" role="alert">{overMessage}</div>}
         {(cameraStatus === "ready" || cameraStatus === "mock") && (
           <button type="button" className="stop-button" onClick={stopSession}>Stop</button>
         )}
@@ -342,10 +321,9 @@ export default function PoseTracker({ onComplete, sessionKey = 0, plan }) {
           {cameraStatus === "mock" ? "MOCK MODE" : cameraStatus === "ready" ? "CAMERA ON" : cameraStatus === "loading" ? "CAMERA LOADING" : "CAMERA OFF"}
         </div>
       </div>
-      <p className={`cue-text ${view.tone}`}>{view.formMessage}</p>
+      <p className={`instruction ${instruction.tone}`} role="status" aria-live="polite">{instruction.text}</p>
       {cameraError && !mockMode && <p className="camera-error" role="alert">{cameraError}</p>}
       <div className="tracker-controls">
-        <span className="tracker-status">{trackerStatus}{mockMode && ` · Goal ${plan.targetAngle}° / ${plan.targetReps} reps`}</span>
         <div className="tracker-actions">
           <button
             className={`mock-toggle ${mockMode ? "selected" : ""}`}

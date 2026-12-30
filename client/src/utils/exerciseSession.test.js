@@ -170,3 +170,41 @@ test("stopping before any rep reports nothing done", () => {
   assert.equal(summary.reps, 0);
   assert.equal(summary.durationSec, 0);
 });
+
+const tones = (steps) => steps.map((step) => step.tone).filter((tone, i, all) => tone !== all[i - 1]);
+
+test("one good rep goes moving, near, reached, then moving again", () => {
+  const session = createExerciseSession(plan);
+  const { steps } = move(session, { peak: 125, frame: straight });
+  assert.deepEqual(tones(steps), ["normal", "near", "good", "normal"]);
+  assert.ok(steps.some((step) => step.message === "Almost there"));
+  assert.ok(steps.some((step) => step.message === "Good. Now lower slowly"));
+});
+
+test("an elbow bend says to open slowly after the target", () => {
+  const session = createExerciseSession(elbow);
+  const { steps } = move(session, { peak: 125, frame: bend(5) });
+  assert.ok(steps.some((step) => step.message === "Good. Now open slowly"));
+});
+
+test("each problem names the joint to mark", () => {
+  const bent = move(createExerciseSession(plan), { peak: 125, frame: (v) => ({ angle: v, elbowAngle: 130, tilt: 0 }) });
+  assert.equal(bent.steps.find((step) => step.tone === "fix").fixAt, "elbow");
+  const lean = move(createExerciseSession(plan), { peak: 125, frame: leans(20) });
+  assert.equal(lean.steps.find((step) => step.tone === "fix").fixAt, "shoulder");
+  const loose = move(createExerciseSession(elbow), { peak: 125, frame: bend(40) });
+  assert.equal(loose.steps.find((step) => step.tone === "fix").fixAt, "shoulder");
+});
+
+test("after passing the limit the patient is told to go back to rest", () => {
+  const session = createExerciseSession(plan);
+  const { steps } = move(session, { peak: 155, frame: straight });
+  const last = steps.map((step) => step.tone).lastIndexOf("over");
+  assert.equal(steps[last + 1].message, "Go back to rest, then try again");
+});
+
+test("the count is spoken as a number", () => {
+  const session = createExerciseSession(plan);
+  const { steps } = move(session, { peak: 125, reps: 2, frame: straight });
+  assert.deepEqual(steps.map((step) => step.cue).filter(Boolean), ["Rep 1", "Rep 2"]);
+});
