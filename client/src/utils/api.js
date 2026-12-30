@@ -40,18 +40,15 @@ export async function loadPatients() {
   }
 }
 
-export const samplePlan = (patientId, exercise) => {
-  const found = sample.protocols.find((plan) => plan.patientId === patientId
-    && (!exercise || plan.exercise === exercise));
+const samplePlan = (patientId, exercise) => {
+  const found = sample.protocols.find((plan) => plan.patientId === patientId && plan.exercise === exercise);
   return found ? completePlan(found) : null;
 };
 
-// The plan for one exercise, or (without `exercise`) the one the patient does now.
+// The saved settings of one exercise, also one that is no longer in the programme.
 export async function loadPlan(patientId, exercise) {
-  const id = encodeURIComponent(patientId);
   try {
-    const path = exercise ? `/api/protocol?patientId=${id}&exercise=${exercise}` : `/api/protocol/active?patientId=${id}`;
-    const { protocol } = await getJson(path);
+    const { protocol } = await getJson(`/api/protocol?patientId=${encodeURIComponent(patientId)}&exercise=${exercise}`);
     return protocol ? completePlan(protocol) : null;
   } catch {
     return samplePlan(patientId, exercise);

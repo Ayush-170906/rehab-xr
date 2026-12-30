@@ -7,7 +7,7 @@ import TherapistDash from "./components/TherapistDash.jsx";
 import PatientList from "./components/PatientList.jsx";
 import { completePlan, EXERCISES } from "./utils/exercises.js";
 import { DEFAULT_EXERCISE, PATIENT_KEY } from "./utils/patient.js";
-import { loadPatients, loadPlan, loadSessions, postJson, samplePlan } from "./utils/api.js";
+import { loadPatients, loadSessions, postJson } from "./utils/api.js";
 import { suggestedTarget } from "./utils/suggestion.js";
 import { personalBest } from "./utils/personalBest.js";
 import { patientProgress } from "./utils/patientProgress.js";
@@ -26,7 +26,7 @@ export default function App() {
   const patient = people.patients.find((person) => person.patientId === chosenId) ?? people.patients[0] ?? null;
   const patientId = patient?.patientId;
   const openPatient = people.patients.find((person) => person.patientId === openId);
-  const [plan, setPlan] = useState(() => completePlan({ exercise: DEFAULT_EXERCISE }));
+  const plan = patient?.programme?.exercises[0] ?? completePlan({ exercise: DEFAULT_EXERCISE });
   const [sessionKey, setSessionKey] = useState(0);
   const [summary, setSummary] = useState(null);
   const [saveState, setSaveState] = useState(idleSave);
@@ -42,15 +42,6 @@ export default function App() {
   }, []);
 
   // A late answer for the previous patient is ignored.
-  useEffect(() => {
-    if (!patientId) return undefined;
-    let active = true;
-    loadPlan(patientId).then((loaded) => {
-      if (active) setPlan(loaded ?? samplePlan(patientId) ?? completePlan({ exercise: DEFAULT_EXERCISE }));
-    });
-    return () => { active = false; };
-  }, [patientId]);
-
   useEffect(() => {
     if (!patientId) return undefined;
     let active = true;
@@ -152,7 +143,6 @@ export default function App() {
   function choosePatient(nextId) {
     localStorage.setItem(PATIENT_KEY, nextId);
     setChosenId(nextId);
-    setPlan(samplePlan(nextId) ?? completePlan({ exercise: DEFAULT_EXERCISE }));
     leaveExercise();
   }
 
@@ -197,8 +187,6 @@ export default function App() {
             connected={people.connected}
             onBack={() => setOpenId(null)}
             onPatientChanged={(changed) => setPeople((now) => ({ ...now, patients: now.patients.map((person) => (person.patientId === changed.patientId ? changed : person)) }))}
-            // The patient screen holds the chosen patient's plan; another patient's must not land there.
-            onPlanSaved={openId === patientId ? setPlan : undefined}
             onRemoved={(gone) => { setOpenId(null); setPeople((now) => ({ ...now, patients: now.patients.filter((person) => person.patientId !== gone) })); }}
           />
         ) : (

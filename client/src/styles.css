@@ -146,7 +146,6 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .camera-error { color: var(--fix-text); font-weight: 500; }
 
 /* Therapist */
-.dashboard-grid { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(300px, 1fr); gap: var(--s5); align-items: start; }
 .source-pill { font-size: 14px; font-weight: 600; color: var(--brand); }
 .source-pill { margin-left: auto; }
 .source-pill.sample { color: var(--near-text); }
@@ -166,6 +165,32 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .protocol-panel .arm-buttons label:has(input:checked) { border-color: var(--brand); background: var(--tint); font-weight: 600; }
 .plan-hint { font-size: 14px; color: var(--near-text); }
 .protocol-footnote { margin-top: var(--s4); font-size: 14px; color: var(--muted); }
+
+/* Therapist: one patient's sections */
+.tabs { display: flex; gap: var(--s1); margin: 0 0 var(--s4); overflow-x: auto; border-bottom: 1px solid var(--rule); }
+.tabs button { min-height: 48px; padding: 0 var(--s4); border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--muted); font-weight: 500; }
+.tabs button[aria-selected="true"] { border-bottom-color: var(--brand); color: var(--brand); font-weight: 600; }
+.tabs button:focus-visible { outline-offset: -3px; }
+.chart-picker { display: flex; align-items: center; gap: var(--s3); margin-bottom: var(--s4); font-weight: 500; }
+.chart-picker select { min-height: 48px; padding: 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r1); background: var(--surface); }
+.plan-tab { display: flex; flex-direction: column; gap: var(--s4); max-width: 760px; }
+.plan-tab > .panel { padding: var(--s5); }
+.plan-tab .form-notice { margin: 0; }
+.plan-status { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); }
+.exercise-list { display: flex; flex-direction: column; margin: var(--s3) 0; padding: 0; list-style: none; }
+.exercise-list li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) 0; border-bottom: 1px solid var(--rule); }
+.exercise-list h3 { margin: 0; font-size: 16px; font-weight: 600; }
+.exercise-list .suggestion-banner { flex-basis: 100%; }
+.row-buttons { display: flex; flex-wrap: wrap; gap: var(--s2); }
+.row-buttons button { padding: 0 var(--s4); }
+.plan-form { flex-basis: 100%; max-width: 420px; }
+.plan-tab .plan-form { padding: 0; }
+.day-boxes { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0 0 var(--s3); padding: 0; border: 0; }
+.day-boxes legend { margin-bottom: var(--s2); padding: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
+.day-boxes label { position: relative; display: grid; grid-auto-flow: column; place-content: center; min-width: 64px; min-height: 48px; border: 1px solid var(--line); border-radius: var(--r1); cursor: pointer; }
+.day-boxes input { position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; }
+.day-boxes label:has(input:checked) { border-color: var(--brand); background: var(--tint); font-weight: 600; }
+.day-boxes label:has(input:focus-visible) { outline: 3px solid var(--brand); outline-offset: 2px; }
 
 /* Therapist: patient list */
 .patient-group { margin-top: var(--s5); }
@@ -257,7 +282,6 @@ button:disabled { cursor: not-allowed; opacity: .5; }
   .topbar { flex-wrap: wrap; padding: var(--s2) var(--s4); }
   .page-container { padding: var(--s5) var(--s4); }
   .page-heading { flex-direction: column; align-items: flex-start; }
-  .dashboard-grid { grid-template-columns: 1fr; }
   .patient-list li { grid-template-columns: 1fr; justify-items: start; }
 }
 

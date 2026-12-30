@@ -196,22 +196,6 @@ router.get("/patients/:id/changes", databaseRequired, async (req, res, next) => 
   }
 });
 
-// The plan the patient does today: the most recently saved one.
-router.get("/protocol/active", databaseRequired, async (req, res, next) => {
-  try {
-    const { patientId } = req.query;
-    if (requiredText(patientId, "patientId")) {
-      return res.status(400).json({ error: "patientId query parameter is required" });
-    }
-    const protocol = await Protocol.findOne({ patientId, exercise: { $in: Object.keys(EXERCISES) } })
-      .sort({ updatedAt: -1 })
-      .lean();
-    res.json({ protocol: protocol && completePlan(protocol) });
-  } catch (error) {
-    next(error);
-  }
-});
-
 router.get("/protocol", databaseRequired, async (req, res, next) => {
   try {
     const { patientId, exercise } = req.query;
