@@ -75,6 +75,16 @@ export async function loadSessions(patientId, exercise) {
   }
 }
 
+// What was changed in the plan, newest first.
+export async function loadChanges(patientId, connected) {
+  if (!connected) return sample.changes.filter((change) => change.patientId === patientId).reverse();
+  try {
+    return (await getJson(`/api/patients/${encodeURIComponent(patientId)}/changes`)).changes;
+  } catch {
+    return [];
+  }
+}
+
 // The frames of one session. Sample sessions have no recording, so theirs are made up.
 export async function loadReplay(session) {
   if (session.sample) return sampleReplay(session);

@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { loadPlan, postJson, sendJson } from "../utils/api.js";
+import { useEffect, useState } from "react";
+import { loadChanges, loadPlan, postJson, sendJson } from "../utils/api.js";
 import { amount, completePlan, EXERCISES, planErrors } from "../utils/exercises.js";
-import { ALL_DAYS, DAY_NAMES, daysText, nameOf, WEEK } from "../utils/programme.js";
+import { ALL_DAYS, changeText, DAY_NAMES, daysText, nameOf, WEEK } from "../utils/programme.js";
+import { shortDate } from "../utils/redFlags.js";
 import { suggestedTarget } from "../utils/suggestion.js";
 
 const toDraft = (plan) => ({
@@ -88,7 +89,7 @@ function PlanForm({ draft, setDraft, choices, onChoose, onSave, onCancel, busy }
 
 // Which exercises, in what order, on which days, and whether the plan is paused. Stays mounted
 // while another tab is open, so an unsaved form is not lost.
-export default function PlanTab({ patient, sessions, onPatientChanged }) {
+export default function PlanTab({ patient, connected, sessions, onPatientChanged }) {
   const { patientId } = patient;
   const { exercises = [], days = ALL_DAYS, paused = false } = patient.programme ?? {};
   const [draft, setDraft] = useState(null); // the open form; null while closed
@@ -96,6 +97,13 @@ export default function PlanTab({ patient, sessions, onPatientChanged }) {
   const [ticked, setTicked] = useState(null); // days ticked but not saved
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [changes, setChanges] = useState([]);
+  const [saves, setSaves] = useState(0); // the history is read again after each one
+  useEffect(() => {
+    let active = true;
+    loadChanges(patientId, connected).then((found) => { if (active) setChanges(found); });
+    return () => { active = false; };
+  }, [patientId, connected, saves]);
   const order = exercises.map((plan) => plan.exercise);
   const missing = Object.keys(EXERCISES).filter((id) => !order.includes(id));
   const chosenDays = ticked ?? days;
@@ -106,6 +114,7 @@ export default function PlanTab({ patient, sessions, onPatientChanged }) {
     setNotice("");
     try {
       await work();
+      setSaves((count) => count + 1);
       setNotice(done);
       return true;
     } catch (error) {
@@ -232,6 +241,17 @@ export default function PlanTab({ patient, sessions, onPatientChanged }) {
           </fieldset>
           {chosenDays.length === 0 && <p className="field-error" role="alert">Choose at least one day. To stop the plan, pause it.</p>}
           <button type="button" className="secondary-button" disabled={busy || !daysChanged || !chosenDays.length} onClick={async () => { if (await saveProgramme({ days: chosenDays }, "Days saved.")) setTicked(null); }}>Save days</button>
+        </div>
+      )}
+
+      {changes.length > 0 && (
+        <div className="panel">
+          <h2>Changes</h2>
+          <ul className="change-list">
+            {changes.map((change, index) => (
+              <li key={change._id ?? index}><span className="muted">{shortDate(change.createdAt)}</span> {changeText(change)}</li>
+            ))}
+          </ul>
         </div>
       )}
     </div>

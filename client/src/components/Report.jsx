@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { amount, EXERCISES } from "../utils/exercises.js";
+import { alertOptions } from "../utils/patientRows.js";
 import { reportData } from "../utils/report.js";
 import { CONDITIONS } from "../utils/sampleData.js";
 import HistoryTable from "./HistoryTable.jsx";
@@ -11,7 +12,8 @@ const show = (value, unit) => (value === null ? "–" : `${value}${unit}`);
 // One A4 page for the therapist. `plan` is the saved plan, or null when there is none.
 export default function Report({ patient, connected, sessions, plan, exercise, side, onBack }) {
   const now = new Date();
-  const { rows, from, to, flags, numbers, chart } = reportData(sessions, { exercise, side }, now);
+  // Every alert is printed, reviewed or not.
+  const { rows, from, to, flags, numbers, chart } = reportData(sessions, { exercise, side }, now, { ...alertOptions(patient), review: undefined });
   const name = `${EXERCISES[exercise].name}, ${side} ${EXERCISES[exercise].part}`;
   const heading = useRef(null);
 
@@ -44,12 +46,13 @@ export default function Report({ patient, connected, sessions, plan, exercise, s
 
         <h2>Needs attention</h2>
         {flags.length ? <ul className="report-flags">{flags.map((flag) => <li key={flag.rule}>{flag.text}</li>)}</ul> : <p>No alerts.</p>}
+        {patient.review && <p>Reviewed {longDate(patient.review.at)}, sessions up to {longDate(patient.review.upTo)}{patient.review.note ? `: ${patient.review.note}` : "."}</p>}
 
         <h2>{name}</h2>
         <p>
           {plan
             ? `Plan: target ${amount(exercise, plan.targetAngle)}, ${EXERCISES[exercise].limited ? `safe limit ${amount(exercise, plan.maxSafeAngle)}, ` : ""}${plan.targetReps} reps per session.`
-            : "No saved plan for this exercise."}
+            : "Not in the current plan."}
         </p>
         <p>
           Current reach <strong>{show(numbers.current, EXERCISES[exercise].unit)}</strong>. Average form <strong>{show(numbers.averageForm, "%")}</strong>.

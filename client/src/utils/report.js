@@ -20,13 +20,14 @@ export const chartRows = (sessions, { exercise, side }) => sessions
   }));
 
 // The table and chart cover the last 10 records; alerts and key numbers match the dashboard.
-export function reportData(sessions, plan, now) {
+// `schedule` ({ days, paused, resumedAt }) affects only the missed-days reminder.
+export function reportData(sessions, plan, now, schedule) {
   const rows = sessions.slice(0, ROWS);
   return {
     rows,
     from: rows.at(-1)?.createdAt ?? null,
     to: rows[0]?.createdAt ?? null,
-    flags: redFlags(sessions, now),
+    flags: redFlags(sessions, now, schedule),
     numbers: progress(sessions, plan, now),
     chart: chartRows(rows, plan),
   };

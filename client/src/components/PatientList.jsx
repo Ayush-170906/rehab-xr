@@ -32,11 +32,12 @@ export default function PatientList({ people, onOpen, onAdded }) {
           <h2>{title}</h2>
           {group.length === 0 ? <p className="muted">Nobody right now.</p> : (
             <ul className={`patient-list ${kind}`}>
-              {group.map(({ patient, flags, reason }) => (
+              {group.map(({ patient, flags, reason, today }) => (
                 <li key={patient.patientId}>
                   <div>
                     <h3>{patient.name}, {patient.age}</h3>
                     <p className="muted">{CONDITIONS[patient.condition]}</p>
+                    {today && <p className="today-chip">{today}</p>}
                   </div>
                   <div>
                     {(flags.length ? flags.map((flag) => flag.text) : [reason]).map((text) => <p key={text}>{text}</p>)}

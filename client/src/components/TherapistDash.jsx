@@ -9,6 +9,7 @@ import { progress } from "../utils/progress.js";
 import { redFlags, shortDate } from "../utils/redFlags.js";
 import { chartRows } from "../utils/report.js";
 import { CONDITIONS } from "../utils/sampleData.js";
+import AlertReview from "./AlertReview.jsx";
 import HistoryTable from "./HistoryTable.jsx";
 import PlanTab from "./PlanTab.jsx";
 import ReachChart, { ChartKey } from "./ReachChart.jsx";
@@ -103,11 +104,7 @@ export default function TherapistDash({ patient, connected, onBack, onPatientCha
       </div>
 
       {sessions === null && <p className="camera-error" role="alert">Couldn't load sessions. Check the API, then open this patient again.</p>}
-      {flags.length > 0 && (
-        <ul className="flag-list" aria-label="Needs attention">
-          {flags.map((flag) => <li key={flag.rule}>{flag.text}</li>)}
-        </ul>
-      )}
+      <AlertReview patient={patient} flags={flags} upTo={all[0]?.createdAt} connected={connected} onPatientChanged={onPatientChanged} />
       <Tabs label="Patient sections" tabs={TABS} chosen={tab} onChoose={setTab} />
 
       <div {...panel("overview")}>
@@ -143,7 +140,7 @@ export default function TherapistDash({ patient, connected, onBack, onPatientCha
       </div>
 
       <div {...panel("plan")}>
-        <PlanTab patient={patient} sessions={all} onPatientChanged={onPatientChanged} />
+        <PlanTab patient={patient} connected={connected} sessions={all} onPatientChanged={onPatientChanged} />
       </div>
 
       <div {...panel("history")}>
