@@ -14,6 +14,10 @@ test("a session that passed the safe limit is ignored", () => {
   assert.equal(personalBest([session(110), session(150, { overLimitCount: 1 })], plan), 110);
 });
 
+test("a skipped day is not a reach", () => {
+  assert.equal(personalBest([session(110), session(undefined, { skipped: true })], plan), 110);
+});
+
 test("never above the current safe limit", () => {
   assert.equal(personalBest([session(150)], plan), 135);
 });

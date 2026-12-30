@@ -28,6 +28,8 @@ const optionalChecks = {
   maxSafeAngle: (value) => validNumber(value, "maxSafeAngle", 30, 180),
   overLimitCount: (value) => validNumber(value, "overLimitCount", 0, 10000, true),
   endedEarly: (value) => (typeof value === "boolean" ? null : "endedEarly must be true or false"),
+  painBefore: (value) => validNumber(value, "painBefore", 0, 10, true),
+  painAfter: (value) => validNumber(value, "painAfter", 0, 10, true),
 };
 
 function validNumber(value, field, min, max, integer = false) {
@@ -119,7 +121,22 @@ router.get("/sessions", databaseRequired, async (req, res, next) => {
 
 router.post("/sessions", databaseRequired, async (req, res, next) => {
   try {
-    const { patientId, exercise, maxAngle, repsCompleted, accuracy, durationSec, formErrors = 0 } = req.body;
+    const { patientId, exercise, maxAngle, repsCompleted, accuracy, durationSec, formErrors = 0, skipped } = req.body;
+    if (skipped !== undefined && typeof skipped !== "boolean") {
+      return res.status(400).json({ error: "skipped must be true or false" });
+    }
+    // "Not today": only who, which exercise and the pain score are kept.
+    if (skipped) {
+      const { painBefore } = req.body;
+      const problems = [
+        requiredText(patientId, "patientId"),
+        isExercise(exercise) ? null : "exercise is not known",
+        optionalChecks.painBefore(painBefore),
+      ].filter(Boolean);
+      if (problems.length) return res.status(400).json({ error: problems.join("; ") });
+      const session = await Session.create({ patientId: patientId.trim(), exercise, painBefore, skipped });
+      return res.status(201).json({ session });
+    }
     const errors = [
       requiredText(patientId, "patientId"),
       isExercise(exercise) ? null : "exercise is not known",

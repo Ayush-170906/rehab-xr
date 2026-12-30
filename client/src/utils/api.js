@@ -48,14 +48,15 @@ export async function loadPlan(patientId, exercise) {
   }
 }
 
-// Newest first.
+// Newest first. Without `exercise`, every exercise.
 export async function loadSessions(patientId, exercise) {
+  const only = exercise ? `&exercise=${exercise}` : "";
   try {
-    const { sessions } = await getJson(`/api/sessions?patientId=${encodeURIComponent(patientId)}&exercise=${exercise}`);
+    const { sessions } = await getJson(`/api/sessions?patientId=${encodeURIComponent(patientId)}${only}`);
     return sessions;
   } catch {
     return sample.sessions
-      .filter((session) => session.patientId === patientId && session.exercise === exercise)
+      .filter((session) => session.patientId === patientId && (!exercise || session.exercise === exercise))
       .reverse();
   }
 }

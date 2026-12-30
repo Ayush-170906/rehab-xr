@@ -83,6 +83,8 @@ server/
 | formErrors | Number | 0–10000, default 0 |
 | side, targetAngle, targetReps, maxSafeAngle | | copy of the plan; optional |
 | overLimitCount, endedEarly | Number, Boolean | optional |
+| painBefore, painAfter | Number | whole, 0–10; optional |
+| skipped | Boolean | "Not today": only patientId, exercise, painBefore are stored; the movement numbers above are required for every other record |
 | createdAt | Date | automatic |
 
 Records saved before Phase 2 lack the optional fields and still load.

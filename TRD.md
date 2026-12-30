@@ -106,6 +106,7 @@ New fields are marked **new**. Old records must keep loading, so new fields are 
 | **painBefore**, **painAfter** | Whole number 0–10, or empty |
 | **overLimitCount** | 0 or more |
 | **endedEarly**, **sample** | Boolean |
+| **skipped** | True only for "Not today"; then only patient, exercise and `painBefore` are stored |
 
 **Replay (new, separate collection):** `sessionId` (unique), `hz: 10`, `joints: [11,12,13,14,15,16,23,24]`, `frames: number[][]` (24 numbers each, rounded to 3 decimals), at most 1,800 frames (3 minutes, about 320 KB).
 
