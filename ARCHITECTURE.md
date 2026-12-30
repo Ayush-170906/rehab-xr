@@ -60,9 +60,10 @@ client/src/
     colours.js, advice.js, cameraProblem.js
     *.test.js               `npm test`
 server/
-  server.js                 Express app, Mongo connection, error handler
+  server.js                 serves the built app and the API, connects to the database
+  localOnly.js              refuses any host name but this laptop's
   routes/api.js             endpoints and validation
-  seed.js                   `npm run seed`: reset the sample patients
+  seed.js                   `npm run seed` (from the root: `npm run reset`): reset the sample patients
   models/Patient.js, Protocol.js, Replay.js, Session.js
 ```
 
@@ -129,5 +130,5 @@ Records saved before Phase 2 lack the optional fields and still load.
 
 Data routes return 503 without a database, 400 on bad input, 413 when the body is too large. There is no authentication.
 
-## Runtime downloads
-MediaPipe WASM from `cdn.jsdelivr.net`, models from `storage.googleapis.com`. Camera mode needs internet (or a browser cache); mock mode doesn't use them.
+## How it runs
+Nothing is downloaded while running. `npm run demo` (or `start-demo.cmd`) builds the client and starts one Node process on `127.0.0.1:5000` that serves both the app and the API. The models are in `client/public/models/`; `client/scripts/copy-wasm.mjs` copies the tracking engine into `client/public/wasm/` before each build. With the database away, the app still opens with sample data and keeps trying to connect. `npm run dev` in `client/` serves the app on `127.0.0.1:5173` and passes `/api` to port 5000.

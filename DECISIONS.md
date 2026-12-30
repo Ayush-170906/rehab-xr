@@ -111,3 +111,12 @@ Add an entry when picking a library or pattern: what, why, what was rejected.
 | D-246 | No form score, safe limit, suggestion or replay for a hand | Plan | Nothing is judged, and finger positions must not be stored |
 | D-247 | The range check is optional and saved with the session | Owner | The therapist sees it without slowing every demo turn |
 | D-248 | Stopping during the range check saves what was reached | Proposed while building | Zeros would raise a false "reach dropped" alert |
+
+## Phase 8, 2026-12-30
+| ID | Decision | By | Why |
+|---|---|---|---|
+| D-249 | The model files are committed to the repo | Owner | Any clone works offline |
+| D-250 | One process on `127.0.0.1:5000` serves app and API; CORS removed, other host names refused | Plan | One command, and nobody else can reach it |
+| D-251 | Starting never resets the sample patients | Owner | A restart on demo day loses nothing |
+| D-252 | Without `server/.env` the server uses the local database | Proposed while building | This laptop has no `.env`; the start command would have shown sample data only |
+| D-253 | No figure for home-exercise adherence on the slides | Plan rule | The sources could not be opened |

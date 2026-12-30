@@ -113,11 +113,11 @@ Status: `[ ]` todo, `[~]` partly done, `[x]` done. FR numbers refer to [PRD.md](
 ## Phase 8 — Harden and rehearse (15 – 16 Jan). No new features.
 | | ID | Task | FR | Done when |
 |---|---|---|---|---|
-| [ ] | R-20 | Serve tracking files and font locally | 30 | Full session with Wi-Fi off |
-| [ ] | R-56 | One start command; API on `127.0.0.1` only and closed to other websites (B-010) | 30 | Works after a restart |
-| [ ] | R-57 | Run all of TEST-PLAN.md | — | Results filled in |
+| [ ] | R-20 | Serve tracking files and font locally (built; passes with outside addresses blocked) | 30 | Full session with Wi-Fi off |
+| [ ] | R-56 | One start command; API on `127.0.0.1` only and closed to other websites (built; not yet tried after a restart) | 30 | Works after a restart |
+| [ ] | R-57 | Run all of TEST-PLAN.md (pretend-camera rows done; TEST-PLAN 0b is the owner's) | — | Results filled in |
 | [ ] | R-22 | Record the backup video | — | On the laptop and a USB stick |
-| [ ] | R-23 | Slides; every figure has a checked source | — | 5 timed rehearsals |
+| [ ] | R-23 | Slides; every figure has a checked source (slides made; rehearsals to do) | — | 5 timed rehearsals |
 
 **Gate:** two full demos in a row without touching the code.
 

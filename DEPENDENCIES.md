@@ -20,7 +20,6 @@ Ranges are copied from each `package.json`; lockfiles pin exact versions. Instal
 |---|---|---|
 | express | ^4.21.2 | API |
 | mongoose | ^9.13.7 | MongoDB |
-| cors | ^2.8.5 | CORS |
 | dotenv | ^16.4.7 | env file |
 
 ## Tracking model files (committed, `client/public/models/`)
@@ -32,6 +31,9 @@ Downloaded 2026-12-30 from `storage.googleapis.com/mediapipe-models`, approved b
 | hand_landmarker.task | 7,819,105 | `fbc2a30080c3c557093b5ddfc334698132eb341044ccee322ccf8bcf3607cde1` |
 
 The tracking engine (WASM) is copied from the installed `@mediapipe/tasks-vision` into `client/public/wasm/` before each build.
+
+## For documents only, not part of the app
+`python-pptx` 1.0.2 builds `docs/slides/RehabXR-pitch.pptx` (approved with the Phase 8 plan; installed in a temporary environment).
 
 ## Built in, no install
 Web Speech API, `node:assert`, `node:test`, `fetch`.

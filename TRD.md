@@ -150,10 +150,10 @@ Every field is checked for type and range on the server. The server also rejects
 | Font | Bundle through `@fontsource/ibm-plex-sans` |
 | Database | Local MongoDB, already installed as a Windows service |
 
-Start-up for the final: one command that builds the client, seeds the sample patients and starts Express.
+**As built (Phase 8):** `npm run demo` or `start-demo.cmd` builds the client and starts Express, which serves the app and the API on one port. It does **not** reset the sample patients (owner's choice); `npm run reset` does.
 
 ## 10. New packages
-Only one is proposed: `@fontsource/ibm-plex-sans` (OFL licence, version 6.0.1 on npm). It isn't approved or installed yet; see [DEPENDENCIES.md](DEPENDENCIES.md).
+None beyond [DEPENDENCIES.md](DEPENDENCIES.md). `cors` was removed in Phase 8.
 
 ## 11. Failure behaviour
 | Failure | What the user sees |
@@ -165,4 +165,6 @@ Only one is proposed: `@fontsource/ibm-plex-sans` (OFL licence, version 6.0.1 on
 | Database off | The dashboard shows sample data, labelled as sample |
 
 ## 12. Security limits
+**As built:** the server listens on `127.0.0.1` only, sends no CORS headers and refuses other host names. There is still no login: anyone using the laptop can read everything.
+
 No login, by decision. That is acceptable only on the laptop with sample people. Before the final, bind the API to `127.0.0.1` and remove open CORS, so nobody on the venue Wi-Fi can reach it.

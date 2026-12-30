@@ -79,7 +79,7 @@ Status: Done / Part / New.
 ### Whole product
 | ID | Requirement | Accepted when | Priority | Status |
 |---|---|---|---|---|
-| FR-30 | Works with Wi-Fi off | Full camera session, save, dashboard and report with no network | Must | New |
+| FR-30 | Works with Wi-Fi off | Full camera session, save, dashboard and report with no network | Must | Built; Wi-Fi-off check by the owner still to do |
 | FR-31 | Mock mode | Demo continues without a camera; mock results are never saved | Must | Done |
 | FR-32 | WebXR view | Opens in an emulator without breaking webcam mode | Could | Dropped (owner, Phase 7) |
 
