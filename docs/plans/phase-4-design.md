@@ -64,33 +64,33 @@ Smooth and steady. Keep going like this.
 ### Task 1: Two fixes from your camera test
 **Modify** `exerciseSession.js`, `exercises.js`, `BUGS.md`, `HANDOVER.md`, `TEST-PLAN.md`.
 
-- [ ] Save this plan as `docs/plans/phase-4-design.md`. Correct my notes in HANDOVER.md and TEST-PLAN.md with the table above.
-- [ ] Failing tests on the engine:
+- [x] Save this plan as `docs/plans/phase-4-design.md`. Correct my notes in HANDOVER.md and TEST-PLAN.md with the table above.
+- [x] Failing tests on the engine:
 ```js
 // elbow reads 150° for 200 ms in the middle of a raise: no message, no form error, the rep counts
 // elbow reads 130° for the whole raise: flagged within 300 ms, the rep doesn't count
 // a lean follows the same rule
 // passing the safe limit is NOT delayed: still 3 readings
 ```
-- [ ] Bad form must last **300 ms** before it is shown, spoken, counted as an error or stops a rep. Log as B-016.
-- [ ] Failing test: an elbow plan without a limit gets 150°; the shoulder exercises keep target + 15°. Add `safeMargin` to the exercise table (elbow 30, shoulder 15). Log as B-017. It stays a starting value; the therapist sets the real one.
-- [ ] Commit `fix: ignore brief form flicker and widen the default elbow limit`.
+- [x] Bad form must last **300 ms** before it is shown, spoken, counted as an error or stops a rep. Log as B-016.
+- [x] Failing test: an elbow plan without a limit gets 150°; the shoulder exercises keep target + 15°. Add `safeMargin` to the exercise table (elbow 30, shoulder 15). Log as B-017. It stays a starting value; the therapist sets the real one.
+- [x] Commit `fix: ignore brief form flicker and widen the default elbow limit`.
 
 ### Task 2: Colour, type and spacing (R-42)
 **Create** `client/src/utils/colours.js`, `client/src/styles.test.js`. **Rewrite** `client/src/styles.css`. **Modify** `main.jsx`, `ArcOverlay.jsx`, `PoseTracker.jsx`, `TherapistDash.jsx`.
 
-- [ ] `npm install @fontsource/ibm-plex-sans@6.0.1` in `client`; import Latin weights 400, 500 and 600 only. Update DEPENDENCIES.md. Confirm the exact file names after installing.
-- [ ] Failing test `styles.test.js`:
+- [x] `npm install @fontsource/ibm-plex-sans@6.0.1` in `client`; import Latin weights 400, 500 and 600 only. Update DEPENDENCIES.md. Confirm the exact file names after installing.
+- [x] Failing test `styles.test.js`:
 ```js
 // colour codes appear only in the :root block of styles.css and in colours.js; the two lists match
 // no colour has a hue from 240° to 330°
 // ink, muted, brand and the three status text colours reach 4.5 on white and on the page colour
 // no font-size under 14px
 ```
-- [ ] Variables from UIUX.md: `--ink --muted --line --page --surface --brand`, the good/near/fix pairs (one for camera, one for text), spacing 4 to 48, radius 6 and 12. `colours.js` holds the same values for the canvas, the 3D layer and the chart.
-- [ ] `styles.css` is rewritten as a whole, because nearly every line has fixed colours and sizes. This is an exception to the "no whole-file rewrite" rule; log it.
-- [ ] Remove the small capitals, badges ("LIVE", "Session ready"), shadows, gradients and unused classes. Numbers use `tabular-nums`.
-- [ ] Commit `style: add design variables and IBM Plex Sans`.
+- [x] Variables from UIUX.md: `--ink --muted --line --page --surface --brand`, the good/near/fix pairs (one for camera, one for text), spacing 4 to 48, radius 6 and 12. `colours.js` holds the same values for the canvas, the 3D layer and the chart.
+- [x] `styles.css` is rewritten as a whole, because nearly every line has fixed colours and sizes. This is an exception to the "no whole-file rewrite" rule; log it.
+- [x] Remove the small capitals, badges ("LIVE", "Session ready"), shadows, gradients and unused classes. Numbers use `tabular-nums`.
+- [x] Commit `style: add design variables and IBM Plex Sans`.
 
 ### Task 3: Sample patients (R-44)
 **Create** `client/src/utils/sampleData.js` with a test, `client/src/utils/api.js`, `server/models/Patient.js`, `server/seed.js`. **Modify** `Session.js`, `api.js` (routes), `server/package.json`, `App.jsx`, `Navbar.jsx`, `TherapistDash.jsx`, `personalBest.js` callers.
@@ -103,51 +103,51 @@ Smooth and steady. Keep going like this.
 
 **Produces:** `sampleData(today): { patients, protocols, sessions }`, 8 sessions each, dated backwards from today; `GET /api/patients: { patients }`; `getJson(path)`, `postJson(path, body)`.
 
-- [ ] Failing tests: every sample plan passes `planErrors`; every session is within its limit, dated in the past, at most 3 weeks old, and marked `sample: true`.
-- [ ] `npm run seed` in `server` clears **all** sessions and plans of these three sample patients, then loads the samples. It never touches any other patient, and refuses to run on a database that isn't on this computer.
-- [ ] `POST /api/sessions` ignores a `sample` value sent by a client.
-- [ ] Patient picker in the header, remembered after a reload. Every request uses the chosen patient; a late reply for the previous one is ignored. "Alex Morgan" is gone.
-- [ ] Chart: real dates, hollow dots for sample sessions, solid for recorded ones, with a key. The old fixed sample chart is removed; without the API, the app shows the same three patients from `sampleData.js`, labelled "Sample data, not connected".
-- [ ] Test the seed and API on `rehabxr_test`: running it twice gives the same result; a different patient's data survives. Delete that database afterwards.
-- [ ] Commit `feat: add three sample patients and a demo reset command`.
+- [x] Failing tests: every sample plan passes `planErrors`; every session is within its limit, dated in the past, at most 3 weeks old, and marked `sample: true`.
+- [x] `npm run seed` in `server` clears **all** sessions and plans of these three sample patients, then loads the samples. It never touches any other patient, and refuses to run on a database that isn't on this computer.
+- [x] `POST /api/sessions` ignores a `sample` value sent by a client.
+- [x] Patient picker in the header, remembered after a reload. Every request uses the chosen patient; a late reply for the previous one is ignored. "Alex Morgan" is gone.
+- [x] Chart: real dates, hollow dots for sample sessions, solid for recorded ones, with a key. The old fixed sample chart is removed; without the API, the app shows the same three patients from `sampleData.js`, labelled "Sample data, not connected".
+- [x] Test the seed and API on `rehabxr_test`: running it twice gives the same result; a different patient's data survives. Delete that database afterwards.
+- [x] Commit `feat: add three sample patients and a demo reset command`.
 
 ### Task 4: Today screen (R-45)
 **Create** `TodayScreen.jsx`, `MoveFigure.jsx`. **Modify** `App.jsx`, `exercises.js`.
 
 **Produces:** `<MoveFigure plan value best />`, an SVG figure with its arc, built from `mockFrame`, `armArc` and `pointOnArc`, mirrored like the camera; `App` state `screen: "today" | "exercise" | "finish"`.
 
-- [ ] Greeting by time of day, the plan in one sentence, where to stand (from a new `standText` in the exercise table), and the figure at the target.
-- [ ] "Start exercise" opens the exercise screen. **The camera starts only now**, not when the page opens. The click also lets the browser play the voice from the first instruction.
-- [ ] "Use mock mode" is a quiet second choice.
-- [ ] Pain score (Phase 5) and starting-range check (Phase 7) are left out, not shown as disabled.
-- [ ] Commit `feat: add the patient's today screen`.
+- [x] Greeting by time of day, the plan in one sentence, where to stand (from a new `standText` in the exercise table), and the figure at the target.
+- [x] "Start exercise" opens the exercise screen. **The camera starts only now**, not when the page opens. The click also lets the browser play the voice from the first instruction.
+- [x] "Use mock mode" is a quiet second choice.
+- [x] Pain score (Phase 5) and starting-range check (Phase 7) are left out, not shown as disabled.
+- [x] Commit `feat: add the patient's today screen`.
 
 ### Task 5: Full-window exercise screen (R-43, first half)
 **Modify** `PoseTracker.jsx`, `ArcOverlay.jsx`, `voiceCues.js`, `App.jsx`, `styles.css`.
 
-- [ ] Fixed over the whole window; header hidden. Grid: side band, camera, side band, with the instruction below. When the window is narrower than 3:2, the numbers move under the picture.
-- [ ] Left band: angle at 72px, reps, rep marks. Right band: Mute, camera status, Stop (64px).
-- [ ] Mute: a test shows nothing is spoken while muted and that muting stops the current cue. The text on screen is unaffected.
-- [ ] Camera problems show the reason, how to fix it, "Try again", "Use mock mode" and "Back", with the texts from UIUX.md section 6 for blocked and busy cameras.
-- [ ] Leaving by any route switches the camera off.
-- [ ] The developer panel still works with `?debug=1`.
-- [ ] Commit `feat: let the camera fill the exercise screen`.
+- [x] Fixed over the whole window; header hidden. Grid: side band, camera, side band, with the instruction below. When the window is narrower than 3:2, the numbers move under the picture.
+- [x] Left band: angle at 72px, reps, rep marks. Right band: Mute, camera status, Stop (64px).
+- [x] Mute: a test shows nothing is spoken while muted and that muting stops the current cue. The text on screen is unaffected.
+- [x] Camera problems show the reason, how to fix it, "Try again", "Use mock mode" and "Back", with the texts from UIUX.md section 6 for blocked and busy cameras.
+- [x] Leaving by any route switches the camera off.
+- [x] The developer panel still works with `?debug=1`.
+- [x] Commit `feat: let the camera fill the exercise screen`.
 
 ### Task 6: Finish screen (R-43, second half)
 **Create** `FinishScreen.jsx`, `client/src/utils/advice.js` with a test. **Delete** `SessionSummary.jsx`.
 
-- [ ] Failing tests for `advice(summary)`, one sentence, in this order of importance: passed the safe limit ("Stay below 135°. You passed it 2 times."), many form pauses (one or more per two reps, with that exercise's cue), stopped early ("Rest, then carry on when you feel ready."), otherwise "Smooth and steady. Keep going like this."
-- [ ] Result in one sentence, the figure at the reached angle, accuracy, time, advice. "Save session" then "Session saved" and "Done", which returns to Today. "Don't save" returns without saving.
-- [ ] No blame for stopping early. No reps: "No reps completed." and "Start again". Mock: "Mock session. Results are not saved."
-- [ ] Failed save: "Session not saved. Your results are still here." with "Try again".
-- [ ] The heading gets keyboard focus when a screen opens.
-- [ ] Commit `feat: show the result on a finish screen`.
+- [x] Failing tests for `advice(summary)`, one sentence, in this order of importance: passed the safe limit ("Stay below 135°. You passed it 2 times."), many form pauses (one or more per two reps, with that exercise's cue), stopped early ("Rest, then carry on when you feel ready."), otherwise "Smooth and steady. Keep going like this."
+- [x] Result in one sentence, the figure at the reached angle, accuracy, time, advice. "Save session" then "Session saved" and "Done", which returns to Today. "Don't save" returns without saving.
+- [x] No blame for stopping early. No reps: "No reps completed." and "Start again". Mock: "Mock session. Results are not saved."
+- [x] Failed save: "Session not saved. Your results are still here." with "Try again".
+- [x] The heading gets keyboard focus when a screen opens.
+- [x] Commit `feat: show the result on a finish screen`.
 
 ### Task 7: Check and document
-- [ ] Screenshots of every screen at 1366×768, 1920×1080 and 768px wide, for all three patients, with a fake camera. Compare each with UIUX.md. No page scrolling on Today, Exercise or Finish at 1366×768.
-- [ ] One full story in the browser on `rehabxr_test`: therapist changes Ramesh's target, he does the exercise, saves, and the chart gains a solid dot. Then run the seed and confirm it is back to the start.
-- [ ] Keyboard only: choose a patient, start, stop, save. Visible focus everywhere.
-- [ ] Update the documents, the camera check (three patients, new screens) and the demo script in DEMO.md with the reset command. Commit.
+- [x] Screenshots of every screen at 1366×768, 1920×1080 and 768px wide, for all three patients, with a fake camera. Compare each with UIUX.md. No page scrolling on Today, Exercise or Finish at 1366×768.
+- [x] One full story in the browser on `rehabxr_test`: therapist changes Ramesh's target, he does the exercise, saves, and the chart gains a solid dot. Then run the seed and confirm it is back to the start.
+- [x] Keyboard only: choose a patient, start, stop, save. Visible focus everywhere.
+- [x] Update the documents, the camera check (three patients, new screens) and the demo script in DEMO.md with the reset command. Commit.
 - [ ] **For you (5 minutes):** one real session as each patient. Look for fewer false form warnings than 19 and 7, and no warning on a normal elbow bend for a plan with a 150° limit.
 
 ## Gate

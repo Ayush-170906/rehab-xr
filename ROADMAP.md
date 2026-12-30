@@ -72,13 +72,13 @@ Status: `[ ]` todo, `[~]` partly done, `[x]` done. FR numbers refer to [PRD.md](
 ## Phase 4 — Design and patients (8 – 9 Jan)
 | | ID | Task | FR | Done when |
 |---|---|---|---|---|
-| [ ] | R-42 | Colour, type and spacing variables; IBM Plex Sans (approve the package first) | — | Old colours gone; no purple |
-| [ ] | R-43 | Full-screen exercise view and finish screen | 11 | Match UIUX.md 5.2 and 5.3 |
-| [ ] | R-44 | Patients collection, seed script, patient switcher | 20 | Three sample patients, marked as sample |
+| [x] | R-42 | Colour, type and spacing variables; IBM Plex Sans (approve the package first) | — | Old colours gone; no purple |
+| [x] | R-43 | Full-screen exercise view and finish screen | 11 | Match UIUX.md 5.2 and 5.3 |
+| [x] | R-44 | Patients collection, seed script, patient switcher | 20 | Three sample patients, marked as sample |
 | [x] | R-10 | Copy target, reps, arm and limit into each session | 11 | Old sessions still load |
-| [ ] | R-45 | Patient "today" screen | 21 | Shows the active plan |
+| [x] | R-45 | Patient "today" screen | 21 | Shows the active plan |
 
-**Gate:** the whole journey looks like one product at 1366×768.
+**Gate (open):** the whole journey looks like one product at 1366×768. Built and checked with a fake camera; the owner's three camera sessions are still to do.
 
 ## Phase 5 — Pain, alerts, dashboard (10 – 11 Jan)
 | | ID | Task | FR | Done when |

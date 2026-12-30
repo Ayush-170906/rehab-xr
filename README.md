@@ -30,6 +30,13 @@ Requirements: Node.js 20.19+ and npm. MongoDB is optional for the client demo, b
    # Edit .env and set MONGO_URI to your MongoDB connection string.
    ```
 
+To load the three sample patients (and to reset them later):
+
+   ```powershell
+   cd server
+   npm run seed
+   ```
+
 3. Run the API in one terminal:
 
    ```powershell

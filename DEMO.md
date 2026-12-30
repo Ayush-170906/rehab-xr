@@ -41,6 +41,12 @@ Ask the judge first: "Any shoulder or arm pain? Please stop whenever you like." 
 | Why not YouTube or paper? | They can't see the patient or tell the therapist anything |
 | Is this clinically validated? | No. That is the next step |
 
+## Between judges
+```powershell
+npm --prefix server run seed
+```
+Puts Ramesh, Meena and Arjun back to their starting history. Then reload the page. It touches only those three.
+
 ## Stage kit
 - Laptop and charger, external webcam, tape for the standing spot, plain background
 - Notifications off, Windows updates paused, browser zoom at 100%

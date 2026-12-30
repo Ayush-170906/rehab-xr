@@ -107,6 +107,8 @@ No pain                      Worst pain
 | Over limit | Red beyond the bar | "Lower your arm" |
 | Tracking lost | Faded | "Step back so I can see your arm" |
 
+**Phase 4, as built:** the camera fills the window with the numbers in the empty side bands (below the picture on narrow windows); the header is hidden while exercising and on the finish screen, so unsaved results can't be lost by accident.
+
 **Changes made while building:** the live angle is in the bottom-left corner beside the rep count, not next to the joint (a moving number is hard to read from 2 m); Stop is bottom-right and camera status top-left, so the top of the picture stays clear; the instruction sits directly under the picture, not on it; reps are spoken as "Rep 4"; "Almost there" and "Good" are shown but not spoken.
 
 ### 5.3 Patient: finish

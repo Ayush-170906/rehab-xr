@@ -59,7 +59,7 @@ Status: Done / Part / New.
 | FR-08 | Stop at any time | One large button ends the session and offers to save what was done | Must | Done, not camera-tested |
 | FR-09 | Pain check | 0–10 before and after; both are stored | Must | New |
 | FR-10 | Maximum safe angle | Passing it gives an immediate red state and "Lower your arm"; the rep doesn't count and the event is stored | Must | Done, not camera-tested |
-| FR-11 | Session summary and save | Shows reps, best reach, form accuracy, errors, time, pain | Must | Part |
+| FR-11 | Session summary and save | Shows reps, best reach, form accuracy, errors, time, pain | Must | Done |
 | FR-12 | Quiet encouragement | Personal-best mark on the arc and completed-rep marks; no timer, combo or score race | Should | Done, not camera-tested |
 | FR-13 | Starting-range check | Three comfortable reaches show today's best range; the therapist still sets the target | Should | New |
 | FR-14 | Hand grip | Counts open and close cycles and shows opening in percent | Could | New |
@@ -67,8 +67,8 @@ Status: Done / Part / New.
 ### Therapist
 | ID | Requirement | Accepted when | Priority | Status |
 |---|---|---|---|---|
-| FR-20 | Demo patient list | Three sample patients, one per condition, clearly marked as sample | Must | New |
-| FR-21 | Set the exercise plan | Exercise, arm, target, safe limit, reps; a target above the safe limit can't be saved | Must | Done, not camera-tested |
+| FR-20 | Demo patient list | Three sample patients, one per condition, clearly marked as sample | Must | Done |
+| FR-21 | Set the exercise plan | Exercise, arm, target, safe limit, reps; a target above the safe limit can't be saved | Must | Done |
 | FR-22 | Progress chart and history | Best reach against target per session, plus a session table | Must | Part |
 | FR-23 | Key numbers | Current reach, average form accuracy, sessions this week | Must | New |
 | FR-24 | Red-flag alerts | Rules in section 8; each alert shows the numbers behind it | Must | New |

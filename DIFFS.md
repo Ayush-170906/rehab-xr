@@ -9,3 +9,4 @@ One row per approved change. Get the hash with `git log -1 --format=%h`.
 | 2026-12-30 | 6beb4f9 and later | Ganu0310 | Phase 1 tracking (8 tasks plus one fix) | R-27 to R-33, R-19 (tool) | 31 tests, build, fake camera; real camera not checked |
 | 2026-12-30 | 37d8080 and later | Ganu0310 | Phase 2: exercises and safety (6 tasks plus one label fix) | R-34, R-36, R-16, R-35, R-10, R-17, R-37 | 77 tests, build, API checks, fake camera; real camera not checked |
 | 2026-12-30 | f1bb38b and later | Ganu0310 | Phase 3: AR arc (7 tasks plus one label fix) | R-38, R-14, R-08, R-39, R-40, R-41 | 112 tests, build, fake camera; real camera not checked |
+| 2026-12-30 | 7afd478 and later | Ganu0310 | Phase 4: design and sample patients (6 tasks plus layout fixes) | R-42 to R-45, B-016, B-017 | 130 tests, build, fake camera; real camera not checked |

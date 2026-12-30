@@ -3,12 +3,12 @@
 Rewrite "Now" after every approved change. Keep it short.
 
 ## Now (2026-12-30)
-- **Code:** branch `gaurav`. Phase 3 commits are local, not pushed. `main` is still `ee40e2c`.
-- **Built in Phase 3:** arc, ring, safe limit and ghost arm on the patient, states, one instruction line, room check, rep marks, personal best, pretend patient for mock mode.
-- **Verified:** 112 tests, build, every state for all three exercises with a fake camera at 1366, 1920 and 768 wide, save and best mark on a throwaway database.
-- **Real camera (owner, 2026-12-30):** three saved sessions, 8 of 8 reps each: raise arm forward twice (132°, 134°; 19 and 7 false form warnings, fixed in B-016) and elbow bend once (144°; warned 7 times at the old 135° default, fixed in B-017). Sideways raise tried but not saved.
-- **Not verified:** the two fixes with a camera, the measured rows in TEST-PLAN.md section 0, reduced-motion mode.
-- **Next:** the camera check, TEST-PLAN.md section 0. Then Phase 4 (design and patients).
+- **Code:** branch `gaurav`. Phase 4 commits are local, not pushed. `main` is still `ee40e2c`.
+- **Built in Phase 4:** new design and font, three sample patients with `npm run seed`, Today, full-window Exercise and Finish screens, mute, camera-problem screen, flicker and elbow-limit fixes.
+- **Verified:** 130 tests, build, the whole story on a throwaway database with a fake camera, keyboard only, at 1366, 1920 and 768 wide.
+- **Real camera (owner, 2026-12-30, before Phase 4):** raise arm forward twice and elbow bend once, 8 of 8 reps each.
+- **Not verified:** the new screens and the two fixes with a real camera; measured speed and accuracy.
+- **Next:** one real session per sample patient (TEST-PLAN.md section 0), then Phase 5 (pain, alerts, dashboard).
 - **Deadline:** Round 1 is 30 Dec 2026; the final is 17–18 Jan 2027.
 
 ## Open questions

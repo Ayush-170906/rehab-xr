@@ -20,7 +20,9 @@ client/src/
     DebugPanel.jsx          tracking numbers, only with ?debug=1
     ArcOverlay.jsx          arc, target ring, safe limit and ghost arm over the video
     TherapistDash.jsx       ROM chart, protocol form
-    SessionSummary.jsx      finish or stop screen, save, suggestion text
+    TodayScreen.jsx         what to do today, before the camera starts
+    FinishScreen.jsx        result, advice, save or don't save
+    MoveFigure.jsx          the movement as a drawing
   hooks/
     usePoseTracking.js      camera, pose model, one pose per camera frame
   utils/
@@ -37,21 +39,27 @@ client/src/
     angleMath.js            joint angle, rep state machine
     voiceCues.js            speech with cooldown and priority
     sessionSummary.js       per-session accuracy, errors, duration
-    patient.js              demo patient and exercise ids
+    patient.js              default exercise and the remembered patient
+    api.js                  fetching, with the sample patients when there is no API
+    sampleData.js           the three sample patients
+    colours.js, advice.js, cameraProblem.js
     *.test.js               `npm test`
 server/
   server.js                 Express app, Mongo connection, error handler
   routes/api.js             endpoints and validation
-  models/Protocol.js, Session.js
+  seed.js                   `npm run seed`: reset the sample patients
+  models/Patient.js, Protocol.js, Session.js
 ```
 
 ## Component contracts
 | Component | Props |
 |---|---|
 | `Navbar` | `mode`, `onModeChange(mode)` |
-| `PoseTracker` | `onComplete({reps, maxAngle, accuracy, formErrors, durationSec, mock, …plan})`, `sessionKey`, `plan`, `best` |
+| `PoseTracker` | `onComplete(summary)`, `onBack`, `sessionKey`, `plan`, `best`, `startInMock` |
 | `ArcOverlay` | `arcRef` ({arc, video, value, reps, tone, plan, best, fix, seenAt} or null) |
-| `TherapistDash` | `onPlanSaved(plan)` |
+| `TherapistDash` | `patient`, `connected`, `onPlanSaved(plan)` |
+| `TodayScreen` | `patient`, `plan`, `best`, `onStart(mock)` |
+| `FinishScreen` | `summary`, `saveState`, `suggestion`, `onSave`, `onDone`, `onRestart` |
 
 ## DB schemas
 **Protocol** (unique on `patientId` + `exercise`)
@@ -79,10 +87,13 @@ server/
 
 Records saved before Phase 2 lack the optional fields and still load.
 
+**Patient:** `patientId` (unique), `name`, `age`, `condition`, `sample`. Sessions may carry `sample: true`, set only by the reset command.
+
 ## API
 | Method | Path | Body / query | Returns |
 |---|---|---|---|
 | GET | `/api/health` | | 200 ok, or 503 without DB |
+| GET | `/api/patients` | | `{ patients }` |
 | GET | `/api/protocol/active` | `?patientId` | the most recently saved plan, with defaults filled in |
 | GET | `/api/protocol` | `?patientId&exercise` | `{ protocol }` (null if none) |
 | POST | `/api/protocol` | `patientId, exercise, targetAngle, targetReps[, side, maxSafeAngle]` | `{ protocol }` (upsert); 400 if the target is above the limit |

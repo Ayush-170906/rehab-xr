@@ -5,7 +5,7 @@ Write real numbers here, including bad ones. An empty cell means "not tested", n
 **2026-12-30:** the Phase 1 code is built, but no camera row has been measured. The "Starting point" can still be measured by running commit `6beb4f9`.
 
 ## 0. Combined camera check (Phases 1 to 3, about 30 minutes)
-Healthy person only, safe limit well inside their comfortable range. Laptop plugged in, Chrome or Edge, http://127.0.0.1:4173/?debug=1. Change exercise in the Therapist Dashboard and press "Save plan".
+Healthy person only, safe limit well inside their comfortable range. Run `npm run seed` in `server` first, choose a sample patient, press Start exercise. Afterwards: one session as each of the three patients. Laptop plugged in, Chrome or Edge, http://127.0.0.1:4173/?debug=1. Change exercise in the Therapist Dashboard and press "Save plan".
 
 **Owner's try, 2026-12-30** (not a substitute for the rows below, which need numbers):
 

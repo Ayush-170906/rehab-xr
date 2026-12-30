@@ -73,3 +73,12 @@ Add an entry when picking a library or pattern: what, why, what was rejected.
 | D-224 | Mock mode is a pretend patient on the camera path | Plan | The overlay can be tested and demoed without a camera |
 | D-225 | Live angle, reps and Stop in the bottom corners; instruction under the picture | Proposed while building | They covered the arc or the hanging arm |
 | D-226 | The personal-best mark ignores sessions that passed the safe limit | Plan | It must not reward an unsafe reach |
+
+## Phase 4, 2026-12-30
+| ID | Decision | By | Why |
+|---|---|---|---|
+| D-227 | IBM Plex Sans, bundled; colours as variables checked by a test | Owner approved the package | Same look offline; no purple |
+| D-228 | `styles.css` was rewritten as a whole | Plan | Nearly every line changed |
+| D-229 | Three sample patients, reset only by `npm run seed`, on a local database only | Owner chose a command | Nobody can press it by accident |
+| D-230 | The owner's earlier sessions stay in the database, no longer shown | Owner | Proof of the first camera tests |
+| D-231 | The camera starts only when Start is pressed | Plan | No surprise camera; voice is allowed after a click |
