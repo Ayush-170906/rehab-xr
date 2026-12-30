@@ -1,0 +1,85 @@
+// Poses a Rocketbox character (bones named Bip01_…) for one exercise. Everything is worked out
+// in the model's own space, so it doesn't matter how the figure is turned or mirrored on screen.
+import * as THREE from "three";
+import { armDirections } from "./demoPose.js";
+import { EXERCISES } from "./exercises.js";
+
+const radians = (degrees) => (degrees * Math.PI) / 180;
+const X = new THREE.Vector3(1, 0, 0);
+const Z = new THREE.Vector3(0, 0, 1);
+const CURL = [70, 90, 70]; // degrees per joint in a fist
+
+export function createRig(model) {
+  const bone = (name) => model.getObjectByName(`Bip01_${name}`);
+  const rest = new Map();
+  model.traverse((object) => { if (object.isBone) rest.set(object, object.quaternion.clone()); });
+
+  const place = (object) => {
+    model.updateWorldMatrix(true, true);
+    return object.getWorldPosition(new THREE.Vector3()).applyMatrix4(model.matrixWorld.clone().invert());
+  };
+  // Turns `joint` by `turn`, a rotation given in the model's space.
+  const turnBy = (joint, turn) => {
+    const above = new THREE.Quaternion();
+    for (let parent = joint.parent; parent && parent !== model; parent = parent.parent) above.premultiply(parent.quaternion);
+    joint.quaternion.premultiply(above.clone().invert().multiply(turn).multiply(above));
+  };
+  const aim = (joint, next, direction) => {
+    const now = place(next).sub(place(joint)).normalize();
+    turnBy(joint, new THREE.Quaternion().setFromUnitVectors(now, new THREE.Vector3(...direction).normalize()));
+  };
+
+  // Fingers up, palm forward, then each joint bent toward the palm by how closed the hand is.
+  function holdUp(letter, out, value) {
+    aim(bone(`${letter}_UpperArm`), bone(`${letter}_Forearm`), [out * 0.25, -1, 0.15]);
+    aim(bone(`${letter}_Forearm`), bone(`${letter}_Hand`), [-out * 0.05, 1, 0.45]);
+    const hand = bone(`${letter}_Hand`);
+    const frame = (up, across) => {
+      const y = up.normalize();
+      const x = across.sub(y.clone().multiplyScalar(across.dot(y))).normalize();
+      return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(x, y, new THREE.Vector3().crossVectors(x, y)));
+    };
+    const fingers = place(bone(`${letter}_Finger2`)).sub(place(hand));
+    // Little finger to index, turned so the palm faces forward: toward the body's middle.
+    const across = place(bone(`${letter}_Finger1`)).sub(place(bone(`${letter}_Finger4`)));
+    const now = frame(fingers, across);
+    const wanted = frame(new THREE.Vector3(0, 1, 0), new THREE.Vector3(-out, 0, 0));
+    turnBy(hand, wanted.multiply(now.invert()));
+
+    const closed = 1 - Math.min(Math.max(value, 0), 100) / 100;
+    for (let finger = 1; finger <= 4; finger++) {
+      const joints = ["", "1", "2"].map((part) => bone(`${letter}_Finger${finger}${part}`));
+      // Straight first: the model's hand is slightly curled at rest.
+      aim(joints[0], joints[1], [-out * (2.5 - finger) * 0.08, 1, 0]);
+      aim(joints[1], joints[2], [-out * (2.5 - finger) * 0.08, 1, 0]);
+      let bent = 0;
+      joints.forEach((joint, i) => {
+        bent += CURL[i] * closed;
+        if (i < 2) aim(joint, joints[i + 1], [0, Math.cos(radians(bent)), Math.sin(radians(bent))]);
+        else turnBy(joint, new THREE.Quaternion().setFromAxisAngle(X, radians(CURL[i] * closed)));
+      });
+    }
+    // The thumb folds across the palm.
+    turnBy(bone(`${letter}_Finger0`), new THREE.Quaternion().setFromAxisAngle(Z, radians(-out * 45 * closed)));
+    turnBy(bone(`${letter}_Finger01`), new THREE.Quaternion().setFromAxisAngle(X, radians(35 * closed)));
+  }
+
+  return {
+    pose(plan, value) {
+      rest.forEach((quaternion, object) => object.quaternion.copy(quaternion));
+      const hand = EXERCISES[plan.exercise].part === "hand";
+      for (const [side, letter, out] of [["right", "R", -1], ["left", "L", 1]]) {
+        if (hand && side === plan.side) holdUp(letter, out, value);
+        else {
+          const { upper, fore } = hand
+            ? { upper: [out * 0.15, -1, 0], fore: [out * 0.08, -1, 0.1] }
+            : armDirections(plan, value)[side];
+          aim(bone(`${letter}_UpperArm`), bone(`${letter}_Forearm`), upper);
+          aim(bone(`${letter}_Forearm`), bone(`${letter}_Hand`), fore);
+        }
+      }
+    },
+    // Where a bone is now, in the model's space.
+    at: (name) => place(bone(name)),
+  };
+}

@@ -1,2 +1,5 @@
 *.task binary
 *.cmd text eol=crlf
+*.fbx binary
+*.jpg binary
+*.png binary
