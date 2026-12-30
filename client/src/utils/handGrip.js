@@ -9,6 +9,18 @@ export const WRIST = 0;
 export const TIPS = [8, 12, 16, 20]; // index to little finger; the thumb moves sideways
 const MIDDLE_KNUCKLE = 9;
 
+// Each finger on its own, thumb first. Fingers differ in length, so each has its own flat value;
+// the four average OPEN. The thumb is measured from the little finger's knuckle, as it moves
+// across the palm. Starting values; adjust them after camera checks.
+const FINGERS = [
+  { tip: 4, from: 17, closed: 0.5, open: 1.2 },
+  { tip: 8, from: WRIST, knuckle: 5, closed: CLOSED, open: 1.85 },
+  { tip: 12, from: WRIST, knuckle: 9, closed: CLOSED, open: 1.95 },
+  { tip: 16, from: WRIST, knuckle: 13, closed: CLOSED, open: 1.85 },
+  { tip: 20, from: WRIST, knuckle: 17, closed: CLOSED, open: 1.55 },
+];
+const LET_GO = 5; // percent below the target before a tick goes, so it doesn't flicker
+
 const pixel = (point, { width, height }) => ({ x: point.x * width, y: point.y * height });
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
@@ -23,9 +35,27 @@ export function fingerRatio(hand, size) {
   return TIPS.reduce((sum, i) => sum + distance(wrist, pixel(hand[i], size)), 0) / TIPS.length / palm;
 }
 
+const percent = (ratio, closed, open) => Math.min(Math.max(((ratio - closed) / (open - closed)) * 100, 0), 100);
+
 export function handOpening(hand, size) {
   const ratio = fingerRatio(hand, size);
-  return ratio === null ? null : Math.min(Math.max(((ratio - CLOSED) / (OPEN - CLOSED)) * 100, 0), 100);
+  return ratio === null ? null : percent(ratio, CLOSED, OPEN);
+}
+
+// Each finger's length in palm lengths, thumb first. Null when a needed point is missing.
+export function fingerRatios(hand, size) {
+  if (fingerRatio(hand, size) === null || ![4, 17].every((i) => Number.isFinite(hand[i]?.x) && Number.isFinite(hand[i].y))) return null;
+  const palm = palmLength(hand, size);
+  return FINGERS.map(({ tip, from }) => distance(pixel(hand[from], size), pixel(hand[tip], size)) / palm);
+}
+
+export function fingerOpenings(hand, size) {
+  return fingerRatios(hand, size)?.map((ratio, i) => percent(ratio, FINGERS[i].closed, FINGERS[i].open)) ?? null;
+}
+
+// Which fingers have reached the target. `before` is the last answer, or null.
+export function reachedFingers(openings, target, before) {
+  return openings.map((opening, i) => opening >= target - (before?.[i] ? LET_GO : 0));
 }
 
 // In the unmirrored picture the knuckles of a right palm run anticlockwise around the wrist.
@@ -37,14 +67,26 @@ export function palmShown(hand, size, side) {
   return side === "right" ? turn < 0 : turn > 0;
 }
 
-// Where the fingertips are at `percent`: an arc around the wrist, in picture pixels.
-export function gripArc(hand, size, percent) {
+// Where each of the four fingertips is at `opening` percent, in picture pixels: a curve to reach.
+export function targetCurve(hand, size, opening) {
+  const wrist = pixel(hand[WRIST], size);
+  const palm = palmLength(hand, size);
+  return FINGERS.slice(1).map(({ tip, knuckle, closed, open }) => {
+    // Along the finger as it points now; a finger curled onto the wrist points along its knuckle.
+    const end = distance(wrist, pixel(hand[tip], size)) > palm / 2 ? pixel(hand[tip], size) : pixel(hand[knuckle], size);
+    const reach = palm * (closed + (opening / 100) * (open - closed));
+    const length = distance(wrist, end) || 1;
+    return { x: wrist.x + ((end.x - wrist.x) / length) * reach, y: wrist.y + ((end.y - wrist.y) / length) * reach };
+  });
+}
+
+export function gripArc(hand, size, percentOpen) {
   const wrist = pixel(hand[WRIST], size);
   const knuckle = pixel(hand[MIDDLE_KNUCKLE], size);
   return {
     x: wrist.x,
     y: wrist.y,
-    radius: palmLength(hand, size) * (CLOSED + (percent / 100) * (OPEN - CLOSED)),
+    radius: palmLength(hand, size) * (CLOSED + (percentOpen / 100) * (OPEN - CLOSED)),
     direction: Math.atan2(knuckle.y - wrist.y, knuckle.x - wrist.x),
   };
 }

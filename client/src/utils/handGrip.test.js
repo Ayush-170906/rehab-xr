@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { gripArc, handOpening, palmShown } from "./handGrip.js";
+import { fingerOpenings, handOpening, palmShown, reachedFingers, targetCurve } from "./handGrip.js";
 import { mockHand } from "./mockHand.js";
 import { completePlan, planErrors } from "./exercises.js";
 import { createExerciseSession, stepExerciseSession } from "./exerciseSession.js";
@@ -59,12 +59,44 @@ test("a right palm facing the camera has its index finger on the right of the ra
   assert.ok(hand[5].x > hand[17].x);
 });
 
-test("the target arc sits where the fingertips are at the target", () => {
+test("each finger is measured on its own", () => {
+  for (const side of ["left", "right"]) {
+    for (const value of [0, 50, 100]) {
+      for (const opening of fingerOpenings(mockHand(plan(side), value).hand, size)) near(opening, value);
+    }
+    // Thumb, index, middle, ring, little: only the ring finger stays bent.
+    const openings = fingerOpenings(mockHand(plan(side), [90, 90, 90, 10, 90]).hand, size);
+    openings.forEach((opening, finger) => near(opening, finger === 3 ? 10 : 90));
+  }
+});
+
+test("a finger's opening doesn't depend on distance, tilt or picture shape", () => {
+  const { hand } = mockHand(plan(), [70, 40, 90, 20, 60]);
+  const expected = [70, 40, 90, 20, 60];
+  for (const [changed, shape] of [
+    [moved(hand, { scale: 0.5 }), size],
+    [moved(hand, { turn: 45 }), size],
+    [moved(hand, { width: 1280 }), { width: 1280, height: 480 }],
+  ]) fingerOpenings(changed, shape).forEach((opening, finger) => near(opening, expected[finger]));
+  assert.equal(fingerOpenings(hand.slice(0, 18), size), null);
+  assert.equal(fingerOpenings(null, size), null);
+});
+
+test("a finger's tick doesn't flicker around the target", () => {
+  const reached = (value, before) => reachedFingers([value, value, value, value, value], 80, before)[0];
+  assert.equal(reached(79, null), false);
+  assert.equal(reached(80, null), true);
+  assert.equal(reached(76, [true, true, true, true, true]), true);
+  assert.equal(reached(74, [true, true, true, true, true]), false);
+});
+
+test("a fingertip meets the target curve when the hand is that far open", () => {
   const { hand } = mockHand(plan(), 80);
-  const arc = gripArc(hand, size, 80);
-  const tip = hand[12];
-  near(Math.hypot(tip.x * size.width - arc.x, tip.y * size.height - arc.y), arc.radius);
-  near(arc.direction, -Math.PI / 2, 0.01); // fingers point up
+  targetCurve(hand, size, 80).forEach((point, i) => {
+    const tip = hand[[8, 12, 16, 20][i]];
+    near(point.x, tip.x * size.width);
+    near(point.y, tip.y * size.height);
+  });
 });
 
 test("a hand plan has no safe limit of its own", () => {
